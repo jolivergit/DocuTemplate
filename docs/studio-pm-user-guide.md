@@ -2,7 +2,7 @@
 
 A practical walkthrough for everyday users
 
-Reviewed November 23, 2026 · No technical experience required
+Reviewed November 24, 2026 · No technical experience required
 
 Studio PM keeps your opportunities, proposals, active projects, billing, and document templates in one place. Start with the quick start, then use the contents to find a specific task.
 
@@ -40,8 +40,8 @@ Use this fictional example throughout the guide: **Maple Street Studio Renovatio
 2. In the sidebar, open **Settings → Firm**. Enter your studio's details and click **Save**. Open **Settings → Contact**, enter your own primary contact name and title, and click **Save**.
 3. Open **Companies → New Company** and save Maple Street Design. Open **Contacts → New Contact** and save a fictional client contact, such as Jordan Sample. Link the contact to the company if desired.
 4. Open **Projects → New Project**. Enter Maple Street Studio Renovation and click **Create and continue**. The saved project opens with setup directly on the page. You are its first **Project Admin**. Select teammates and their project roles, then **Save team**. In **Companies**, use **Add company entry** to link Maple Street Design and its contact, enter its project role, then **Save companies**.
-5. Open **Phases**, optionally save a general timeline, add a phase named **Schematic Design**, enter a phase timeline such as **5 weeks**, and add an **Interior Design / Fixed / 10000** fee line. Save the phase, then **Finish setup**. Next choose **Proposals → New Proposal → Standard Proposal**, name it Maple Street Design Proposal, select that phase, and click **Create proposal**. You do not enter its fee again.
-6. Open the saved proposal and click **Load to Doc Builder**. This loads its name, total, project name, and available firm details into the field library.
+5. Open **Phases**, optionally save a general timeline, add a phase named **Schematic Design**, enter a phase timeline such as **5 weeks**, and add an **Interior Design / Fixed / 10000** fee line. Save the phase, then **Finish setup**. Next choose **Documents & billing → Documents → Create document → Proposal**, review the suggested name and selected phase, and click **Save draft**. You do not enter its fee again.
+6. Open **Review** on the saved document row and click **Prepare document**. This loads its name, total, project name, and available firm details into Doc Builder. Alternatively, **Continue to document** saves and prepares in one flow.
 7. Have a Google Doc template ready with `{{project_name}}`, `{{proposal_name}}`, `{{proposal_total}}`, and `{{firm_name}}` typed into its body. See **Use Doc Builder** for a sample.
 8. In Doc Builder click **Load Template**. If asked, click **Connect Google**, complete the separate document permission screen using the same account, then click **Pick a Google Docs template** and select your template.
 9. Click each tag in **Template Tags**, then select its matching value from **Content Library → Fields**. Loading values does not automatically assign every tag in this screen.
@@ -315,22 +315,22 @@ is blocked so an unsuccessful save cannot close and lose the form.
 
 ## Build a Standard proposal
 
-1. Open the project, scroll to **Documents & billing**, and expand **Proposals & contracts**.
-2. Click **New Proposal → Standard Proposal**.
-3. Enter the proposal name, description, and status.
-4. Active project phases are already selected for a new Standard proposal, including phases without fees. Review them and uncheck any you do not want to include. Their fees and optional timelines are shown for review, not entered a second time.
+1. Open the project, scroll to **Documents & billing**, and expand **Documents**.
+2. Click **Create document → Proposal**.
+3. Review the suggested name and enter an optional description. New documents start as Draft.
+4. Expand **Project phase selection** to review the selection. Active phases are already selected, including phases without fees. Uncheck any you do not want to include. Fees and optional timelines come from the project, not a second editor.
 5. If a phase or fee needs changing, cancel this form and edit it on the project page, then reopen proposal preparation.
-6. Review the selection and click **Create proposal**. When editing an unissued proposal, use **Save proposal**.
+6. Click **Save draft** to keep the record for later, or **Continue to document** to save it and open Doc Builder. Choose the template and finish the document there. When editing an existing proposal, use **Save proposal**.
 
 For Maple Street, first create one Schematic Design phase on the project with an Interior Design line at a Fixed fee of $10,000. Phases can have any custom name; no fee is required. The same phase can contain both project tasks and proposal fee lines.
 
 **Fixed versus Hourly:** Fixed amounts contribute to the proposal's fixed-fee total. An Hourly line is not a guaranteed lump sum; hours and rates are entered when billing. Do not read the displayed fixed-fee total as a forecast of all hourly work.
 
-Click a saved proposal to see its detail view. **Edit** changes document-specific information and, for an unissued proposal, its selected phases. **Load to Doc Builder** prepares its values for a document; it does not generate or send a document by itself.
+Proposals and Additional Services are compact document rows, not a separate place to maintain project scope. Click **Review** to open a record inline without hiding the list. **Edit** changes document-specific information and, for an unissued proposal, its selected phases. **Prepare document** opens Doc Builder with its values; it does not generate or send a document by itself.
 
-The phase count on a proposal card is the number selected for that document,
+The phase count inside **Fee breakdown** is the number selected for that document,
 not the total number on the project. Existing proposals keep their saved scope.
-If an earlier draft shows **0 phases**, open it, choose **Edit**, select the
+If an earlier draft has no included phases, open **Review → Edit**, select the
 intended project phases and **Save proposal**.
 
 Draft/Revision preparation uses current shared phase names, timelines, and fee inputs. Sent, Signed, and other issued/closed proposal records retain their financial snapshot. Use the project-scope refresh action for an unissued document; for an issued document, create an updated draft instead. Later project changes do not rewrite issued documents or invoice amounts. A new phase does not automatically add a charge or change an existing proposal's selected scope.
@@ -341,12 +341,24 @@ An empty proposal selection stays empty when you refresh, send or sign it, even 
 
 Proposal statuses include **Draft**, **Sent**, **Revision**, **Signed**, and **Declined**. Record Sent or Revision through the edit form when appropriate. Changing a status is recordkeeping, not an email action.
 
+Open **History** inside a document's review to see recorded decisions with the
+person and date, and links to generated versions. Generating again retains
+previous recorded links; it does not replace those earlier history entries.
+Older records may have no recorded history. The app does not invent past
+decisions or recover document versions that were never recorded.
+
+If **Continue to document** saves the record but preparation fails, the saved
+row remains. Open **Review → Prepare document** to retry rather than creating a
+second record. If Google creates the document but recording its link fails,
+keep the success dialog open and retry **saving the record**, not generation.
+The generated link remains available, and retry does not create another copy.
+
 ## Record approval and additional services
 
 ### Mark an approved proposal as signed
 
 1. Confirm that approval has actually been obtained outside the app.
-2. Open the proposal detail view.
+2. Under **Documents**, click **Review** on the proposal row.
 3. Click **Mark as Signed** and read the confirmation before proceeding.
 4. Check that the proposal is Signed and, for a Standard proposal, the project has advanced to Active Project.
 
@@ -356,10 +368,10 @@ For the example, mark the $10,000 Standard proposal Signed only after the fictio
 
 ### Add scope without replacing the original proposal
 
-1. Under **Documents & billing**, open **Proposals & contracts → New Proposal → Additional Services**.
+1. Under **Documents & billing**, open **Documents → Create document → Additional Services**.
 2. Enter a clear name, such as **Maple Street — Extra Site Visit**, and describe the additional work.
 3. Add the **Line Items**, each with a description and amount. For example, “Additional site visit” at $500.
-4. Review the total and save the proposal.
+4. Review the total and click **Save draft**, or **Continue to document** to save and prepare its document.
 5. Record its approval with **Mark as Signed** after approval is received.
 
 Additional Services uses description-and-amount line items, not the Standard phase/consultant grid. Signed Additional Services proposals can appear in the invoice builder alongside the Standard scope. Review their amounts carefully before billing them.
@@ -370,13 +382,19 @@ pricing rather than replacing the original lines. Earlier invoice snapshots do
 not update automatically, and later cumulative billing depends on those source
 lines.
 
-For a document, use **Load to Doc Builder** and a suitable template. The special tag `{{additional_services_table}}` is intended for the additional-services line-item table. Load the correct Additional Services proposal immediately before using it.
+Use **Save draft** to keep the approval record, or **Continue to document** to prepare its document. For a saved record, use **Review → Prepare document** and a suitable template. The special tag `{{additional_services_table}}` is intended for the additional-services line-item table. Prepare the correct Additional Services record immediately before using it.
+
+Additional Services keeps its own approval status and history without replacing
+the base proposal. After it is issued or used for billing, its line-item scope is
+locked; metadata can still be edited. Create a new Additional Services record for
+new scope instead of rewriting an approved amount or adding the same charge to
+the base project fees again.
 
 ## Generate consultant contracts
 
 **Before starting:** You need a Signed proposal with consultant fee lines, a suitable Google Docs contract template, and an enabled Google document connection.
 
-1. Open the Signed Standard proposal.
+1. Under **Documents**, open **Review** on the Signed Standard proposal.
 2. Find **Consultant Contracts**. Only consultants represented in the proposal's eligible fee lines appear.
 3. Choose the generation action for the relevant consultant.
 4. Review **Contract Data Preview**.
@@ -451,7 +469,7 @@ Saved invoices capture billing information at creation. Do not assume later prop
 4. Click **Generate & Save**.
 5. Use **View Doc** to open the linked result and check all values before sharing.
 
-This route generates inside the invoice view; it is not the proposal's Load to Doc Builder workflow. It automatically matches field names such as `{{invoice_number}}`, `{{project_name}}`, `{{client_company}}`, and `{{invoice_grand_total}}`.
+This route generates inside the invoice view; it is not the proposal's **Prepare document** workflow. It automatically matches field names such as `{{invoice_number}}`, `{{project_name}}`, `{{client_company}}`, and `{{invoice_grand_total}}`.
 
 **Template limitation:** Use a prepared invoice template with the exact supported field names. Unmatched fields and content tags are not interactively mapped in this flow and may be blank. Check line-item rows, additional services, totals, client details, and firm details in the generated document before using it.
 
@@ -617,7 +635,7 @@ Content can itself contain field tags, such as `{{firm_name}}`. Review the corre
 
 ### Load the right record, then the template
 
-For a proposal document, first open that proposal and click **Load to Doc Builder**. This replaces relevant previously loaded proposal fields with the current record's values and preserves the return link to that proposal.
+For a proposal document, use **Continue to document** when creating it, or open its **Review** and click **Prepare document**. This replaces relevant previously loaded proposal fields with that record's values and preserves its return context. Doc Builder displays the source document name and **Back to project**. Returning with a selected template or mappings asks before discarding that preparation.
 
 Then:
 
@@ -743,7 +761,7 @@ Generated documents are not a substitute for a final review. Correct the source 
 
 ### The document opened, but I cannot find its link on the record
 
-For proposals, automatic linking requires starting with **Load to Doc Builder** on the proposal and waiting for the saved-URL confirmation. For invoices, use **Generate & Save** in the invoice itself.
+For proposals, automatic linking and generated-version history require starting with **Continue to document** or **Prepare document** on the project record and waiting for the saved confirmation. If recording fails after the Google Doc was created, retry saving its record from the result dialog rather than generating again. For invoices, use **Generate & Save** in the invoice itself.
 
 If creation succeeded but saving the link failed, keep the new Google Docs URL immediately. Reopen the record to check before regenerating and accidentally making duplicate copies.
 

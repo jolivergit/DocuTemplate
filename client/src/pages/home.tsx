@@ -1,7 +1,7 @@
 import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useSearch } from "wouter";
-import { FileText, Sparkles } from "lucide-react";
+import { useLocation, useSearch } from "wouter";
+import { ArrowLeft, FileText, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { TemplateSelector } from "@/components/template-selector";
@@ -9,10 +9,12 @@ import { TagsPanel } from "@/components/tags-panel";
 import { ContentLibrary } from "@/components/content-library";
 import { GenerateDocumentDialog, type ReturnContext } from "@/components/generate-document-dialog";
 import { FieldValueDialog } from "@/components/field-value-dialog";
-import type { ParsedTemplate, ContentSnippet, Category, TagMapping, User as UserType, FieldValue, TagType } from "@shared/schema";
+import { apiRequest } from "@/lib/queryClient";
+import type { ParsedTemplate, ContentSnippet, Category, TagMapping, User as UserType, FieldValue, TagType, ProposalWithPhases } from "@shared/schema";
 
 export default function Home() {
   const search = useSearch();
+  const [, setLocation] = useLocation();
   const returnContext = useMemo<ReturnContext | null>(() => {
     const params = new URLSearchParams(search);
     const type = params.get("returnTo");
@@ -20,6 +22,11 @@ export default function Home() {
     if (type === "proposal" && id) return { type: "proposal", id };
     return null;
   }, [search]);
+  const { data: sourceProposal, isLoading: sourceLoading, isError: sourceError, refetch: refetchSource } = useQuery<ProposalWithPhases>({
+    queryKey: ["/api/proposals", returnContext?.id],
+    queryFn: () => apiRequest<ProposalWithPhases>("GET", `/api/proposals/${returnContext!.id}`),
+    enabled: returnContext?.type === "proposal",
+  });
 
   const [selectedTemplate, setSelectedTemplate] = useState<ParsedTemplate | null>(null);
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
@@ -172,6 +179,13 @@ export default function Home() {
     setShowGenerateDialog(true);
   };
 
+  const handleReturnToProject = () => {
+    if (!sourceProposal) return;
+    const hasBuilderChanges = !!selectedTemplate || tagMappings.size > 0 || customFieldTags.length > 0;
+    if (hasBuilderChanges && !window.confirm("Return to the project? The selected template and document mappings will be discarded.")) return;
+    setLocation(`/projects/${sourceProposal.leadId}`);
+  };
+
   const mappedCount = selectedTemplate ? selectedTemplate.allTags.filter(t => {
     const key = makeTagKey(t.name, t.tagType);
     return tagMappings.has(key);
@@ -183,6 +197,23 @@ export default function Home() {
       {/* Doc builder sub-header */}
       <div className="h-14 border-b flex items-center justify-between px-4 flex-shrink-0 gap-2">
         <div className="flex items-center gap-3 min-w-0">
+          {returnContext?.type === "proposal" && (
+            <div className="flex min-w-0 items-center gap-2">
+              {sourceProposal ? (
+                <>
+                  <Button variant="ghost" size="sm" className="shrink-0 px-2" onClick={handleReturnToProject} data-testid="button-back-to-project">
+                    <ArrowLeft className="mr-1.5 h-4 w-4" />Back to project
+                  </Button>
+                  <span className="hidden max-w-36 truncate text-xs text-muted-foreground sm:block" title={sourceProposal.name}>{sourceProposal.name}</span>
+                </>
+              ) : sourceError ? (
+                <button className="text-xs text-muted-foreground underline" onClick={() => void refetchSource()}>Project context unavailable · retry</button>
+              ) : (
+                <span className="text-xs text-muted-foreground">{sourceLoading ? "Loading project…" : ""}</span>
+              )}
+              <span aria-hidden="true" className="text-muted-foreground">/</span>
+            </div>
+          )}
           <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Doc Builder</h2>
           {selectedTemplate && (
             <>

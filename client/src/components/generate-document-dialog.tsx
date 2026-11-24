@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
-import { Loader2, Sparkles, ExternalLink, Check } from "lucide-react";
+import { Loader2, Sparkles, ExternalLink, Check, RotateCw } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -26,6 +26,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { z } from "zod";
 import type { ParsedTemplate, TagMapping } from "@shared/schema";
+import type { GeneratedProposalDocument } from "@shared/project-documents";
 
 const formSchema = z.object({
   outputName: z.string().min(1, "Document name is required"),
@@ -59,6 +60,8 @@ export function GenerateDocumentDialog({
   const [generatedDocUrl, setGeneratedDocUrl] = useState<string | null>(null);
   const [savedBack, setSavedBack] = useState(false);
   const [generationError, setGenerationError] = useState<string | null>(null);
+  const [recordError, setRecordError] = useState<string | null>(null);
+  const [generationRecord, setGenerationRecord] = useState<GeneratedProposalDocument | null>(null);
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
@@ -68,39 +71,56 @@ export function GenerateDocumentDialog({
   });
 
   const saveBackMutation = useMutation({
-    mutationFn: async (docUrl: string) => {
+    mutationFn: async (record: object) => {
       if (!returnContext) return;
       if (returnContext.type === "proposal") {
-        return apiRequest("PATCH", `/api/proposals/${returnContext.id}`, { docUrl });
+        return apiRequest("POST", `/api/proposals/${returnContext.id}/generated-documents`, record);
       }
     },
     onSuccess: () => {
       setSavedBack(true);
+      setRecordError(null);
       if (returnContext?.type === "proposal") {
-        queryClient.invalidateQueries({ queryKey: ["/api/proposals", returnContext.id] });
-        queryClient.invalidateQueries({ queryKey: ["/api/leads"] });
+        void queryClient.invalidateQueries({ queryKey: ["/api/proposals", returnContext.id, "history"] });
+        void queryClient.invalidateQueries({ queryKey: ["/api/proposals", returnContext.id] });
+        void queryClient.invalidateQueries({ queryKey: ["/api/leads"] });
       }
     },
+    onError: (error) => setRecordError(error instanceof Error
+      ? `Document created, but its version could not be recorded: ${error.message}`
+      : "Document created, but its version could not be recorded. Retry the record save; the document will not be regenerated."),
   });
 
   const generateMutation = useMutation({
     mutationFn: async (data: FormData) => {
-      return await apiRequest<{ documentId: string; documentUrl: string }>('POST', '/api/documents/generate', {
+      return await apiRequest<{ documentId: string; documentUrl: string; proposalRecorded?: boolean; recordError?: string; generationRecord?: GeneratedProposalDocument }>('POST', '/api/documents/generate', {
         templateId: template.documentId,
         templateName: template.documentName,
         outputName: data.outputName,
         tagMappings,
         sectionOrder,
+        ...(returnContext?.type === "proposal" ? { proposalId: returnContext.id } : {}),
       });
     },
     onSuccess: (data) => {
       setGeneratedDocUrl(data.documentUrl);
+      setGenerationRecord(data.generationRecord || null);
+      setRecordError(data.recordError || null);
       toast({
         title: "Document generated",
         description: "Your document has been created successfully.",
       });
-      if (returnContext) {
-        saveBackMutation.mutate(data.documentUrl);
+      if (returnContext?.type === "proposal") {
+        if (data.proposalRecorded) {
+          setSavedBack(true);
+          void queryClient.invalidateQueries({ queryKey: ["/api/proposals", returnContext.id, "history"] });
+          void queryClient.invalidateQueries({ queryKey: ["/api/proposals", returnContext.id] });
+          void queryClient.invalidateQueries({ queryKey: ["/api/leads"] });
+        } else if (data.generationRecord) {
+          saveBackMutation.mutate(data.generationRecord);
+        } else {
+          setRecordError(data.recordError || "Document created, but the server did not return a generation record to save. Keep this link and contact your workspace owner.");
+        }
       }
     },
     onError: (error: Error) => {
@@ -119,12 +139,15 @@ export function GenerateDocumentDialog({
     setGeneratedDocUrl(null);
     setSavedBack(false);
     setGenerationError(null);
+    setRecordError(null);
+    setGenerationRecord(null);
     generateMutation.mutate(data);
   };
 
   const handleClose = () => {
     setGeneratedDocUrl(null);
     setSavedBack(false);
+    setRecordError(null);
     form.reset();
     onOpenChange(false);
   };
@@ -251,16 +274,21 @@ export function GenerateDocumentDialog({
                   {savedBack ? (
                     <>
                       <Check className="w-3.5 h-3.5" />
-                      Document URL saved to proposal
+                      Version saved to document history
                     </>
                   ) : saveBackMutation.isPending ? (
                     <>
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      Saving URL to proposal…
+                      Recording generated version…
                     </>
-                  ) : null}
+                  ) : recordError ? recordError : null}
                 </p>
               )}
+              {recordError && generationRecord && !savedBack && <div className="mb-4 flex items-center justify-center gap-2">
+                <Button size="sm" variant="outline" disabled={saveBackMutation.isPending} onClick={() => saveBackMutation.mutate(generationRecord)}>
+                  <RotateCw className="mr-1.5 h-3.5 w-3.5" />{saveBackMutation.isPending ? "Saving…" : "Retry record save"}
+                </Button>
+              </div>}
               <Button
                 variant="default"
                 size="default"

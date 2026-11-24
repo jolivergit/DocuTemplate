@@ -2,11 +2,27 @@
 
 Practice scenarios and a blank acceptance-test record
 
-Reviewed November 23, 2026 · Results have not been filled in
+Reviewed November 24, 2026 · Results have not been filled in
 
 Use this alongside the Studio PM User Guide. UAT means user acceptance testing: you try real workflows and decide whether the app meets your needs. These are instructions and expected outcomes, not a report that the scenarios passed.
 
-### Development verification — November 23, 2026
+### Development verification — November 24, 2026
+
+- The project-document implementation passed TypeScript, production build,
+  17 project-work checks, 24 Google/permission checks, 5 document-generation
+  recovery checks, 17 workspace checks and 12 project-page/date checks. Disposable API
+  fixtures verified attributed approval history, immutable issued Additional
+  Services scope, stable billed line identities, generated versions, preservation
+  of prior links, idempotent recording retries and cross-project denial.
+  Actual generation-input capture was checked with a Google client test double.
+  These checks did not generate a live Google Doc or alter customer proposals.
+- Browser checks used the actual document components with fictional browser-local
+  data. Creation, inline review, cancelled discard, background-error retention,
+  preparation failure/retry, Additional Services approval and metadata-only edits
+  passed. Reported phone layout and stale dirty-guard issues were fixed; focused
+  re-verification passed. A failed automatic link save exposed the retry button,
+  which saved the same generated copy without a second generation. This was not
+  an authenticated live-Google end-to-end test; the temporary fixture was removed.
 
 - New Standard proposal defaults passed TypeScript and 16 project-work checks.
   A disposable API project verified that two active phases (including an
@@ -218,7 +234,7 @@ Use Firm A for this sequence. Reuse one fictional project, for example **UAT Map
 | P7 | Check project lists, company/contact lists, Dashboard totals and the practice project link while switching between Firms A and B. | Firm A's records do not appear in Firm B. Owning both firms does not merge their business records. Personal content library/contact values may remain available because they are personal, not firm-shared. | Not run |
 | P8 | On a practice task, click the Due date field, select a day in another month and save. Reload, edit the date and save again; then remove it using Clear date. Repeat date selection for a Reminder and a Meeting, including clearing a Meeting date after entering its time. Check phone width and keyboard access. | Clicking the date field opens an in-page calendar. New and edited dates persist as the exact selected calendar day after reload, without timezone shifts. Clearing a due date saves no due date; clearing a Meeting date also clears its time. Calendar selection never submits the form, stays within the viewport and is disabled while saving. | Not run |
 | P9 | On a practice entry with no replies, open Discussion and post one reply, then another. Close the thread, reload and click the latest-comment preview to reopen it. Check long comments/author names at phone width and another entry with no replies. | The Discussion button shows the exact count and a stronger grayscale icon only when comments exist. The closed thread shows one truncated line with the latest author/comment, and either control opens the full thread inline. New replies update the count/preview; full text remains available. Empty entries have no count/preview. Indicators do not claim unread status, and other draft/saving guards still apply. | Not run |
-| P10 | On a practice project with two active phases and one archived phase, create a Standard proposal. Review the preselected phases, save and check the card. Reopen Edit and deselect one phase. Separately edit the name of an existing zero-phase draft without choosing phases. | A new proposal starts with the two active phases checked, including unpriced phases, and its saved card reports 2 phases. The archived phase is not added. Deliberately deselecting a phase saves the smaller scope. Existing empty, legacy and issued proposals are not automatically expanded; a metadata-only edit keeps the zero-phase scope. | Not run |
+| P10 | On a practice project with two active phases and one archived phase, create a Standard proposal. Review the preselected phases, save and open Review → Fee breakdown. Reopen Edit and deselect one phase. Separately edit the name of an existing zero-phase draft without choosing phases. | A new proposal starts with the two active phases checked, including unpriced phases, and Fee breakdown reports 2 phases. The archived phase is not added. Deliberately deselecting a phase saves the smaller scope. Existing empty, legacy and issued proposals are not automatically expanded; a metadata-only edit keeps the zero-phase scope. | Not run |
 
 ## Inline project setup and project roles
 
@@ -265,6 +281,10 @@ authorized-template cases; do not generate/send real client material here.
 | B7 | As assigned Member add/edit permitted records and inspect Delete controls. Try an unassigned practice project. Change project stage and check billing prerequisites without deleting any record. | Firm/project access and Owner-only destructive restrictions remain. Invoice creation needs the permitted stage and Signed Standard proposal; AS alone does not unlock it. Hidden/unavailable actions do not imply deleted records. | Not run |
 | B8 | At 390px create/edit time and an expense, review proposal scope and invoice grids/summary, and reach Save/Cancel using keyboard as well as pointer. | No document-level horizontal overflow, hover-only actions or nested editors. Wide financial data stays contained or becomes readable stacked fields. Focus returns to the triggering context. | Not run |
 | B9 | Enter a project from its list, edit without saving, use browser Back and cancel the leave warning. Where a forward entry exists, test Forward too. If a practice proposal save stays visibly pending, try Return, another record and a proposal-type switch. | Cancelled history navigation keeps the same form/values mounted. Pending saves block those internal transitions; a failed save leaves its input/error available, and a successful save completes before returning. Mark timing-dependent checks Not run if they cannot be exercised. | Not run |
+| B10 | Under Documents choose Create document → Proposal. Review the suggested name and Project phase selection, then Save draft. Review that row while another saved record is visible. | New records start Draft, active phases including unpriced phases are checked, and fees are not entered again. Compact rows show name, type, status, date, total and available document link. Review opens inline without replacing the list; Fee breakdown starts collapsed. | Not run |
+| B11 | Create a practice Additional Services record with Continue to document. If preparation fails after saving, reopen Review and retry Prepare document. Record a fictional approval, then inspect History and attempt a metadata-only correction. | Saving precedes navigation. A preparation retry does not create another record. AS decisions show actor/date and preserve the base offer. Issued/billed item amounts and identities remain locked; permitted metadata edits still save. | Not run |
+| B12 | With an authorized practice Google template, generate twice from the same document record. Inspect both links in History. If link recording fails after generation, use the result dialog's retry instead of generating again. | Both recorded generated versions remain available. The latest link points to the latest successful generation. Recording retry is idempotent and does not make another Google copy or replace a newer link with an older retry. Existing legacy links are retained without inventing a generation date. | Not run |
+| B13 | Type an edit inside inline Review, then encounter a background document-list refresh failure. Cancel closing/switching the review, then deliberately discard. Start a new document afterward. In Doc Builder use Back to project with an existing template/mappings. | Cached editors retain input through refresh errors and cancelled exits. Accepted discard clears only the document editor's dirty state. Pending saves/actions cannot unmount its review. Back to project identifies the source and warns before discarding document preparation. | Not run |
 
 ## Work in motion running log
 
@@ -309,7 +329,7 @@ Prepare a test Google Doc containing `{{firm_name}}`, `{{project_name}}`, `{{pro
 
 | ID | What to do | Expected outcome | Result / notes |
 | --- | --- | --- | --- |
-| G1 | From the practice proposal choose Load to Doc Builder. Load Template; Connect Google if requested, using the same account, then Pick a Google Docs template. | Connecting and choosing are separate steps. Selected-file access is requested, the chosen template's real name/tags load, and the app does not need account-wide Drive/Docs permission. | Not run |
+| G1 | From the practice document's Review choose Prepare document, or use Continue to document after creation. Load Template; Connect Google if requested, using the same account, then Pick a Google Docs template. | Connecting and choosing are separate steps. Selected-file access is requested, the chosen template's real name/tags load, and the app does not need account-wide Drive/Docs permission. | Not run |
 | G2 | Map every required tag to the loaded values, including any content tag. Generate with a distinctive UAT document name, open Google Docs and compare with the untouched source. Reopen the proposal. | A new copy contains the expected firm/project/fee and mapped content, source remains unchanged, and the proposal shows its saved document link after confirmation. No client email is sent. | Not run |
 | G3 | With a working template/mappings, reopen template selection and cancel Google's chooser. Try Choose in separate window, then close it without selecting. Finally select a template there. | Cancellation leaves the current template/choices intact. A completed separate-window selection returns to the original page and loads tags. Deliberately choosing a different template can replace working mappings. | Not run |
 | G4 | If the chooser fails inside the embedded preview, use Choose in separate window. If the browser blocks it, allow popups for the app and retry. Use Cancel chooser if an opening attempt is stuck. | The app offers recovery without refreshing away working data or expanding Google scopes. If setup is missing, record Blocked and the visible message; Connected alone is insufficient. | Not run |

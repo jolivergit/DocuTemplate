@@ -17,6 +17,7 @@ type StorageProfile = Awaited<ReturnType<typeof storage.getMyProfile>>;
 export interface GenerateDocumentResult {
   documentId: string;
   documentUrl: string;
+  inputs?: Record<string, unknown>;
 }
 
 // ---------------------------------------------------------------------------
@@ -393,7 +394,14 @@ export async function generateDocument(
   }
 
   const documentUrl = `https://docs.google.com/document/d/${newDocId}/edit`;
-  return { documentId: newDocId, documentUrl };
+  return {
+    documentId: newDocId, documentUrl,
+    inputs: {
+      fields: Object.fromEntries(fieldValueLookup), content: Object.fromEntries(contentValueLookup),
+      phases: phasesData, additionalServices: additionalServicesData,
+      tagMappings: request.tagMappings, sectionOrder: request.sectionOrder,
+    },
+  };
 }
 
 // ---------------------------------------------------------------------------

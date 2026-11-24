@@ -4,6 +4,10 @@ import { getGoogleClient } from "../google-client";
 import { parseTemplate, generateDocument } from "../services/doc-generation";
 import { generateDocumentRequestSchema, type User } from "@shared/schema";
 import { sendGoogleError } from "../google-permissions";
+import { storage } from "../storage";
+import { recordGeneratedProposalDocument } from "../repositories/project-documents";
+import { generateProjectDocument } from "../services/project-document-generation";
+import { AccessError } from "../workspace-context";
 
 const MOCK_MODE = process.env.NODE_ENV === "development" && process.env.GENERATE_DOCS_MOCK === "true";
 
@@ -88,19 +92,21 @@ export function registerDocBuilderRoutes(app: Express): void {
 
   // Generate document
   app.post("/api/documents/generate", requireAuth, async (req, res) => {
-    if (MOCK_MODE) {
-      return res.json({
-        documentId: MOCK_DOC_ID,
-        documentUrl: `https://docs.google.com/document/d/${MOCK_DOC_ID}/edit`,
-      });
-    }
     try {
       const userId = (req.user as User).id;
       const validated = generateDocumentRequestSchema.parse(req.body);
-      const { docs, drive } = await getGoogleClient(userId);
-      const result = await generateDocument(userId, validated, docs, drive);
+      const result = await generateProjectDocument(validated, {
+        findProposal: id => storage.getProposalById(userId, id),
+        generate: async () => {
+          if (MOCK_MODE) return { documentId: MOCK_DOC_ID, documentUrl: `https://docs.google.com/document/d/${MOCK_DOC_ID}/edit`, inputs: { mock: true } };
+          const { docs, drive } = await getGoogleClient(userId);
+          return generateDocument(userId, validated, docs, drive);
+        },
+        record: (id, input) => recordGeneratedProposalDocument(userId, id, input),
+      });
       res.json(result);
     } catch (error) {
+      if (error instanceof AccessError) return res.status(error.status).json({ error: error.message });
       if (error instanceof Error && error.name === "ZodError") {
         return res.status(400).json({ error: "Invalid document generation request." });
       }

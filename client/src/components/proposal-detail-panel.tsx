@@ -4,7 +4,6 @@ import { useLocation } from "wouter";
 import { ExternalLink, Check, X, Edit, Trash2, ArrowLeft, FileText, ScrollText, Loader2, RotateCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -24,6 +23,7 @@ import { formatCurrencyFlexOrDash } from "@/lib/utils";
 import { ProposalFormDialog } from "@/components/proposal-form-dialog";
 import { focusProjectControl } from "@/lib/project-focus";
 import { scopeRefreshIds } from "@shared/proposal-scope";
+import { loadProposalDocument } from "@/components/proposal-document-helper";
 import { AdditionalServicesFormDialog } from "@/components/additional-services-form-dialog";
 import { GoogleDocsPicker, type PickedGoogleDoc } from "@/components/google-docs-picker";
 import { useGooglePickerDialog } from "@/hooks/use-google-picker-dialog";
@@ -31,6 +31,7 @@ import {
   type ProposalWithPhases,
   type ProposalStatus,
   type ConsultantContract,
+  type ProposalDocumentEvent,
 } from "@shared/schema";
 import type { ProjectWork } from "@shared/project-work";
 
@@ -228,9 +229,15 @@ interface Props {
   onBack: () => void;
   onDirtyChange?: (dirty: boolean) => void;
   guardedDirty?: boolean;
+  onBusyChange?: (busy: boolean) => void;
 }
 
-export function ProposalDetailPanel({ proposal, leadId, projectName, onBack, onDirtyChange, guardedDirty = false }: Props) {
+export function ProposalDetailPanel({ proposal, leadId, projectName, onBack, onDirtyChange, onBusyChange, guardedDirty = false }: Props) {
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, [proposal.id]);
   const proposalSaving = useIsMutating({ mutationKey: ["project-proposal-save", leadId] }) > 0;
   const { isOwner } = useWorkspace();
   const { toast } = useToast();
@@ -244,6 +251,9 @@ export function ProposalDetailPanel({ proposal, leadId, projectName, onBack, onD
   const [editorNotice, setEditorNotice] = useState("");
   const [contractPending, setContractPending] = useState(false);
   const [scopeError, setScopeError] = useState("");
+  const { data: history = [], isLoading: historyLoading, isError: historyError, refetch: refetchHistory } = useQuery<ProposalDocumentEvent[]>({
+    queryKey: ["/api/proposals", proposal.id, "history"],
+  });
   const canRefreshScope = !proposal.scopeLocked && ["Draft", "Revision"].includes(proposal.status);
   const { data: projectWork, isLoading: isProjectWorkLoading, isError: projectWorkError, refetch: refetchProjectWork } = useQuery<ProjectWork>({
     queryKey: ["/api/leads", leadId, "work"],
@@ -265,6 +275,7 @@ export function ProposalDetailPanel({ proposal, leadId, projectName, onBack, onD
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["/api/leads", leadId, "proposals"] });
+      await queryClient.invalidateQueries({ queryKey: ["/api/proposals", proposal.id, "history"] });
       toast({ title: canRefreshScope ? "Project scope refreshed" : "Updated draft created", description: canRefreshScope ? "The unissued proposal now uses current project inputs." : "The issued proposal remains unchanged." });
       setScopeError("");
     },
@@ -284,6 +295,7 @@ export function ProposalDetailPanel({ proposal, leadId, projectName, onBack, onD
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["/api/leads", leadId, "proposals"] }),
         queryClient.invalidateQueries({ queryKey: ["/api/leads", leadId] }),
+        queryClient.invalidateQueries({ queryKey: ["/api/proposals", proposal.id, "history"] }),
       ]);
       if (isAdditionalServices) {
         toast({ title: "Additional Services proposal signed" });
@@ -302,6 +314,7 @@ export function ProposalDetailPanel({ proposal, leadId, projectName, onBack, onD
     mutationFn: () => apiRequest("POST", `/api/proposals/${proposal.id}/decline`),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["/api/leads", leadId, "proposals"] });
+      await queryClient.invalidateQueries({ queryKey: ["/api/proposals", proposal.id, "history"] });
       toast({ title: "Proposal marked as declined" });
     },
     onMutate: () => onDirtyChange?.(true),
@@ -329,91 +342,25 @@ export function ProposalDetailPanel({ proposal, leadId, projectName, onBack, onD
     if (guardedDirty && !window.confirm("Load this proposal to Doc Builder and leave the current project edits? Unsaved changes will be discarded.")) return;
     setIsLoadingDocBuilder(true);
     try {
-      const currentProposal = await apiRequest<ProposalWithPhases>("GET", `/api/proposals/${proposal.id}`);
-      await apiRequest("DELETE", "/api/field-values/by-prefix", {
-        prefixes: ["proposal_", "project_name", "_proposal_phases", "_additional_services"],
-      });
-
-      let profile: Record<string, string> | null = null;
-      try {
-        profile = await apiRequest("GET", "/api/profile");
-      } catch {
-        profile = null;
-      }
-
-      const currentTotal = currentProposal.proposalType === "Additional Services"
-        ? (currentProposal.additionalLineItems || []).reduce((sum, item) => sum + (item.amount ? Number(item.amount) || 0 : 0), 0)
-        : currentProposal.phases.reduce((sum, phase) => sum + phaseTotal(phase), 0);
-      const totalStr = currentTotal > 0 ? `$${currentTotal.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 0 })}` : "";
-
-      const fieldMappings: { name: string; value: string }[] = [
-        { name: "project_name", value: projectName || "" },
-        { name: "proposal_name", value: currentProposal.name },
-        { name: "proposal_total", value: totalStr },
-        { name: "proposal_date", value: currentProposal.dateSent ? new Date(currentProposal.dateSent).toLocaleDateString() : new Date().toLocaleDateString() },
-        ...(profile ? [
-          { name: "firm_name", value: profile.name || "" },
-          { name: "firm_contact_name", value: profile.contactName || "" },
-          { name: "firm_contact_title", value: profile.contactTitle || "" },
-          { name: "firm_address", value: [profile.addressLine1, profile.addressLine2].filter(Boolean).join(", ") },
-          { name: "firm_city", value: profile.city || "" },
-          { name: "firm_state", value: profile.state || "" },
-          { name: "firm_zip", value: profile.zip || "" },
-          { name: "firm_phone", value: profile.phone || "" },
-          { name: "firm_email", value: profile.email || "" },
-        ] : []),
-      ];
-
-      const allWrites = [
-        ...fieldMappings.filter((f) => f.value).map((f) =>
-          apiRequest("POST", "/api/field-values/upsert-by-name", f)
-        ),
-      ];
-
-      if (currentProposal.proposalType === "Additional Services") {
-        const asRows = (currentProposal.additionalLineItems || []).map((item) => ({
-          description: item.description,
-          amount: item.amount,
-        }));
-        if (asRows.length > 0) {
-          allWrites.push(
-            apiRequest("POST", "/api/field-values/upsert-by-name", {
-              name: "_additional_services_json",
-              value: JSON.stringify(asRows),
-            })
-          );
-        }
-      } else {
-        const phasesRows = currentProposal.phases.flatMap(phase => {
-          const timeline = (phase as typeof phase & { timeline?: string | null }).timeline ?? null;
-          return phase.feeLines.length
-            ? phase.feeLines.map(fl => ({ phase: phase.name, timeline, consultant: fl.consultant, feeType: fl.feeType, amount: fl.amount }))
-            : [{ phase: phase.name, timeline, consultant: "", feeType: "", amount: null }];
-        });
-        if (phasesRows.length > 0) {
-          allWrites.push(
-            apiRequest("POST", "/api/field-values/upsert-by-name", {
-              name: "_proposal_phases_json",
-              value: JSON.stringify(phasesRows),
-            })
-          );
-        }
-      }
-
-      await Promise.all(allWrites);
-
-      queryClient.invalidateQueries({ queryKey: ["/api/field-values"] });
+      await loadProposalDocument(proposal.id, projectName || "");
+      if (!mounted.current) return;
       onDirtyChange?.(false);
-      toast({ title: "Loaded to Doc Builder", description: "Proposal and firm info pre-filled as field values." });
+      toast({ title: "Doc Builder prepared", description: "Proposal and firm information are ready." });
       setLocation(`/doc-builder?returnTo=proposal&returnToId=${proposal.id}`);
     } catch {
-      toast({ title: "Failed to load to Doc Builder", description: "Check the project and document service access, then retry.", variant: "destructive" });
+      toast({ title: "Could not prepare document", description: "Your saved document record is unchanged. Try again.", variant: "destructive" });
     } finally {
-      setIsLoadingDocBuilder(false);
+      if (mounted.current) setIsLoadingDocBuilder(false);
     }
   };
 
   const isAdditionalServices = proposal.proposalType === "Additional Services";
+  const busy = proposalSaving || isLoadingDocBuilder || contractPending || signMutation.isPending ||
+    declineMutation.isPending || refreshScopeMutation.isPending || deleteMutation.isPending;
+  useEffect(() => {
+    onBusyChange?.(busy);
+    return () => onBusyChange?.(false);
+  }, [busy, onBusyChange]);
   const grandTotal = isAdditionalServices
     ? (proposal.additionalLineItems || []).reduce((sum, item) => {
         if (!item.amount) return sum;
@@ -452,19 +399,19 @@ export function ProposalDetailPanel({ proposal, leadId, projectName, onBack, onD
             onDirtyChange?.(false);
             onBack();
           }} data-testid="button-back-proposals">
-          <ArrowLeft className="w-4 h-4" />
-          Proposals
+            <ArrowLeft className="w-4 h-4" />
+          Close review
         </Button>
         <div className="flex items-center gap-2">
           <Button
             variant="outline"
             size="sm"
             onClick={handleLoadToDocBuilder}
-            disabled={isLoadingDocBuilder || signMutation.isPending || declineMutation.isPending || refreshScopeMutation.isPending || deleteMutation.isPending || contractPending}
+            disabled={proposalSaving || isLoadingDocBuilder || signMutation.isPending || declineMutation.isPending || refreshScopeMutation.isPending || deleteMutation.isPending || contractPending}
             data-testid="button-load-proposal-to-doc-builder"
           >
             <FileText className="w-4 h-4" />
-            {isLoadingDocBuilder ? "Loading..." : "Load to Doc Builder"}
+            {isLoadingDocBuilder ? "Preparing…" : "Prepare document"}
           </Button>
           {proposal.proposalType !== "Additional Services" && (
             <Button
@@ -496,8 +443,8 @@ export function ProposalDetailPanel({ proposal, leadId, projectName, onBack, onD
       {scopeError && <p role="alert" className="rounded-md border border-destructive/30 p-3 text-sm text-destructive">{scopeError} The existing proposal has not been changed.</p>}
       {editorNotice && <p role="status" className="rounded-md border border-amber-500/30 bg-amber-50/60 px-3 py-2 text-xs text-amber-900 dark:bg-amber-950/20 dark:text-amber-100">{editorNotice}</p>}
 
-      {/* Proposal card */}
-      <div className="rounded-md border bg-card p-5 space-y-4">
+      {/* Inline document review */}
+      <div className="rounded-md border bg-card p-4 space-y-3">
         <div className="flex items-start justify-between gap-3 flex-wrap">
           <div>
             <div className="flex items-center gap-2 mb-1">
@@ -537,14 +484,20 @@ export function ProposalDetailPanel({ proposal, leadId, projectName, onBack, onD
           </div>
         </div>
 
-        {proposal.docUrl && (
-          <div className="pt-2 border-t">
-            <a href={proposal.docUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm text-primary">
-              <ExternalLink className="w-3.5 h-3.5" />
-              View Document
-            </a>
+        {proposal.docUrl && <a href={proposal.docUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm underline underline-offset-4"><ExternalLink className="w-3.5 h-3.5" />View document</a>}
+        <details className="border-t pt-2">
+          <summary className="cursor-pointer list-none text-xs font-medium marker:hidden">History {history.length > 0 && <span className="ml-1 text-muted-foreground">({history.length})</span>}</summary>
+          <div className="pt-2">
+            {historyLoading && <p className="text-xs text-muted-foreground">Loading history…</p>}
+            {historyError && <p role="alert" className="text-xs text-muted-foreground">History unavailable. <button className="underline" onClick={() => void refetchHistory()}>Retry</button></p>}
+            {!historyLoading && !historyError && history.length === 0 && <p className="text-xs text-muted-foreground">No recorded history for this document.</p>}
+            <ol className="divide-y">{history.map(event => <li key={event.id} className="py-2 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1"><span className="font-medium">{event.kind === "status_changed" ? `${event.fromStatus || "—"} → ${event.toStatus || "—"}` : event.kind.replaceAll("_", " ")}</span><span className="text-muted-foreground">{event.actorName} · {fmtDate(event.createdAt)}</span></div>
+              {(event.outputName || event.templateName) && <p className="mt-1 text-muted-foreground">{event.outputName || event.templateName}</p>}
+              {event.docUrl && <a className="mt-1 inline-flex items-center gap-1 underline underline-offset-2" href={event.docUrl} target="_blank" rel="noopener noreferrer"><ExternalLink className="h-3 w-3" />{event.kind === "generated" ? "View generated version" : "View prior linked document"}</a>}
+            </li>)}</ol>
           </div>
-        )}
+        </details>
 
         {/* Status actions */}
         {isActionable && (
@@ -576,7 +529,9 @@ export function ProposalDetailPanel({ proposal, leadId, projectName, onBack, onD
 
       {/* Fee breakdown — Standard proposals */}
       {!isAdditionalServices && proposal.phases.length > 0 && (
-        <div className="rounded-md border bg-card">
+        <details className="rounded-md border bg-card">
+          <summary className="cursor-pointer list-none px-4 py-3 text-sm font-semibold marker:hidden">Fee breakdown <span className="ml-2 text-xs font-normal text-muted-foreground">{proposal.phases.length} phases</span></summary>
+          <div>
           <div className="px-4 py-3 border-b flex items-center justify-between">
             <h3 className="text-sm font-semibold">Fee Breakdown</h3>
             {grandTotal > 0 && (
@@ -607,12 +562,15 @@ export function ProposalDetailPanel({ proposal, leadId, projectName, onBack, onD
               );
             })}
           </div>
-        </div>
+          </div>
+        </details>
       )}
 
       {/* Line items — Additional Services proposals */}
       {isAdditionalServices && (proposal.additionalLineItems || []).length > 0 && (
-        <div className="rounded-md border bg-card">
+        <details className="rounded-md border bg-card">
+          <summary className="cursor-pointer list-none px-4 py-3 text-sm font-semibold marker:hidden">Additional Services scope <span className="ml-2 text-xs font-normal text-muted-foreground">{proposal.additionalLineItems.length} items</span></summary>
+          <div>
           <div className="px-4 py-3 border-b flex items-center justify-between">
             <h3 className="text-sm font-semibold">Scope of Services</h3>
             {grandTotal > 0 && (
@@ -629,7 +587,8 @@ export function ProposalDetailPanel({ proposal, leadId, projectName, onBack, onD
               </div>
             ))}
           </div>
-        </div>
+          </div>
+        </details>
       )}
 
       {/* Consultant Contracts — only for signed proposals */}

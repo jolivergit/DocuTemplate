@@ -401,6 +401,25 @@ export const insertProposalSchema = createInsertSchema(proposals).omit({
 export type InsertProposal = z.infer<typeof insertProposalSchema>;
 export type Proposal = typeof proposals.$inferSelect;
 
+export const proposalDocumentEvents = pgTable("proposal_document_events", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  proposalId: varchar("proposal_id").notNull().references(() => proposals.id, { onDelete: "cascade" }),
+  kind: text("kind").$type<"created" | "status_changed" | "scope_updated" | "updated" | "generated">().notNull(),
+  actorName: text("actor_name").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  fromStatus: text("from_status"),
+  toStatus: text("to_status"),
+  documentId: text("document_id"),
+  docUrl: text("doc_url"),
+  outputName: text("output_name"),
+  templateName: text("template_name"),
+  snapshot: jsonb("snapshot").$type<Record<string, unknown>>(),
+}, t => ({
+  proposalIdx: index("proposal_document_events_proposal_idx").on(t.proposalId),
+  generatedOnce: uniqueIndex("proposal_document_events_generated_unique").on(t.proposalId, t.documentId),
+}));
+export type ProposalDocumentEvent = typeof proposalDocumentEvents.$inferSelect;
+
 export const proposalPhases = pgTable("proposal_phases", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   proposalId: varchar("proposal_id").references(() => proposals.id, { onDelete: "cascade" }).notNull(),
@@ -751,6 +770,7 @@ export interface GenerateDocumentRequest {
 }
 
 export const generateDocumentRequestSchema = z.object({
+  proposalId: z.string().uuid().optional(),
   templateId: z.string(),
   templateName: z.string(),
   outputName: z.string(),

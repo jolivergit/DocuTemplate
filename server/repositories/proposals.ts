@@ -4,6 +4,7 @@ import { verifyLeadOwnership } from "./leads";
 import { projectPredicate, ownerOnly, context } from "../workspace-context";
 import { refreshProposalScope, proposalScopeLocked } from "./proposal-project-scope";
 import { lockProject, readPhases } from "./project-work";
+import { appendProposalEvent } from "./project-documents";
 import {
   proposals,
   proposalPhases,
@@ -64,8 +65,8 @@ async function buildProposalWithPhases(proposal: Proposal): Promise<ProposalWith
 }
 
 async function hydrateDraft(proposal: ProposalWithPhases): Promise<ProposalWithPhases> {
-  if (proposal.proposalType !== "Standard") return proposal;
   const scopeLocked = await db.transaction(tx => proposalScopeLocked(tx, proposal));
+  if (proposal.proposalType !== "Standard") return { ...proposal, scopeLocked };
   if (scopeLocked) return { ...proposal, scopeLocked };
   const current = await db.transaction(tx => readPhases(tx, proposal.leadId));
   return { ...proposal, scopeLocked, phases: proposal.phases.map(snapshot => {
@@ -207,6 +208,7 @@ export async function createProposal(
       await refreshProposalScope(tx, proposal.id, selectedPhaseIds);
       if (targetStatus !== "Draft") await tx.update(proposals).set({ status: targetStatus }).where(eq(proposals.id, proposal.id));
     }
+    await appendProposalEvent(tx, proposal.id, "created", null, targetStatus);
     return { ...proposal, status: targetStatus, phases: phasesWithLines, additionalLineItems: savedAdditionalItems };
   });
   return buildProposalWithPhases(created);
@@ -239,6 +241,10 @@ export async function updateProposal(
       if (!issued && (selectedPhaseIds !== undefined || (safeUpdates.status && safeUpdates.status !== current.status))) {
         await refreshProposalScope(tx, proposalId, selectedPhaseIds);
       }
+    }
+    if (current.proposalType === "Additional Services" && await proposalScopeLocked(tx, current) &&
+      (additionalLineItemsInput !== undefined || safeUpdates.status && safeUpdates.status !== current.status && ["Draft", "Revision"].includes(safeUpdates.status as string))) {
+      throw new Error("Issued or billed Additional Services scope is preserved. Create a new Additional Services document for changed scope.");
     }
     const [updatedProposal] = await tx
       .update(proposals)
@@ -286,6 +292,11 @@ export async function updateProposal(
       }
     }
 
+    const statusChanged = updatedProposal.status !== current.status;
+    const scopeChanged = selectedPhaseIds !== undefined || additionalLineItemsInput !== undefined;
+    if (statusChanged || scopeChanged || Object.keys(safeUpdates).some(key => safeUpdates[key] !== (current as unknown as Record<string, unknown>)[key])) {
+      await appendProposalEvent(tx, proposalId, statusChanged ? "status_changed" : scopeChanged ? "scope_updated" : "updated", current.status, updatedProposal.status);
+    }
     return updatedProposal;
   });
 
@@ -307,6 +318,7 @@ export async function signProposal(userId: string, proposalId: string): Promise<
   const updated = await db.transaction(async (tx) => {
     await lockProject(tx, existing.leadId);
     const [current] = await tx.select().from(proposals).where(eq(proposals.id, proposalId)).for("update");
+    if (current.status === "Signed") return current;
     if (current.proposalType === "Standard" && ["Draft", "Revision"].includes(current.status) && !await proposalScopeLocked(tx, current)) {
       await refreshProposalScope(tx, proposalId);
     }
@@ -323,6 +335,7 @@ export async function signProposal(userId: string, proposalId: string): Promise<
         .where(and(eq(leads.id, existing.leadId), projectPredicate(userId)));
     }
 
+    await appendProposalEvent(tx, proposalId, "status_changed", current.status, "Signed");
     return updatedProposal;
   });
 

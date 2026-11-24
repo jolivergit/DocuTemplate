@@ -40,6 +40,8 @@ test("selected template is read, copied, and only the new document is edited", a
   assert.deepEqual(copies, ["picker-selected-template"]);
   assert.deepEqual(edits, ["app-created-copy"]);
   assert.equal(generated.documentUrl, "https://docs.google.com/document/d/app-created-copy/edit");
+  assert.deepEqual(generated.inputs?.fields, { project_name: "Studio test project" });
+  assert.deepEqual(generated.inputs?.phases, []);
 });
 
 for (const fail of [false, true]) {

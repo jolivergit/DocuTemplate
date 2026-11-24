@@ -12,8 +12,26 @@ import {
 } from "@shared/schema";
 import { z } from "zod";
 import { explicitlyRefreshProposal } from "../repositories/proposal-project-scope";
+import { getProposalHistory, recordGeneratedProposalDocument } from "../repositories/project-documents";
+import { generatedProposalDocumentSchema } from "@shared/project-documents";
+import { AccessError } from "../workspace-context";
 
 export function registerProposalRoutes(app: Express): void {
+  app.get("/api/proposals/:id/history", requireAuth, async (req, res) => {
+    try {
+      res.json(await getProposalHistory((req.user as User).id, req.params.id));
+    } catch (error) {
+      res.status(error instanceof AccessError ? error.status : 500).json({ error: error instanceof Error ? error.message : "History could not load." });
+    }
+  });
+  app.post("/api/proposals/:id/generated-documents", requireAuth, async (req, res) => {
+    try {
+      const input = generatedProposalDocumentSchema.parse(req.body);
+      res.json(await recordGeneratedProposalDocument((req.user as User).id, req.params.id, input));
+    } catch (error) {
+      res.status(error instanceof AccessError ? error.status : 400).json({ error: error instanceof Error ? error.message : "Document could not be recorded." });
+    }
+  });
   // Proposals
   app.get("/api/leads/:leadId/proposals", requireAuth, async (req, res) => {
     try {

@@ -15,6 +15,19 @@ Users should be able to add ad-hoc phases as well.
 
 **How to apply:** Support custom project phases without requiring predefined names, a fee, or an existing proposal; reuse the same phase for tasks and any later proposal inclusion.
 
+Proposals should be lightweight project document records, not a separate
+project-management area. Keep records of decisions, especially when Additional
+Services is added.
+
+**Why:** The user agreed to simplifying the proposal experience but explicitly
+confirmed that decision records are still needed for Additional Services.
+
+**How to apply:** Enter project phases and fees once. Prepare documents from
+the project, retaining approval history, prior generated links and the accepted
+financial basis. Do not interpret removing a separate proposal interface as
+permission to delete the underlying records or merge additional charges into an
+already-approved base offer.
+
 Phases may or may not have a timeline, such as “5 weeks” or “8–10 weeks.”
 
 **Why:** The user explicitly described phase timelines as optional and gave both single-duration and range examples.

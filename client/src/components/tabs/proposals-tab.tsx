@@ -1,186 +1,177 @@
-import { useState } from "react";
-import { focusProjectControl } from "@/lib/project-focus";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useIsMutating, useQuery } from "@tanstack/react-query";
-import {
-  ChevronDown,
-  Plus,
-  FileText,
-} from "lucide-react";
+import { useLocation } from "wouter";
+import { ChevronDown, ExternalLink, FileText, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ProposalDetailPanel } from "@/components/proposal-detail-panel";
 import { ProposalFormDialog } from "@/components/proposal-form-dialog";
 import { AdditionalServicesFormDialog } from "@/components/additional-services-form-dialog";
-import { queryClient } from "@/lib/queryClient";
+import { loadProposalDocument } from "@/components/proposal-document-helper";
 import { formatCurrencyOrDash } from "@/lib/utils";
 import type { ProposalWithPhases, ProposalStatus } from "@shared/schema";
 
-const PROPOSAL_STATUS_COLORS: Record<ProposalStatus, string> = {
-  Draft: "bg-secondary text-secondary-foreground",
-  Sent: "bg-secondary text-secondary-foreground",
-  Revision: "bg-secondary text-secondary-foreground",
-  Signed: "bg-secondary text-secondary-foreground",
-  Declined: "bg-secondary text-secondary-foreground",
+const STATUS_CLASS: Record<ProposalStatus, string> = {
+  Draft: "bg-muted text-muted-foreground",
+  Sent: "bg-muted text-foreground",
+  Revision: "bg-muted text-foreground",
+  Signed: "bg-foreground text-background",
+  Declined: "bg-muted text-muted-foreground",
 };
 
-export function ProposalsTab({ leadId, projectName, onDirtyChange, guardedDirty = false }: { leadId: number; projectName: string; onDirtyChange?: (dirty: boolean) => void; guardedDirty?: boolean }) {
+export function ProposalsTab({ leadId, projectName, onDirtyChange, guardedDirty = false }: {
+  leadId: number; projectName: string; onDirtyChange?: (dirty: boolean) => void; guardedDirty?: boolean;
+}) {
+  const [, setLocation] = useLocation();
   const proposalSaving = useIsMutating({ mutationKey: ["project-proposal-save", leadId] }) > 0;
   const [showNew, setShowNew] = useState<"standard" | "additional" | null>(null);
+  const newEditorRef = useRef(showNew);
+  newEditorRef.current = showNew;
   const [newEditorDirty, setNewEditorDirty] = useState(false);
-  const [editorNotice, setEditorNotice] = useState("");
-  const [selectedProposal, setSelectedProposal] = useState<ProposalWithPhases | null>(null);
-
-  const { data: proposals = [], isLoading, isError, refetch } = useQuery<ProposalWithPhases[]>({
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [reviewBusy, setReviewBusy] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [preparationError, setPreparationError] = useState("");
+  const [preparation, setPreparation] = useState<{ id: string; leadId: number; prepared: boolean } | null>(null);
+  const { data, isLoading, isError, refetch } = useQuery<ProposalWithPhases[]>({
     queryKey: ["/api/leads", leadId, "proposals"],
   });
-  const selectNewType = (type: "standard" | "additional") => {
-    if (queryClient.isMutating({ mutationKey: ["project-proposal-save", leadId] })) { setEditorNotice("Wait for the proposal save to finish before switching editors."); return; }
-    if (!showNew && guardedDirty) { setEditorNotice("Finish or cancel the open project edit before starting a proposal editor."); return; }
-    if (showNew && showNew !== type && newEditorDirty && !window.confirm("Discard this proposal draft and switch editor?")) return;
-    if (showNew && showNew !== type) { setNewEditorDirty(false); onDirtyChange?.(false); }
-    setEditorNotice("");
-    setShowNew(type);
-    focusProjectControl(type === "standard" ? "#proposal-name" : "#as-name");
-  };
+  const proposals = data ?? [];
+  const prepareRef = useRef(preparation);
+  prepareRef.current = preparation;
+  const leadIdRef = useRef(leadId);
+  leadIdRef.current = leadId;
+  const projectNameRef = useRef(projectName);
+  projectNameRef.current = projectName;
+  const navigateRef = useRef(setLocation);
+  navigateRef.current = setLocation;
+  const dirtyCallbackRef = useRef(onDirtyChange);
+  dirtyCallbackRef.current = onDirtyChange;
+  const activeAttemptRef = useRef<{ key: string; cancelled: boolean } | null>(null);
+  const startedPreparationRef = useRef<string | null>(null);
 
-  if (selectedProposal) {
-    const current = proposals.find((p) => p.id === selectedProposal.id) || selectedProposal;
-    return (
-      <ProposalDetailPanel
-        proposal={current}
-        leadId={leadId}
-        projectName={projectName}
-        onBack={() => { onDirtyChange?.(false); setSelectedProposal(null); focusProjectControl(`[data-testid="card-proposal-${selectedProposal.id}"]`); }}
-        onDirtyChange={onDirtyChange}
-        guardedDirty={guardedDirty}
-      />
-    );
-  }
+  const prepareAfterSave = useCallback((id: string) => {
+    setPreparation({ id, leadId, prepared: false });
+    setPreparationError("");
+  }, [leadId]);
 
-  const grandTotal = (proposal: ProposalWithPhases) => {
-    if (proposal.proposalType === "Additional Services") {
-      return (proposal.additionalLineItems || []).reduce((sum, item) => {
-        if (!item.amount) return sum;
-        const n = parseFloat(item.amount);
-        return isNaN(n) ? sum : sum + n;
-      }, 0);
+  useEffect(() => {
+    if (preparation && preparation.leadId !== leadId) {
+      setPreparation(null);
+      return;
     }
-    return proposal.phases.reduce((sum, ph) =>
-      sum + ph.feeLines.reduce((s, fl) => {
-        if (fl.feeType === "Fixed" && fl.amount) {
-          const n = parseFloat(fl.amount);
-          return isNaN(n) ? s : s + n;
-        }
-        return s;
-      }, 0), 0);
+    if (!preparation || proposalSaving) return;
+    // The record is saved and the creation editor has closed. A final pending
+    // notification from that editor must not leave a phantom dirty guard.
+    dirtyCallbackRef.current?.(false);
+    const key = `${preparation.leadId}:${preparation.id}`;
+    if (preparation.prepared) {
+      dirtyCallbackRef.current?.(false);
+      setPreparation(null);
+      navigateRef.current(`/doc-builder?returnTo=proposal&returnToId=${preparation.id}`);
+      return;
+    }
+    if (startedPreparationRef.current === key) return;
+    startedPreparationRef.current = key;
+    const attempt = { key, cancelled: false };
+    activeAttemptRef.current = attempt;
+    void loadProposalDocument(preparation.id, projectNameRef.current).then(() => {
+      if (attempt.cancelled || activeAttemptRef.current !== attempt || leadIdRef.current !== preparation.leadId || prepareRef.current?.id !== preparation.id) return;
+      startedPreparationRef.current = null;
+      activeAttemptRef.current = null;
+      setPreparation(current => current && current.id === preparation.id ? { ...current, prepared: true } : current);
+    }).catch(error => {
+      if (attempt.cancelled || activeAttemptRef.current !== attempt || leadIdRef.current !== preparation.leadId || prepareRef.current?.id !== preparation.id) return;
+      startedPreparationRef.current = null;
+      activeAttemptRef.current = null;
+      setPreparation(null);
+      setPreparationError(`The document record is saved, but Doc Builder could not be prepared.${error instanceof Error ? ` ${error.message}` : ""} Retry from Review → Prepare document.`);
+    });
+  }, [preparation, proposalSaving, leadId]);
+
+  useEffect(() => () => {
+    if (activeAttemptRef.current) activeAttemptRef.current.cancelled = true;
+    activeAttemptRef.current = null;
+    startedPreparationRef.current = null;
+  }, [leadId]);
+
+  const selectNew = (type: "standard" | "additional") => {
+    if (reviewBusy || preparation) return;
+    if (proposalSaving) { setNotice("Wait for the document save to finish before switching."); return; }
+    if (!showNew && guardedDirty) { setNotice("Finish or cancel the current project edit before creating a document."); return; }
+    if (showNew && showNew !== type && newEditorDirty && !window.confirm("Discard this unsaved document draft and switch type?")) return;
+    if (showNew && showNew !== type) { setNewEditorDirty(false); onDirtyChange?.(false); }
+    if (expandedId) setExpandedId(null);
+    newEditorRef.current = type;
+    setNotice("");
+    setShowNew(type);
   };
 
-  return (
-    <div className="space-y-4">
-      {editorNotice && <p role="status" className="rounded-md border border-amber-500/30 bg-amber-50/60 px-3 py-2 text-xs text-amber-900 dark:bg-amber-950/20 dark:text-amber-100">{editorNotice}</p>}
-      <div className="flex items-center justify-between">
-        <p className="text-sm text-muted-foreground">
-          {isLoading ? "Loading proposals…" : isError ? "Proposal list unavailable" : proposals.length === 0 ? "No proposals yet" : `${proposals.length} proposal${proposals.length !== 1 ? "s" : ""}`}
-        </p>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button size="sm" disabled={proposalSaving} data-testid="button-new-proposal">
-              <Plus className="w-3.5 h-3.5" />
-              New Proposal
-              <ChevronDown className="w-3 h-3" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={() => selectNewType("standard")} data-testid="menu-new-standard-proposal">
-              Standard Proposal
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => selectNewType("additional")} data-testid="menu-new-as-proposal">
-              Additional Services
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
+  const total = (proposal: ProposalWithPhases) => proposal.proposalType === "Additional Services"
+    ? (proposal.additionalLineItems || []).reduce((sum, item) => sum + (item.amount ? Number(item.amount) || 0 : 0), 0)
+    : proposal.phases.reduce((sum, phase) => sum + phase.feeLines.reduce((subtotal, line) => {
+      const amount = line.feeType === "Fixed" && line.amount ? Number(line.amount) : 0;
+      return subtotal + (Number.isNaN(amount) ? 0 : amount);
+    }, 0), 0);
 
-      {isLoading && (
-        <div className="space-y-3">
-          <Skeleton className="h-20 w-full" />
-          <Skeleton className="h-20 w-full" />
-        </div>
-      )}
-
-      {isError && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-destructive/30 bg-destructive/5 p-4 text-sm"><span>Proposals could not load. Your project work remains available.</span><Button size="sm" variant="outline" onClick={() => void refetch()}>Retry proposals</Button></div>}
-      {!isLoading && !isError && proposals.length === 0 && (
-        <div className="rounded-md border bg-card p-8 text-center">
-          <FileText className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
-          <p className="text-sm text-muted-foreground">No proposals yet. Create one to get started.</p>
-        </div>
-      )}
-
-      {!isError && <div className="space-y-3">
-        {proposals.map((proposal) => {
-          const total = grandTotal(proposal);
-          return (
-            <button
-              key={proposal.id}
-              disabled={proposalSaving}
-              className="w-full text-left rounded-md border bg-card p-4 hover-elevate active-elevate-2 space-y-2"
-              onClick={() => {
-                if (queryClient.isMutating({ mutationKey: ["project-proposal-save", leadId] })) return;
-                if (showNew && newEditorDirty && !window.confirm("Discard the unsaved proposal draft and open this record?")) return;
-                if (showNew) { setShowNew(null); setNewEditorDirty(false); onDirtyChange?.(false); }
-                setSelectedProposal(proposal);
-              }}
-              data-testid={`card-proposal-${proposal.id}`}
-            >
-              <div className="flex items-start justify-between gap-3 flex-wrap">
-                <div>
-                  <div className="flex items-center gap-2 mb-1">
-                    <Badge
-                      variant="secondary"
-                      className={PROPOSAL_STATUS_COLORS[proposal.status as ProposalStatus] || ""}
-                    >
-                      {proposal.status}
-                    </Badge>
-                    {proposal.proposalType === "Additional Services" && (
-                      <Badge variant="secondary" className="text-xs" data-testid={`badge-as-${proposal.id}`}>
-                        Add. Services
-                      </Badge>
-                    )}
-                  </div>
-                  <p className="text-sm font-medium">{proposal.name}</p>
-                  {proposal.description && (
-                    <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{proposal.description}</p>
-                  )}
-                </div>
-                {total > 0 && (
-                  <div className="text-right">
-                    <p className="text-xs text-muted-foreground">Total Fee</p>
-                    <p className="text-sm font-semibold">{formatCurrencyOrDash(total.toFixed(2))}</p>
-                  </div>
-                )}
-              </div>
-              <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                <span>Created {new Date(proposal.createdAt).toLocaleDateString()}</span>
-                {proposal.dateSent && <span>Sent {new Date(proposal.dateSent).toLocaleDateString()}</span>}
-                {proposal.dateSigned && <span>Signed {new Date(proposal.dateSigned).toLocaleDateString()}</span>}
-                {proposal.proposalType === "Additional Services"
-                  ? <span>{(proposal.additionalLineItems || []).length} line item{(proposal.additionalLineItems || []).length !== 1 ? "s" : ""}</span>
-                  : <span>{proposal.phases.length} phase{proposal.phases.length !== 1 ? "s" : ""}</span>}
-              </div>
-            </button>
-          );
-        })}
-      </div>}
-
-      {showNew === "standard" && <ProposalFormDialog open onOpenChange={open => { if (!open) { setNewEditorDirty(false); onDirtyChange?.(false); setShowNew(null); focusProjectControl('[data-testid="button-new-proposal"]'); } }} inline leadId={leadId} onDirtyChange={dirty => { setNewEditorDirty(dirty); onDirtyChange?.(dirty); }} onSaved={() => queryClient.invalidateQueries({ queryKey: ["/api/leads", leadId, "proposals"] })} />}
-      {showNew === "additional" && <AdditionalServicesFormDialog open onOpenChange={open => { if (!open) { setNewEditorDirty(false); onDirtyChange?.(false); setShowNew(null); focusProjectControl('[data-testid="button-new-proposal"]'); } }} inline leadId={leadId} onDirtyChange={dirty => { setNewEditorDirty(dirty); onDirtyChange?.(dirty); }} />}
+  return <div className="space-y-3">
+    {(notice || preparationError) && <p role="status" className="rounded-md border bg-muted/50 px-3 py-2 text-xs">{preparationError || notice}</p>}
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <p className="text-xs text-muted-foreground">{isLoading ? "Loading documents…" : `${proposals.length} document${proposals.length === 1 ? "" : "s"}`}</p>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild><Button size="sm" variant="outline" disabled={proposalSaving || reviewBusy || !!preparation}><Plus className="mr-1.5 h-3.5 w-3.5" />Create document<ChevronDown className="ml-1 h-3 w-3" /></Button></DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem disabled={!!preparation} onClick={() => selectNew("standard")}>Proposal</DropdownMenuItem>
+          <DropdownMenuItem disabled={!!preparation} onClick={() => selectNew("additional")}>Additional Services</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
-  );
+
+    {isLoading && <div className="space-y-2"><Skeleton className="h-12 w-full" /><Skeleton className="h-12 w-full" /></div>}
+    {isError && <div role="alert" className="flex items-center justify-between gap-3 rounded-md border p-3 text-sm"><span>{data ? "Could not refresh documents. Showing saved records." : "Documents could not load."}</span><Button size="sm" variant="outline" onClick={() => void refetch()}>Retry</Button></div>}
+    {!isLoading && !isError && data && proposals.length === 0 && <div className="flex items-center gap-3 rounded-md border border-dashed px-4 py-5 text-sm text-muted-foreground"><FileText className="h-4 w-4 shrink-0" /><span>No documents yet.</span></div>}
+
+    {data && <div className="divide-y rounded-md border">
+      {proposals.map(proposal => {
+        const amount = total(proposal);
+        const isOpen = expandedId === String(proposal.id);
+        return <div key={proposal.id} data-testid={`card-proposal-${proposal.id}`}>
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-3 py-2.5 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto]">
+            <div className="col-start-1 row-start-1 flex min-w-0 items-center gap-2">
+              <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
+              <span className="truncate text-sm font-medium">{proposal.name}</span>
+              <Badge variant="secondary" className={`shrink-0 text-[10px] ${STATUS_CLASS[proposal.status as ProposalStatus] || ""}`}>{proposal.status}</Badge>
+            </div>
+            <span className="col-span-2 col-start-1 row-start-2 text-xs text-muted-foreground sm:col-span-1 sm:col-start-2 sm:row-start-1">{proposal.proposalType === "Additional Services" ? "Additional Services" : "Proposal"} · {new Date(proposal.dateSent || proposal.createdAt).toLocaleDateString()}</span>
+            <span className="col-start-2 row-start-1 whitespace-nowrap text-right text-sm tabular-nums sm:col-start-3">{amount > 0 ? formatCurrencyOrDash(amount.toFixed(2)) : "—"}</span>
+            <div className="col-span-2 col-start-1 row-start-3 flex flex-wrap justify-end gap-2 sm:col-span-1 sm:col-start-4 sm:row-start-1">
+              {proposal.docUrl && <a href={proposal.docUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded px-2 text-xs underline underline-offset-2"><ExternalLink className="h-3 w-3" />View document</a>}
+              {preparation?.id === String(proposal.id) && <span className="px-2 text-xs text-muted-foreground">{preparation.prepared ? "Opening…" : "Preparing…"}</span>}
+              <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" disabled={proposalSaving || reviewBusy || !!preparation} aria-expanded={isOpen} onClick={() => {
+                if (proposalSaving || reviewBusy || preparation) return;
+                if (guardedDirty && isOpen && !window.confirm("Close this document review and discard its unsaved edits?")) return;
+                if (guardedDirty && !isOpen && !showNew && !window.confirm("Open this document while project edits are unsaved?")) return;
+                if (showNew && newEditorDirty && !window.confirm("Discard this unsaved document draft and review another record?")) return;
+                if (showNew) { newEditorRef.current = null; setShowNew(null); setNewEditorDirty(false); onDirtyChange?.(false); }
+                onDirtyChange?.(false);
+                setExpandedId(isOpen ? null : String(proposal.id));
+              }}>{isOpen ? "Close review" : "Review"}</Button>
+            </div>
+          </div>
+          {isOpen && <div className="border-t bg-muted/10 px-3 py-3">
+            <ProposalDetailPanel proposal={proposal} leadId={leadId} projectName={projectName} onBack={() => setExpandedId(null)} onDirtyChange={onDirtyChange} onBusyChange={setReviewBusy} guardedDirty={guardedDirty} />
+          </div>}
+        </div>;
+      })}
+    </div>}
+
+    {showNew === "standard" && <ProposalFormDialog open onOpenChange={open => {
+      if (!open) { newEditorRef.current = null; setNewEditorDirty(false); onDirtyChange?.(false); setShowNew(null); }
+    }} inline leadId={leadId} projectName={projectName} onDirtyChange={dirty => { if (newEditorRef.current !== "standard") return; setNewEditorDirty(dirty); onDirtyChange?.(dirty); }} onPrepare={prepareAfterSave} />}
+    {showNew === "additional" && <AdditionalServicesFormDialog open onOpenChange={open => {
+      if (!open) { newEditorRef.current = null; setNewEditorDirty(false); onDirtyChange?.(false); setShowNew(null); }
+    }} inline leadId={leadId} projectName={projectName} onDirtyChange={dirty => { if (newEditorRef.current !== "additional") return; setNewEditorDirty(dirty); onDirtyChange?.(dirty); }} onPrepare={prepareAfterSave} />}
+  </div>;
 }

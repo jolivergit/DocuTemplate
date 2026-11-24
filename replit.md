@@ -26,16 +26,17 @@ Studio PM is a full project pipeline manager for Oliver Studios with three stage
 Generate Google Documents from customizable templates. Templates support:
 - **Field Tags** `{{field_name}}` — Simple key-value data (firm_name → "Oliver Studios")
 - **Content Tags** `<<content_name>>` — Rich text snippets (introductions, sections)
-- **Special Tag** `{{additional_services_table}}` — Inserts a formatted phase × consultant fee table pulled from `_additional_services_json`
+- **Special Tag** `{{proposal_phases_table}}` — Inserts selected phases, optional timelines, consultants and fees from `_proposal_phases_json`
+- **Special Tag** `{{additional_services_table}}` — Inserts description-and-amount rows from `_additional_services_json`
 
-Standard field names auto-populated from the profile and from "Load to Doc Builder" actions:
+Standard field names auto-populated from the profile and from project document preparation:
 - Firm: `firm_name`, `firm_phone`, `firm_email`, `firm_address`, `firm_city`, `firm_state`, `firm_zip`
 - Contact: `firm_contact_name`, `firm_contact_title`
 - Proposal: `proposal_name`, `proposal_total`, `proposal_date`, `project_name`
 - Invoice: `invoice_number`, `invoice_date`, `invoice_grand_total`, `client_company`, `project_name`
 
 ### Doc URL Save-Back Pattern
-When "Load to Doc Builder" is triggered from a specific record, a `returnTo` context is passed as URL query params (e.g. `/doc-builder?returnTo=proposal&returnToId=42`). After successful generation, `GenerateDocumentDialog` automatically PATCHes the originating record's `docUrl` field and invalidates the relevant query cache. The success screen confirms the save. Standalone doc builder usage (no query params) shows the URL in the dialog only — no save-back is attempted.
+Project documents use **Continue to document** or **Prepare document**, with a `returnTo` context (e.g. `/doc-builder?returnTo=proposal&returnToId=<id>`). Proposal generation sends `proposalId` to the server, which saves the latest link and an append-only generation event containing the actual mapped inputs. A failed record save returns the generated URL and a retry payload; the dialog retries `POST /api/proposals/:id/generated-documents` without generating another copy. Repeated retries are idempotent and cannot replace a newer link. Standalone generation has no proposal save-back.
 
 ---
 
@@ -168,8 +169,11 @@ Project company entries use free-form roles with common suggestions such as Cont
 - A lead can have multiple proposals (base + additional services)
 - Each proposal has: name, description, status, proposalType, docUrl, dateSent, dateSigned
 - Signing a Standard proposal advances the parent lead to "Active Project"; signing Additional Services does not perform that transition
-- **"Load to Doc Builder"** button navigates to `/doc-builder?returnTo=proposal&returnToId=<id>`, pre-fills all field values, and after generation auto-saves the doc URL back to the proposal's `docUrl` field
-- **Proposal detail panel** exposes the saved document through **View Document**; starting generation again can create a new copy
+- **Documents** under Documents & billing presents compact Proposal/Additional Services records with inline Review, not a second project-management screen. Create document defaults to Draft with a project-derived name; Standard proposals preselect active shared phases. Save draft retains the record; Continue to document saves before preparation.
+- **Prepare document** reuses the existing field mappings and selected scope, then opens Doc Builder in project context. The builder offers Back to project with a discard warning for existing preparation.
+- **History** records new creation, metadata/scope updates, approval/status decisions, actors, timestamps and generated-version links. Prior recorded links survive regeneration; legacy history is not fabricated. Generated inputs are evidence only, not a replacement for accepted financial rows.
+- Issued or billed Additional Services line items cannot be replaced or reverted to Draft/Revision. Metadata-only edits retain their identities and cumulative billing links.
+- Run `npm run db:migrate:project-documents` before using this version on an unmigrated database. This adds only `proposal_document_events`; it does not convert or backfill proposals. Development was migrated and repeatability tested; production was not changed. Production execution requires explicit authorization and `CONFIRM_PROJECT_DOCUMENTS_MIGRATION=yes`.
 
 ### Additional Services in Invoice Builder
 When creating an invoice, if the project has signed Additional Services proposals, an AS billing section appears alongside the standard fee snapshot rows.

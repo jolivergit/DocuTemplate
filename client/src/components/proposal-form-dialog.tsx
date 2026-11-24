@@ -23,13 +23,15 @@ interface Props {
   onSaved?: () => void;
   inline?: boolean;
   onDirtyChange?: (dirty: boolean) => void;
+  projectName?: string;
+  onPrepare?: (proposalId: string) => void;
 }
 const workKey = (id: number) => ["/api/leads", id, "work"];
 function phaseTotal(phase: WorkPhase) {
   return phase.feeLines.reduce((sum, line) => sum + (line.feeType === "Fixed" && line.amount ? Number(line.amount) || 0 : 0), 0);
 }
 
-export function ProposalFormDialog({ open, onOpenChange, leadId, existing, onSaved, inline = false, onDirtyChange }: Props) {
+export function ProposalFormDialog({ open, onOpenChange, leadId, existing, onSaved, inline = false, onDirtyChange, projectName = "", onPrepare }: Props) {
   const { toast } = useToast();
   const isEdit = !!existing;
   const isIssued = !!existing && (existing.scopeLocked || !["Draft", "Revision"].includes(existing.status));
@@ -43,13 +45,15 @@ export function ProposalFormDialog({ open, onOpenChange, leadId, existing, onSav
   const [formError, setFormError] = useState("");
   const initializedFor = useRef("");
   const initialPhaseIds = useRef<string[]>([]);
+  const prepareAfterSave = useRef(false);
+  const initialName = existing?.name || (projectName ? `${projectName} — Proposal` : "");
   const { data: work, isLoading: workLoading, isError: workError, refetch } = useQuery<ProjectWork>({ queryKey: workKey(leadId), enabled: open });
 
   useEffect(() => {
     if (!open) { initializedFor.current = ""; return; }
     const key = `${leadId}:${existing?.id ?? "new"}`;
     if (initializedFor.current === key || (!work && (!workError || !existing))) return;
-    setName(existing?.name || "");
+    setName(initialName);
     setDescription(existing?.description || "");
     setStatus(existing?.status || "Draft");
     const selected = initialProposalPhaseIds(work?.phases ?? [], existing?.phases);
@@ -59,12 +63,12 @@ export function ProposalFormDialog({ open, onOpenChange, leadId, existing, onSav
     setLegacyReplacementConfirmed(false);
     setFormError("");
     initializedFor.current = key;
-  }, [open, leadId, existing?.id, work, workError]);
+  }, [open, leadId, existing?.id, work, workError, initialName]);
 
   const sortedPhases = useMemo(() => [...(work?.phases || [])].filter(phase => !phase.archived || selectedPhaseIds.includes(phase.id)).sort((a, b) => a.sortOrder - b.sortOrder), [work?.phases, selectedPhaseIds]);
   const originalPhaseIds = initialPhaseIds.current;
   const isInitialized = initializedFor.current === `${leadId}:${existing?.id ?? "new"}`;
-  const dirty = isInitialized && (name !== (existing?.name || "") || description !== (existing?.description || "") || status !== (existing?.status || "Draft") || !isIssued && (selectedPhaseIds.join("|") !== originalPhaseIds.join("|") || hasUnmappedScope && scopeTouched));
+  const dirty = isInitialized && (name !== initialName || description !== (existing?.description || "") || status !== (existing?.status || "Draft") || !isIssued && (selectedPhaseIds.join("|") !== originalPhaseIds.join("|") || hasUnmappedScope && scopeTouched));
   const dirtyCallback = useRef(onDirtyChange);
   dirtyCallback.current = onDirtyChange;
   const saveMutation = useMutation({
@@ -74,14 +78,21 @@ export function ProposalFormDialog({ open, onOpenChange, leadId, existing, onSav
         name: name.trim(), description: description.trim() || null, status,
         ...scopeSaveFields({ editing: isEdit, locked: !!isIssued, selectionChanged: scopeTouched, selectedPhaseIds }),
       };
-      return isEdit ? apiRequest("PATCH", `/api/proposals/${existing.id}`, body) : apiRequest("POST", `/api/leads/${leadId}/proposals`, body);
+      return isEdit
+        ? apiRequest<ProposalWithPhases>("PATCH", `/api/proposals/${existing.id}`, body)
+        : apiRequest<ProposalWithPhases>("POST", `/api/leads/${leadId}/proposals`, body);
     },
-    onSuccess: async () => {
+    onSuccess: async (saved) => {
       await queryClient.invalidateQueries({ queryKey: ["/api/leads", leadId, "proposals"] });
+      if (isEdit) await queryClient.invalidateQueries({ queryKey: ["/api/proposals", existing.id, "history"] });
       toast({ title: isEdit ? "Proposal updated" : "Proposal created" });
-      onSaved?.();
       dirtyCallback.current?.(false);
       onOpenChange(false);
+      onSaved?.();
+      if (prepareAfterSave.current) {
+        prepareAfterSave.current = false;
+        window.setTimeout(() => onPrepare?.(String(saved.id)), 0);
+      }
     },
     onError: error => setFormError(error instanceof Error ? error.message : "Could not save proposal. Your edits remain here."),
   });
@@ -113,17 +124,20 @@ export function ProposalFormDialog({ open, onOpenChange, leadId, existing, onSav
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5 sm:col-span-2"><Label htmlFor="proposal-name">Proposal name</Label><Input id="proposal-name" value={name} onChange={e => setName(e.target.value)} maxLength={240} placeholder="e.g. Main residence renovation" /></div>
           <div className="space-y-1.5 sm:col-span-2"><Label htmlFor="proposal-description">Description</Label><Textarea id="proposal-description" value={description} onChange={e => setDescription(e.target.value)} rows={3} placeholder="Proposal-specific scope context" /></div>
-          <div className="space-y-1.5"><Label>Status</Label><Select value={status} onValueChange={setStatus}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{PROPOSAL_STATUSES.map(value => <SelectItem key={value} value={value}>{value}</SelectItem>)}</SelectContent></Select></div>
+          <div className="space-y-1.5"><Label>Status</Label><Select value={status} onValueChange={setStatus}><SelectTrigger disabled={!isEdit || isIssued}><SelectValue /></SelectTrigger><SelectContent>{PROPOSAL_STATUSES.map(value => <SelectItem key={value} value={value}>{value}</SelectItem>)}</SelectContent></Select></div>
         </div>
-        <section className="border-t pt-5"><div className="mb-3 flex items-start justify-between gap-3"><h3 className="font-semibold">Project scope</h3><span className="text-xs text-muted-foreground">{selectedPhaseIds.length} selected</span></div>
+        <details className="border-t pt-4">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-1 text-sm font-medium marker:hidden">Project phase selection <span className="text-xs text-muted-foreground">{selectedPhaseIds.length} selected</span></summary>
+          <div className="pt-3">
           {workLoading ? <div className="space-y-2"><div className="h-14 animate-pulse rounded-md bg-muted" /><div className="h-14 animate-pulse rounded-md bg-muted" /></div> : workError ? <div role="alert" className="rounded-md border border-destructive/30 p-4 text-sm">Project phases could not load. <Button size="sm" variant="outline" onClick={() => void refetch()}>Retry</Button></div> : sortedPhases.length ? <div className="divide-y rounded-md border">{sortedPhases.map(phase => {
             const selected = selectedPhaseIds.includes(phase.id);
             return <label key={phase.id} className={`grid cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-3 px-3 py-3 ${phase.archived ? "bg-muted/30" : ""}`}><Checkbox checked={selected} disabled={isIssued || !!work?.needsReconciliation || phase.archived && !selected} onCheckedChange={value => toggle(phase.id, value)} aria-label={`Include ${phase.name}`} /><span className="min-w-0"><span className="flex flex-wrap items-center gap-2 text-sm font-medium">{phase.name}{phase.archived && <span className="text-[10px] font-normal uppercase text-muted-foreground">Archived · existing selection</span>}</span><span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">{phase.timeline && <span className="flex items-center gap-1"><Clock3 className="h-3 w-3" />{phase.timeline}</span>}<span>{phase.feeLines.length ? `${phase.feeLines.length} consultant fee line${phase.feeLines.length === 1 ? "" : "s"}` : "No fee lines"}</span></span>{selected && phase.feeLines.length > 0 && <span className="mt-2 block space-y-1 border-l-2 border-primary/20 pl-2">{phase.feeLines.map(line => <span key={line.id} className="flex justify-between gap-4 text-xs text-muted-foreground"><span>{line.consultant} · {line.feeType}{line.feeType === "Hourly" && line.amount ? " · reference amount" : ""}</span><span>{line.amount ? formatCurrencyOrDash(line.amount) : line.feeType === "Hourly" ? "Hourly" : "Unpriced"}</span></span>)}</span>}</span><span className="text-right text-xs font-medium tabular-nums">{phaseTotal(phase) > 0 ? formatCurrencyOrDash(phaseTotal(phase).toFixed(2)) : "—"}</span></label>;
           })}</div> : <div className="rounded-md border border-dashed px-4 py-7 text-center"><FileText className="mx-auto h-5 w-5 text-muted-foreground" /><p className="mt-2 text-sm font-medium">No shared phases yet</p><p className="mt-1 text-xs text-muted-foreground">Add phases and optional fee inputs on the project page first.</p></div>}
-        </section>
+          </div>
+        </details>
         {formError && <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm">{formError} Your text has been preserved.</p>}
     </div>
-    <div className={`flex justify-end gap-2 border-t pt-4 ${inline ? "mt-4" : ""}`}><Button variant="outline" onClick={() => close(false)}>Cancel</Button><Button disabled={!name.trim() || saveMutation.isPending || workLoading || workError || !!work?.needsReconciliation || hasUnmappedScope && scopeTouched && !legacyReplacementConfirmed} onClick={() => saveMutation.mutate()}>{saveMutation.isPending ? "Saving…" : isEdit ? "Save proposal" : "Create proposal"}</Button></div>
+    <div className={`flex flex-wrap justify-end gap-2 border-t pt-4 ${inline ? "mt-4" : ""}`}><Button variant="outline" onClick={() => close(false)}>Cancel</Button><Button disabled={!name.trim() || saveMutation.isPending || workLoading || workError || !!work?.needsReconciliation || hasUnmappedScope && scopeTouched && !legacyReplacementConfirmed} onClick={() => { prepareAfterSave.current = false; saveMutation.mutate(); }}>{saveMutation.isPending ? "Saving…" : isEdit ? "Save proposal" : "Save draft"}</Button>{!isEdit && onPrepare && <Button disabled={!name.trim() || saveMutation.isPending || workLoading || workError || !!work?.needsReconciliation || hasUnmappedScope && scopeTouched && !legacyReplacementConfirmed} onClick={() => { prepareAfterSave.current = true; saveMutation.mutate(); }}>{saveMutation.isPending ? "Saving…" : "Continue to document"}</Button>}</div>
   </>;
   if (inline && !open) return null;
   return inline ? <section className="rounded-lg border bg-card p-4 sm:p-6" data-testid="inline-proposal-form">{content}</section> : <Dialog open={open} onOpenChange={close}>

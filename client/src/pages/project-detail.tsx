@@ -89,7 +89,7 @@ export default function ProjectDetailPage({ params }: Props) {
           <fieldset disabled={teamSaving} aria-busy={teamSaving} className="m-0 min-w-0 border-0 p-0">
             <details id="project-proposals" className="group border-b scroll-mt-5">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-4 py-4 marker:hidden sm:px-6">
-                <span className="text-sm font-semibold">Proposals & contracts</span>
+                <span className="text-sm font-semibold">Documents</span>
                 <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground group-open:rotate-180" />
               </summary>
               <div className="px-4 pb-5 sm:px-6"><ProposalsTab leadId={leadId} projectName={lead.projectName} onDirtyChange={setProposalDirty} guardedDirty={guardedDirty} /></div>

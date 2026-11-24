@@ -124,6 +124,63 @@ test("shared phase, task, proposal and access lifecycle", async t => {
     const base = `/api/leads/${project.id}/work`;
     await A("PUT", `/api/leads/${project.id}/assignments`, { userIds: [actors.get("owner")!.id, actors.get("member")!.id] });
     let phase: any, task: any, proposal: any;
+    await t.test("document history preserves decisions, generated versions, prior links and Additional Services scope", async () => {
+      const sql = await readFile(new URL("../scripts/migrate-project-documents.sql", import.meta.url), "utf8");
+      await pool.query(sql);
+      await pool.query(sql);
+      const source = (await A("POST", "/api/leads", { projectName: `Document history ${tag}`, probability: "HIGH", status: "Lead" })).body;
+      const added = await A("POST", `/api/leads/${source.id}/proposals`, {
+        name: "Additional site work", proposalType: "Additional Services", status: "Draft",
+        additionalLineItems: [{ description: "Site visit", amount: "500", sortOrder: 0 }],
+      });
+      assert.equal(added.status, 200);
+      const doc = added.body, id = doc.id, itemId = doc.additionalLineItems[0].id;
+      const history = async () => (await A("GET", `/api/proposals/${id}/history`)).body as any[];
+      assert.equal((await history())[0].kind, "created");
+      const renamed = await A("PATCH", `/api/proposals/${id}`, { name: "Site visit approval" });
+      assert.equal(renamed.body.additionalLineItems[0].id, itemId);
+      assert.equal((await A("PATCH", `/api/proposals/${id}`, { status: "Sent" })).status, 200);
+      assert.equal((await A("POST", `/api/proposals/${id}/sign`)).status, 200);
+      const count = (await history()).length;
+      await A("POST", `/api/proposals/${id}/sign`);
+      assert.equal((await history()).length, count, "repeated signing is idempotent");
+      const decisions = await history();
+      const signed = decisions.find(e => e.kind === "status_changed" && e.toStatus === "Signed");
+      assert.equal(signed.fromStatus, "Sent");
+      assert.equal(signed.actorName, "Work owner");
+      assert.equal(signed.snapshot.additionalLineItems[0].id, itemId);
+      assert.equal(signed.snapshot.additionalLineItems[0].amount, "500.00");
+      assert.equal((await A("GET", `/api/leads/${source.id}`)).body.status, "Lead", "AS approval does not activate the project");
+      assert.equal((await A("PATCH", `/api/proposals/${id}`, { additionalLineItems: [{ description: "Changed", amount: "900", sortOrder: 0 }] })).status, 400);
+      assert.equal((await A("PATCH", `/api/proposals/${id}`, { status: "Draft" })).status, 400);
+      assert.equal((await A("PATCH", `/api/proposals/${id}`, { description: "Decision context" })).status, 200);
+      assert.equal((await A("GET", `/api/proposals/${id}`)).body.additionalLineItems[0].id, itemId);
+      assert.equal((await M("GET", `/api/proposals/${id}/history`)).status, 404);
+      assert.equal((await api("unassigned", "GET", `/api/proposals/${id}/history`)).status, 404);
+      const legacyUrl = "https://docs.google.com/document/d/legacy-document/edit";
+      await A("PATCH", `/api/proposals/${id}`, { docUrl: legacyUrl });
+      const version = (documentId: string, fieldValue: string) => ({
+        documentId, docUrl: `https://docs.google.com/document/d/${documentId}/edit`,
+        outputName: "Site visit approval", templateId: "selected-template", templateName: "Practice template",
+        snapshot: { proposal: doc, inputs: { fields: { approval_note: fieldValue } } },
+      });
+      const one = version("first-generated-version", "Original");
+      const two = version("second-generated-version", "Revised");
+      assert.equal((await A("POST", `/api/proposals/${id}/generated-documents`, one)).status, 200);
+      assert.equal((await A("POST", `/api/proposals/${id}/generated-documents`, two)).status, 200);
+      assert.equal((await A("POST", `/api/proposals/${id}/generated-documents`, one)).status, 200);
+      const events = await history();
+      assert.equal(events.filter(e => e.kind === "generated").length, 2);
+      assert.equal(events.filter(e => e.docUrl === legacyUrl).length, 1);
+      assert.equal(events.find(e => e.documentId === one.documentId).snapshot.inputs.fields.approval_note, "Original");
+      assert.equal((await A("GET", `/api/proposals/${id}`)).body.docUrl, two.docUrl, "an old record retry cannot overwrite the latest generated link");
+      assert.equal((await M("POST", `/api/proposals/${id}/generated-documents`, one)).status, 404);
+      assert.equal((await A("POST", `/api/proposals/${id}/generated-documents`, { ...one, docUrl: two.docUrl })).status, 400);
+      assert.equal((await A("POST", "/api/documents/generate", { proposalId: randomUUID(), templateId: "unused", templateName: "unused", outputName: "unused", tagMappings: [], sectionOrder: [] })).status, 404);
+      const after = (await A("GET", `/api/proposals/${id}`)).body;
+      assert.equal(after.additionalLineItems[0].id, itemId);
+      assert.equal(after.additionalLineItems[0].amount, "500.00");
+    });
     await t.test("assignee list is project eligible only and foreign scopes are denied", async () => {
       const work = await M("GET", base);
       assert.equal(work.status, 200);

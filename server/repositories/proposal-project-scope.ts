@@ -1,6 +1,7 @@
 import { eq, inArray, sql } from "drizzle-orm";
 import { db } from "../db";
-import { proposals, proposalPhases, proposalFeeLines, invoices, consultantContracts, type Proposal } from "@shared/schema";
+import { proposals, proposalPhases, proposalFeeLines, invoices, consultantContracts, invoiceAdditionalLineItemSnapshots, proposalAdditionalLineItems, type Proposal } from "@shared/schema";
+import { appendProposalEvent } from "./project-documents";
 import { AccessError } from "../workspace-context";
 import { ensureWorkReady, lockProject, readPhases } from "./project-work";
 
@@ -12,6 +13,9 @@ export async function proposalScopeLocked(tx: Tx, proposal: Proposal) {
   const [row] = await tx.select({ locked: sql<boolean>`(
     exists(select 1 from ${invoices} where ${invoices.proposalId}=${proposal.id})
     or exists(select 1 from ${consultantContracts} where ${consultantContracts.proposalId}=${proposal.id})
+    or exists(select 1 from ${invoiceAdditionalLineItemSnapshots} s
+      inner join ${proposalAdditionalLineItems} a on a.id=s.additional_line_item_id
+      where a.proposal_id=${proposal.id})
   )` }).from(proposals).where(eq(proposals.id, proposal.id));
   return row?.locked === true;
 }
@@ -79,5 +83,6 @@ export async function explicitlyRefreshProposal(proposalId: string, selectedIds?
     if (!row) throw new AccessError("Proposal not found.", 404);
     await lockProject(tx, row.leadId);
     await refreshProposalScope(tx, proposalId, selectedIds);
+    await appendProposalEvent(tx, proposalId, "scope_updated");
   });
 }

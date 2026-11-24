@@ -34,6 +34,16 @@ historical invoice snapshots still look correct.
 Distinguish deliberate financial-scope replacement from editing document
 metadata; test that source identities and later cumulative charges survive.
 
+Generated-document input history is evidence of what was prepared, not the
+authoritative source for billing.
+
+**Why:** Doc Builder permits custom mappings and text, and a Google Doc can be
+edited outside the app. Reusing those values as accepted financial scope would
+allow document customization to change invoice amounts independently of approval.
+
+**How to apply:** Retain actual generation inputs and prior links for review,
+but keep invoices and contracts linked to the existing approved financial rows.
+
 Guard router history and pending saves separately from ordinary dirty-state
 confirmations.
 
