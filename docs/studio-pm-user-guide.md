@@ -481,6 +481,10 @@ Neither action sends email or processes payment. The detail view advances status
 
 ## Use the Work in motion log
 
+Work in motion starts open. Click its title or chevron to collapse or expand
+the log. Collapsing keeps unsaved updates, edits, discussion text and filters
+intact. **Add update** also reopens the section.
+
 ### Create phases once
 
 1. Open the separate **Phases** section and click **Add phase**.

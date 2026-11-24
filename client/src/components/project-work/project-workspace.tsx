@@ -56,6 +56,7 @@ function fieldPatch(draft: EntryDraft) {
   };
 }
 export function ProjectWorkWorkspace({ leadId, onDirtyChange }: { leadId: number; onDirtyChange?: (dirty: boolean) => void }) {
+  const [expanded, setExpanded] = useState(true);
   const { userId } = useWorkspace();
   const [entryTypeFilter, setEntryTypeFilter] = useState("all");
   const [search, setSearch] = useState("");
@@ -256,9 +257,13 @@ export function ProjectWorkWorkspace({ leadId, onDirtyChange }: { leadId: number
     <section className="overflow-hidden rounded-xl border bg-card" aria-label="Work in motion">
       <WorkMotionHeader
         summary={summary}
+        expanded={expanded}
+        controlsId={`project-work-content-${leadId}`}
+        onToggle={() => setExpanded(value => !value)}
         addDisabled={!!pendingCount || activeEditor}
-        onAddUpdate={() => startComposer("Task")}
+        onAddUpdate={() => { setExpanded(true); startComposer("Task"); }}
       />
+      <div id={`project-work-content-${leadId}`} hidden={!expanded}>
       {composer && <Composer draft={composer} setDraft={setComposer} phases={phases} assignees={assignees} pending={!!pendingCount || recoveryPending}
         error={createError} saveError={saveError} onDismiss={requestClose}
         onSubmit={() => {
@@ -307,6 +312,7 @@ export function ProjectWorkWorkspace({ leadId, onDirtyChange }: { leadId: number
         )}
       </div>}
       <footer className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-3 text-xs text-muted-foreground"><span>{entries.length} log {entries.length === 1 ? "entry" : "entries"} · {phases.filter(phase => !phase.archived).length} active phases</span></footer>
+      </div>
     </section>
   </div>;
 }
