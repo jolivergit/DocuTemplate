@@ -256,6 +256,12 @@ drafts are separate and are not discarded by this toggle.
 its fields: unsaved timeline, phase and fee edits stay in place when you reopen
 it. It does not save, discard or change project details or Work in motion.
 
+When **Phases** is collapsed, its header shows the active phase count, a short
+list of phase names and saved fixed fees where available. Archived phases are
+excluded; hourly fees are indicated separately rather than added to the fixed
+fees. If a fixed amount is missing, the summary says **Unpriced fixed fees**
+instead of showing a partial total.
+
 **Team and Companies start collapsed**, even while setup is open. Their headers
 show saved counts and a short names/roles summary. Click either header to expand
 just that section; use **Collapse** to close it again. Keyboard users can focus

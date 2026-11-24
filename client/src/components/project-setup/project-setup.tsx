@@ -14,6 +14,7 @@ import { CompaniesEditor } from "./companies-editor";
 import { PhaseTimelineEditor } from "./phase-timeline-editor";
 import type { ProjectWork } from "@shared/project-work";
 import { ProjectContextHeader } from "./project-context-header";
+import { phaseSectionSummary } from "@/lib/phase-section-summary";
 
 type Props = { lead: LeadWithCompanies; workDirty?: boolean; onDirtyChange?: (dirty: boolean) => void };
 type IdentityDraft = {
@@ -285,8 +286,11 @@ export function ProjectSetup({ lead, workDirty = false, onDirtyChange }: Props) 
     <section id="project-phases" className="overflow-hidden rounded-xl border bg-card" aria-labelledby={`project-phases-heading-${id}`}>
       <h2 id={`project-phases-heading-${id}`}>
         <button type="button" className="flex w-full items-center justify-between gap-3 bg-muted/20 px-4 py-3 text-left text-base font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-6" aria-expanded={phasesExpanded} aria-controls={`project-phases-content-${id}`} onClick={() => setPhasesExpanded(value => !value)}>
-          <span className="uppercase">Phases</span>
-          {phasesExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+          <span className="min-w-0">
+            <span className="block uppercase">Phases</span>
+            {!phasesExpanded && <span className="mt-1 line-clamp-2 text-xs font-normal leading-relaxed text-muted-foreground">{work ? phaseSectionSummary(work.phases) : workError ? "Phases unavailable" : "Loading phases…"}</span>}
+          </span>
+          {phasesExpanded ? <ChevronUp className="h-4 w-4 shrink-0" /> : <ChevronDown className="h-4 w-4 shrink-0" />}
         </button>
       </h2>
       <div id={`project-phases-content-${id}`} hidden={!phasesExpanded} className="border-t px-4 py-4 sm:px-6">
