@@ -5,7 +5,7 @@ import { AccessError } from "../workspace-context";
 
 interface Dependencies {
   findProposal: (id: string) => Promise<ProposalWithPhases | undefined>;
-  generate: () => Promise<GenerateDocumentResult>;
+  generate: (proposal: ProposalWithPhases | null) => Promise<GenerateDocumentResult>;
   record: (id: string, input: GeneratedProposalDocument) => Promise<unknown>;
 }
 
@@ -13,7 +13,7 @@ interface Dependencies {
 export async function generateProjectDocument(request: GenerateDocumentRequestType, deps: Dependencies) {
   const proposal = request.proposalId ? await deps.findProposal(request.proposalId) : null;
   if (request.proposalId && !proposal) throw new AccessError("Document not found.", 404);
-  const result = await deps.generate();
+  const result = await deps.generate(proposal || null);
   const link = { documentId: result.documentId, documentUrl: result.documentUrl };
   if (!proposal) return link;
   const generationRecord: GeneratedProposalDocument = {

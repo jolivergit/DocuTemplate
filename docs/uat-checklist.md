@@ -8,7 +8,16 @@ Use this alongside the Studio PM User Guide. UAT means user acceptance testing: 
 
 ### Development verification — November 24, 2026
 
-- The project-document implementation passed TypeScript, production build,
+- The expanded proposal-template fields passed TypeScript, production build,
+  15 field/mapping/generation checks, 29 Google/client/formatting checks and
+  17 project-work/API checks. Coverage includes nested saved rich content,
+  ranges/blanks, duplicate names, source-to-source/custom overrides, source
+  access denial, untouched personal values, empty tables, and preserved issued
+  timelines/fees. A static render of the actual field library with fictional
+  values confirmed read-only source rows and long-tag wrapping on a phone.
+  No authenticated end-to-end journey or live Google generation was performed;
+  G8–G14 below remain operator UAT cases, not completed results.
+- The earlier project-document implementation passed TypeScript, production build,
   17 project-work checks, 24 Google/permission checks, 5 document-generation
   recovery checks, 17 workspace checks and 12 project-page/date checks. Disposable API
   fixtures verified attributed approval history, immutable issued Additional
@@ -336,6 +345,13 @@ Prepare a test Google Doc containing `{{firm_name}}`, `{{project_name}}`, `{{pro
 | G5 | If some chooser thumbnails are blank, identify the file by name or switch Google's view to its filename list, then select it. | Blank thumbnails are distinguished from absent files. A successful tag load proves more than the preview image; no broader permissions are needed just to show pictures. | Not run |
 | G6 | As the consenting test user, cancel or decline optional Google consent. Try a disposable template the account cannot access, if the operator has safely prepared one. | No silent permission escalation, unwanted document or lost original mapping. Access failures are recoverable and do not expose another account's file data. Do not change live sharing settings to manufacture this case. | Not run |
 | G7 | Generate the practice invoice from its own Generate Doc → Generate & Save flow using a correctly tagged invoice template. | Invoice totals, firm/client data and line items match the saved invoice; View Doc opens its linked copy. Unsupported/unmatched tags require review and may be blank; this flow is not Doc Builder's interactive mapper. | Not run |
+| G8 | Give a selected Construction Administration phase a timeline of 6 weeks. Save reusable content containing `Timeline: {{construction_administration_timeline}} duration (estimated)`. Prepare a draft Proposal, select the template and this passage, then generate. | The sentence reads 6 weeks without creating a personal field, Add Custom Field, or a second mapping for the nested duration. Recognized direct template tags also map automatically. | Not run |
+| G9 | Change the draft's shared timeline to 8–10 weeks, prepare again and repeat. Try a saved blank timeline on another draft. | The range is preserved literally; blank stays blank. No other project's previously loaded duration is reused. A personal same-name field is not overwritten by preparation. | Not run |
+| G10 | Select two phases whose names normalize to the same spelling. Inspect Fields; use `phase_1_timeline` / `phase_2_timeline` or their displayed stable-ID tags. Rename/reorder a phase used by a project-specific stable-ID tag. | Ambiguous name aliases are absent, not guessed. Indexed tags follow selected order; the stable-ID tag keeps identifying its shared phase after renaming/reordering. A removed bound source tag requires review before a Google copy is created. | Not run |
+| G11 | Prepare a Standard draft with fixed fees, hourly rates and a no-fee phase. Compare `proposal_total`, `phase_1_fixed_total`, `phase_1_hourly_rates`, names, timelines and the phase table against the selected scope. Repeat using an issued record after changing the project. | Fixed totals do not add hourly rates; no-fee phases keep names/timelines. Missing fixed amounts do not produce a partial total. Draft source follows shared values; issued/billed financial scope retains accepted values. | Not run |
+| G12 | Use `company_client_name`, `company_client_contact_name`, `designer_names` and `project_manager_names` in practice content. Try multiple Designers, duplicate Client roles and an unassigned firm member. Repeat as an assigned non-manager. | Assigned people and selected linked contacts are reused. All Designers/Managers appear where appropriate. Duplicate roles require numbered company tags. Unassigned people, hidden team emails and internal notes do not appear. | Not run |
+| G13 | Prepare two different practice records/firms in turn, with different/missing source values. Revisit after a source-load error, retry, and compare a deliberate custom field override. | Each record uses only authorized current source values, including explicit blanks; personal fields remain unchanged. Source values have no personal-field edit control. Errors block starting generation, but do not discard template mappings or an in-flight/successful generation dialog and its link/retry payload. Deliberate custom mappings remain effective. | Not run |
+| G14 | Prepare an Additional Services record; use `additional_service_1_description`, `additional_service_1_amount`, `additional_services_total` and its table. Inspect the tag-reference section in the user guide. | Its own items and total load without borrowing Standard phase rows. The guide gives exact core tags, naming rules, numbered/stable alternatives and the Construction Administration worked example. | Not run |
 
 If testing an older broad Google grant, follow the operator guide and obtain the account holder's consent before removing app access. Revocation can interrupt other sessions. Do not revoke a shared production grant as a routine UAT step.
 

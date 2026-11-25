@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useSearch } from "wouter";
 import { ArrowLeft, FileText, Sparkles } from "lucide-react";
@@ -10,7 +10,9 @@ import { ContentLibrary } from "@/components/content-library";
 import { GenerateDocumentDialog, type ReturnContext } from "@/components/generate-document-dialog";
 import { FieldValueDialog } from "@/components/field-value-dialog";
 import { apiRequest } from "@/lib/queryClient";
+import { autoMapProposalFields, mergeProposalValues, proposalSourceValues } from "@/lib/proposal-source-fields";
 import type { ParsedTemplate, ContentSnippet, Category, TagMapping, User as UserType, FieldValue, TagType, ProposalWithPhases } from "@shared/schema";
+import { PROPOSAL_SOURCE_FIELD_PREFIX, type ProposalTemplateFields } from "@shared/proposal-template-fields";
 
 export default function Home() {
   const search = useSearch();
@@ -27,6 +29,26 @@ export default function Home() {
     queryFn: () => apiRequest<ProposalWithPhases>("GET", `/api/proposals/${returnContext!.id}`),
     enabled: returnContext?.type === "proposal",
   });
+  const {
+    data: sourceFieldsResponse,
+    isLoading: sourceFieldsLoading,
+    isError: sourceFieldsError,
+    refetch: refetchSourceFields,
+  } = useQuery<ProposalTemplateFields>({
+    queryKey: ["/api/proposals", returnContext?.id, "template-fields"],
+    queryFn: () => apiRequest<ProposalTemplateFields>("GET", `/api/proposals/${returnContext!.id}/template-fields`),
+    enabled: returnContext?.type === "proposal",
+    retry: false,
+  });
+  const activeSourceFields = returnContext?.type === "proposal" &&
+    !sourceError &&
+    !sourceFieldsError &&
+    sourceFieldsResponse?.proposalId === returnContext.id
+    ? sourceFieldsResponse.fields
+    : null;
+  const sourceFieldValues = useMemo<FieldValue[]>(() => {
+    return proposalSourceValues(activeSourceFields);
+  }, [activeSourceFields]);
 
   const [selectedTemplate, setSelectedTemplate] = useState<ParsedTemplate | null>(null);
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
@@ -58,6 +80,16 @@ export default function Home() {
     queryKey: ['/api/field-values'],
     enabled: !!user,
   });
+  const visibleFieldValues = useMemo(() => {
+    return mergeProposalValues(sourceFieldValues, fieldValues);
+  }, [sourceFieldValues, fieldValues]);
+
+  useEffect(() => {
+    if (!selectedTemplate || !activeSourceFields) return;
+    setTagMappings(current => {
+      return autoMapProposalFields(selectedTemplate.allTags, current, activeSourceFields);
+    });
+  }, [selectedTemplate, activeSourceFields]);
 
   const handleTemplateSelect = (template: ParsedTemplate) => {
     setSelectedTemplate(template);
@@ -130,6 +162,8 @@ export default function Home() {
       snippetId: null,
       customContent: null,
       fieldValueId: fieldValue.id,
+      sectionHeader: null,
+      sectionHeaderLevel: null,
     });
     setTagMappings(newMappings);
     setSelectedTag(null);
@@ -168,6 +202,7 @@ export default function Home() {
   };
 
   const handleFieldValueEdit = (fieldValueId: string) => {
+    if (fieldValueId.startsWith(PROPOSAL_SOURCE_FIELD_PREFIX)) return;
     const fieldValue = fieldValues.find(fv => fv.id === fieldValueId);
     if (fieldValue) {
       setFieldValueToEdit(fieldValue);
@@ -175,7 +210,7 @@ export default function Home() {
   };
 
   const handleGenerate = () => {
-    if (!selectedTemplate) return;
+    if (!selectedTemplate || (returnContext?.type === "proposal" && !activeSourceFields)) return;
     setShowGenerateDialog(true);
   };
 
@@ -190,7 +225,15 @@ export default function Home() {
     const key = makeTagKey(t.name, t.tagType);
     return tagMappings.has(key);
   }).length : 0;
-  const canGenerate = selectedTemplate && mappedCount > 0;
+  const canGenerate = selectedTemplate && mappedCount > 0 &&
+    (returnContext?.type !== "proposal" || !!activeSourceFields);
+  const sourceContextError = sourceError || sourceFieldsError;
+  const sourceFieldsUnavailable = returnContext?.type === "proposal" &&
+    !sourceFieldsLoading && !sourceLoading && !activeSourceFields;
+  const retrySourceContext = () => {
+    if (sourceError) void refetchSource();
+    if (sourceFieldsError || !activeSourceFields) void refetchSourceFields();
+  };
 
   return (
     <div className="flex flex-col h-full bg-background">
@@ -205,11 +248,14 @@ export default function Home() {
                     <ArrowLeft className="mr-1.5 h-4 w-4" />Back to project
                   </Button>
                   <span className="hidden max-w-36 truncate text-xs text-muted-foreground sm:block" title={sourceProposal.name}>{sourceProposal.name}</span>
+                  {sourceFieldsUnavailable && (
+                    <button className="text-xs text-muted-foreground underline" onClick={retrySourceContext}>Source fields unavailable · retry</button>
+                  )}
                 </>
-              ) : sourceError ? (
-                <button className="text-xs text-muted-foreground underline" onClick={() => void refetchSource()}>Project context unavailable · retry</button>
+              ) : sourceContextError || sourceFieldsUnavailable ? (
+                <button className="text-xs text-muted-foreground underline" onClick={retrySourceContext}>Project context unavailable · retry</button>
               ) : (
-                <span className="text-xs text-muted-foreground">{sourceLoading ? "Loading project…" : ""}</span>
+                <span className="text-xs text-muted-foreground">{sourceLoading || sourceFieldsLoading ? "Loading project…" : ""}</span>
               )}
               <span aria-hidden="true" className="text-muted-foreground">/</span>
             </div>
@@ -269,7 +315,7 @@ export default function Home() {
                       selectedTagType={selectedTagType}
                       tagMappings={tagMappings}
                       snippets={snippets}
-                      fieldValues={fieldValues}
+                      fieldValues={visibleFieldValues}
                       onMappingRemove={handleMappingRemove}
                       onCustomContentSet={handleCustomContentSet}
                       onFieldValueEdit={handleFieldValueEdit}
@@ -313,7 +359,7 @@ export default function Home() {
                   <ContentLibrary
                     snippets={snippets}
                     categories={categories}
-                    fieldValues={fieldValues}
+                    fieldValues={visibleFieldValues}
                     onSnippetSelect={handleSnippetSelect}
                     onFieldValueSelect={handleFieldValueSelect}
                     selectedTag={selectedTag}
@@ -339,7 +385,7 @@ export default function Home() {
                   selectedTagType={selectedTagType}
                   tagMappings={tagMappings}
                   snippets={snippets}
-                  fieldValues={fieldValues}
+                  fieldValues={visibleFieldValues}
                   onMappingRemove={handleMappingRemove}
                   onCustomContentSet={handleCustomContentSet}
                   onFieldValueEdit={handleFieldValueEdit}
@@ -362,7 +408,7 @@ export default function Home() {
               <ContentLibrary
                 snippets={snippets}
                 categories={categories}
-                fieldValues={fieldValues}
+                fieldValues={visibleFieldValues}
                 onSnippetSelect={handleSnippetSelect}
                 onFieldValueSelect={handleFieldValueSelect}
                 selectedTag={selectedTag}
@@ -435,6 +481,7 @@ export default function Home() {
           tagMappings={Array.from(tagMappings.values())}
           sectionOrder={sectionOrder}
           returnContext={returnContext}
+          sourceReady={returnContext?.type !== "proposal" || !!activeSourceFields}
         />
       )}
 

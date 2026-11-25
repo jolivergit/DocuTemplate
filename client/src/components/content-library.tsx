@@ -32,6 +32,7 @@ import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import type { ContentSnippet, Category, FieldValue, TagType } from "@shared/schema";
+import { PROPOSAL_SOURCE_FIELD_PREFIX } from "@shared/proposal-template-fields";
 
 interface ContentLibraryProps {
   snippets: ContentSnippet[];
@@ -64,6 +65,11 @@ export function ContentLibrary({
   const [snippetToDelete, setSnippetToDelete] = useState<ContentSnippet | null>(null);
   const [snippetToEdit, setSnippetToEdit] = useState<ContentSnippet | null>(null);
   const [activeTab, setActiveTab] = useState<string>("snippets");
+
+  const handleFieldValueEdit = (fieldValue: FieldValue) => {
+    if (fieldValue.id.startsWith(PROPOSAL_SOURCE_FIELD_PREFIX)) return;
+    setFieldValueToEdit(fieldValue);
+  };
 
   useEffect(() => {
     if (selectedTagType === 'field') {
@@ -366,7 +372,7 @@ export function ContentLibrary({
                         onClick={() => selectedTag && selectedTagType === 'field' && onFieldValueSelect(fieldValue)}
                       >
                         <code
-                          className="text-sm font-mono bg-muted px-2 py-0.5 rounded mb-1 inline-block"
+                          className="max-w-full break-all text-sm font-mono bg-muted px-2 py-0.5 rounded mb-1 inline-block"
                           data-testid={`text-field-value-name-${fieldValue.id}`}
                         >
                           {fieldValue.name}
@@ -378,18 +384,20 @@ export function ContentLibrary({
                           {fieldValue.value}
                         </p>
                       </div>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7 flex-shrink-0"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setFieldValueToEdit(fieldValue);
-                        }}
-                        data-testid={`button-edit-field-value-${fieldValue.id}`}
-                      >
-                        <Edit2 className="w-4 h-4 text-muted-foreground" />
-                      </Button>
+                      {!fieldValue.id.startsWith(PROPOSAL_SOURCE_FIELD_PREFIX) && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-7 w-7 flex-shrink-0"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleFieldValueEdit(fieldValue);
+                          }}
+                          data-testid={`button-edit-field-value-${fieldValue.id}`}
+                        >
+                          <Edit2 className="w-4 h-4 text-muted-foreground" />
+                        </Button>
+                      )}
                     </div>
                   </div>
                 ))}

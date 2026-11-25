@@ -1,0 +1,108 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import type { LeadWithCompanies, Profile, ProposalWithPhases } from "./schema";
+import type { ProjectTeam } from "./project-setup";
+import { buildProposalTemplateFields, templateSlug } from "./proposal-template-fields";
+
+const now = new Date("2026-11-24T12:00:00Z");
+const phase = (id = "phase-a", name = "Construction Administration") => ({
+  id, projectPhaseId: `project-${id}`, name, timeline: "6 weeks", sortOrder: 0, feeLines: [
+    { id: `fee-${id}`, consultant: "Architecture", feeType: "Fixed", amount: "1200.25", sortOrder: 0 },
+    { id: `hour-${id}`, consultant: "Site visits", feeType: "Hourly", amount: "150", sortOrder: 1 },
+  ],
+});
+function fixture() {
+  const project = { id: 19, projectName: "Fictional renovation", description: "Project scope", status: "Active Project",
+    squareFootage: "2500", generalTimeline: "9 months", potentialFee: "10000", probability: "HIGH",
+    createdAt: now, updatedAt: now, companies: [
+      { id: "c1", companyRole: "Client", companyName: "Project-specific client", addressLine1: "123 Example Street",
+        addressLine2: null, city: "Example City", state: "NY", zip: "10000",
+        linkedCompany: { name: "Address book client", email: "client@example.invalid", website: "https://example.invalid" },
+        linkedContact: { fullName: "Practice Contact", title: "Director", email: "contact@example.invalid", phone: "555-0100" } },
+    ] } as unknown as LeadWithCompanies;
+  const proposal = { id: "doc-a", leadId: 19, name: "Practice proposal", description: "Proposal scope",
+    proposalType: "Standard", status: "Draft", dateSent: null, dateSigned: null,
+    createdAt: now, updatedAt: now, phases: [phase()], additionalLineItems: [] } as unknown as ProposalWithPhases;
+  const team = { members: [
+    { userId: "a", name: "Designer A", assigned: true, roles: ["Designer"] },
+    { userId: "b", name: "Designer B", assigned: true, roles: ["Designer", "Project Admin"], email: "b@example.invalid" },
+    { userId: "x", name: "Not assigned", assigned: false, roles: ["Project Manager"], email: "private@example.invalid" },
+  ] } as ProjectTeam;
+  const profile = { name: "Practice Studio", addressLine1: "9 Example Road", city: "Example City", contactName: "Studio Contact" } as Profile;
+  return { project, proposal, team, profile };
+}
+test("loads client-facing project, proposal, firm, assigned team and linked company/contact fields", () => {
+  const { proposal, project, profile, team } = fixture();
+  const result = buildProposalTemplateFields(proposal, project, profile, team, now);
+  assert.equal(result.proposalId, "doc-a"); assert.equal(result.projectId, 19);
+  for (const [name, expected] of Object.entries({
+    project_name: "Fictional renovation", project_general_timeline: "9 months", project_square_footage: "2500",
+    proposal_description: "Proposal scope", proposal_date: "11/24/2026", firm_name: "Practice Studio",
+    company_client_name: "Project-specific client", company_1_contact_name: "Practice Contact",
+    company_client_contact_email: "contact@example.invalid", company_client_address: "123 Example Street, Example City NY 10000",
+    designer_names: "Designer A, Designer B", designer_count: "2", project_admin_1_name: "Designer B",
+    team_count: "2", team_member_1_email: "",
+  })) assert.equal(result.fields[name], expected, name);
+  assert(!JSON.stringify(result.fields).includes("private@example.invalid"));
+});
+test("uses the selected proposal scope, emits phase aliases and exact/range timelines without adding hourly rates", () => {
+  const f = fixture(), before = JSON.stringify(f);
+  const fields = buildProposalTemplateFields(f.proposal, f.project, f.profile, f.team, now).fields;
+  assert.equal(fields.construction_administration_timeline, "6 weeks");
+  assert.equal(fields.phase_construction_administration_timeline, "6 weeks");
+  assert.equal(fields.phase_1_timeline, "6 weeks");
+  assert.equal(fields.phase_id_project_phase_a_timeline, "6 weeks");
+  assert.equal(fields.proposal_total, "$1,200.25");
+  assert.equal(fields.phase_1_fixed_total, "$1,200.25");
+  assert.equal(fields.phase_1_fee_2_amount, "$150");
+  assert.equal(fields.phase_1_hourly_rates, "Site visits: $150/hour");
+  assert.equal(JSON.parse(fields._proposal_phases_json)[0].timeline, "6 weeks");
+  assert.equal(JSON.stringify(f), before, "does not mutate source scope");
+  f.proposal.phases[0].timeline = "8–10 weeks";
+  assert.equal(buildProposalTemplateFields(f.proposal, f.project, f.profile, f.team).fields.construction_administration_timeline, "8–10 weeks");
+});
+test("duplicate normalized names omit ambiguous aliases; stable IDs survive a rename", () => {
+  const f = fixture(); f.proposal.phases.push(phase("phase-b", "Construction-Administration") as any);
+  let fields = buildProposalTemplateFields(f.proposal, f.project, f.profile, f.team).fields;
+  assert(!Object.hasOwn(fields, "construction_administration_timeline"));
+  assert(!Object.hasOwn(fields, "phase_construction_administration_timeline"));
+  assert.equal(fields.phase_1_timeline, "6 weeks"); assert.equal(fields.phase_2_timeline, "6 weeks");
+  f.proposal.phases[0].name = "Renamed phase";
+  fields = buildProposalTemplateFields(f.proposal, f.project, f.profile, f.team).fields;
+  assert.equal(fields.phase_id_project_phase_a_timeline, "6 weeks");
+  assert.equal(fields.renamed_phase_timeline, "6 weeks");
+  assert(!Object.hasOwn(fields, "phase_3_timeline"));
+});
+test("reserved/numeric phase and company names cannot overwrite indexed or project fields", () => {
+  const f = fixture();
+  f.proposal.phases = [phase("a", "1"), { ...phase("b", "Phase 1"), timeline: "10 weeks" }, phase("c", "Project") ] as any;
+  f.project.companies.push({ ...f.project.companies[0], id: "c2", companyRole: "1", companyName: "Other company" });
+  const fields = buildProposalTemplateFields(f.proposal, f.project, f.profile, f.team).fields;
+  assert.equal(fields.phase_1_name, "1");
+  assert.equal(fields.phase_1_timeline, "6 weeks");
+  assert.equal(fields.project_timeline, "9 months");
+  assert.equal(fields.company_1_name, "Project-specific client");
+});
+test("empty timelines stay empty and missing fixed amounts do not become a misleading partial total", () => {
+  const f = fixture(); f.proposal.phases[0].timeline = null;
+  f.proposal.phases[0].feeLines.push({ ...f.proposal.phases[0].feeLines[0], id: "missing", amount: null, sortOrder: 2 });
+  const fields = buildProposalTemplateFields(f.proposal, f.project, f.profile, f.team).fields;
+  assert.equal(fields.construction_administration_timeline, "");
+  assert.equal(fields.proposal_total, ""); assert.equal(fields.phase_1_fixed_total, "");
+  assert.equal(fields.phase_1_fee_3_amount, "");
+  assert.equal(fields.proposal_date_signed, "");
+});
+test("Additional Services fields reuse their own record and never inherit Standard phase table data", () => {
+  const f = fixture(); f.proposal.proposalType = "Additional Services";
+  f.proposal.additionalLineItems = [{ id: "as1", sortOrder: 0, description: "Extra visits", amount: "500" }] as any;
+  const fields = buildProposalTemplateFields(f.proposal, f.project, f.profile, f.team).fields;
+  assert.equal(fields.additional_service_1_description, "Extra visits"); assert.equal(fields.additional_services_total, "$500");
+  assert.equal(fields.proposal_total, "$500"); assert.equal(fields.proposal_phase_count, "0");
+  assert(!Object.hasOwn(fields, "construction_administration_timeline"), "even legacy phase rows are not AS scope");
+  assert(!Object.hasOwn(fields, "_proposal_phases_json")); assert(Object.hasOwn(fields, "additional_services_table"));
+});
+test("slug normalization is predictable for custom phases and company roles", () => {
+  assert.equal(templateSlug("ContractHolder"), "contract_holder");
+  assert.equal(templateSlug("Furniture (FF&E)"), "furniture_ff_e");
+  assert.equal(templateSlug("  Café / Design  "), "cafe_design");
+});

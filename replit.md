@@ -35,6 +35,26 @@ Standard field names auto-populated from the profile and from project document p
 - Proposal: `proposal_name`, `proposal_total`, `proposal_date`, `project_name`
 - Invoice: `invoice_number`, `invoice_date`, `invoice_grand_total`, `client_company`, `project_name`
 
+Proposal preparation now reads `/api/proposals/:id/template-fields` into a
+proposal-scoped query cache, **not** the personal field-value bank. The shared
+`buildProposalTemplateFields` contract supplies current project/firm/team/company
+metadata plus the selected proposal's phase/fee/AS scope. Home merges transient
+read-only `proposal-source:<name>` rows ahead of personal same-name fields and
+auto-maps recognized template fields. Known fields inside chosen content resolve
+without redundant mappings. Generation independently rebuilds authorized source
+fields, respects explicit overrides, and never falls back to personal table JSON
+for a proposal context. Source lookup failures block new generation without
+unmounting an in-flight/successful generation dialog.
+
+Phase fields use `phase_N_*`, unique `phase_<slug>_*` aliases, and project-specific
+`phase_id_<id_with_underscores>_*` stable aliases. Unique concise timeline tags
+such as `construction_administration_timeline` are supported. Ambiguous/reserved
+aliases are not guessed. Hourly rates never contribute to fixed totals; missing
+fixed amounts yield blank totals. Issued/billed snapshots remain authoritative.
+Only actually used field values are retained in generation-input evidence.
+The full exact tag catalog and worked example live in the user guide's
+**Proposal template tag reference** section; UAT cases G8–G14 cover this behavior.
+
 ### Doc URL Save-Back Pattern
 Project documents use **Continue to document** or **Prepare document**, with a `returnTo` context (e.g. `/doc-builder?returnTo=proposal&returnToId=<id>`). Proposal generation sends `proposalId` to the server, which saves the latest link and an append-only generation event containing the actual mapped inputs. A failed record save returns the generated URL and a retry payload; the dialog retries `POST /api/proposals/:id/generated-documents` without generating another copy. Repeated retries are idempotent and cannot replace a newer link. Standalone generation has no proposal save-back.
 
@@ -260,8 +280,9 @@ Combines active-workspace firm information with the user's personal document con
 - `DELETE /api/leads/:leadId/comments/:commentId` — Delete comment
 
 ### Field Values
-- `POST /api/field-values/upsert-by-name` — Upsert field value by name (used by invoice + proposal "Load to Doc Builder" and by profile save)
-- `DELETE /api/field-values/by-prefix` — Delete all field values whose name starts with one of the provided prefixes (body: `{ prefixes: string[] }`). Called before "Load to Doc Builder" to clear stale proposal/invoice fields before writing fresh ones.
+- `POST /api/field-values/upsert-by-name` — Upsert personal field values by name (used by invoice/profile flows, not proposal preparation).
+- `DELETE /api/field-values/by-prefix` — Delete personal values by prefix (body: `{ prefixes: string[] }`); retained for legacy/invoice workflows, never called by project proposal preparation.
+- `GET /api/proposals/:id/template-fields` — Read authorized source fields for this proposal without editing the personal bank.
 
 ---
 
@@ -286,7 +307,7 @@ Running-log rollout and preservation rules: `docs/project-work-rollout.md`. Run 
 Inline setup rollout and role UAT: `docs/project-setup-rollout.md`. Run `npm run db:migrate:project-setup` before compatible app code on an unmigrated database; this additive migration preserves legacy assignments without inferring roles. Development only was migrated in this task. No production migration or publish was performed. Run `npm run test:project-setup` with the work/workspace/Google suites for regression checks.
 
 ### Supporting proposals
-Displays all proposals for the project. New Proposal supports Standard and Additional Services. Creation/editing, proposal details and consultant-contract preparation stay in page. Signed proposals retain Consultant Contracts and Load to Doc Builder actions. Preserve explicit empty scope, metadata-only legacy edits and confirmed replacement through the existing scope helpers; never infer all phases from an empty selection or mutate issued/billed snapshots.
+Displays compact document records for the project. Create document supports Proposal and Additional Services; Review stays inline. Signed proposals retain Consultant Contracts and Prepare document actions. Preserve explicit empty scope, metadata-only legacy edits and confirmed replacement through the existing scope helpers; never infer all phases from an empty selection or mutate issued/billed snapshots.
 
 Proposal forms share a project-scoped pending-save channel distinct from dirty
 state. Return/type-switch/record selection must wait for settlement. The router

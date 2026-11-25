@@ -3,9 +3,9 @@ name: Project work model
 description: User's product definition for shared project phases, proposal documents, and task notes.
 ---
 
-Project and proposal phases are the same thing. They are associated with fees, but fees are not their only purpose. Proposals are documents, and the customer does not want multiple entries of the same data.
+Project and proposal phases are the same thing. They are associated with fees, but fees are not their only purpose. Proposals are documents, and the customer does not want multiple entries of the same data. Almost everything saved for the project should be available to proposal templates, and the user documentation must include the required tag names.
 
-**Why:** The user corrected a plan that separated execution phases from proposal phases and required copying them.
+**Why:** The user corrected a plan that separated execution phases from proposal phases and required copying them. They later explicitly requested automatic reuse in proposal content, including a phase's weeks, rather than maintaining a second manual field.
 
 **How to apply:** Plan shared project information and phases reused by tasks and proposal preparation, not separate lists or manual copy/re-entry workflows.
 

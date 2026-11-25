@@ -46,6 +46,7 @@ interface GenerateDocumentDialogProps {
   tagMappings: TagMapping[];
   sectionOrder: string[];
   returnContext?: ReturnContext | null;
+  sourceReady?: boolean;
 }
 
 export function GenerateDocumentDialog({
@@ -55,6 +56,7 @@ export function GenerateDocumentDialog({
   tagMappings,
   sectionOrder,
   returnContext,
+  sourceReady = true,
 }: GenerateDocumentDialogProps) {
   const { toast } = useToast();
   const [generatedDocUrl, setGeneratedDocUrl] = useState<string | null>(null);
@@ -93,6 +95,7 @@ export function GenerateDocumentDialog({
 
   const generateMutation = useMutation({
     mutationFn: async (data: FormData) => {
+      if (!sourceReady) throw new Error("Project fields are unavailable. Retry loading the project fields before generating.");
       return await apiRequest<{ documentId: string; documentUrl: string; proposalRecorded?: boolean; recordError?: string; generationRecord?: GeneratedProposalDocument }>('POST', '/api/documents/generate', {
         templateId: template.documentId,
         templateName: template.documentName,
@@ -241,7 +244,7 @@ export function GenerateDocumentDialog({
                 </Button>
                 <Button
                   type="submit"
-                  disabled={generateMutation.isPending}
+                  disabled={generateMutation.isPending || !sourceReady}
                   data-testid="button-confirm-generate"
                 >
                   {generateMutation.isPending ? (

@@ -25,6 +25,7 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import type { ParsedTemplate, TemplateSection, TagMapping, ContentSnippet, FieldValue, TagType } from "@shared/schema";
+import { PROPOSAL_SOURCE_FIELD_PREFIX } from "@shared/proposal-template-fields";
 import { FileText } from "lucide-react";
 
 interface TagsPanelProps {
@@ -155,7 +156,7 @@ function TagItem({
         
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1">
-            <code className="text-sm font-mono" data-testid={`text-tag-name-${testIdSuffix}`}>
+            <code className="break-all text-sm font-mono" data-testid={`text-tag-name-${testIdSuffix}`}>
               {tagSyntax}
             </code>
             {occurrenceCount && occurrenceCount > 1 && (
@@ -255,7 +256,7 @@ function TagItem({
 
         {isMapped && fieldValueInfo && (
           <div className="flex items-center gap-1 flex-shrink-0">
-            {onFieldValueEdit && (
+            {onFieldValueEdit && !fieldValueInfo.fieldValueId.startsWith(PROPOSAL_SOURCE_FIELD_PREFIX) && (
               <Button
                 variant="ghost"
                 size="icon"

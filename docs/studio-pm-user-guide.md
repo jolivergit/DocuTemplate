@@ -641,11 +641,171 @@ Google's picker in this app selects Google Docs, not PDFs or arbitrary Word file
 
 Saving a library item makes it reusable; it does not mean it is assigned to the current template. Selecting a tag and then selecting its library item performs that assignment.
 
-Content can itself contain field tags, such as `{{firm_name}}`. Review the corresponding field values before generating. Changing a saved personal library value can affect your later documents that use it, but not copies already created. The library is not automatically shared with your firm's team.
+Content can itself contain field tags, such as `{{firm_name}}`. Project-source tags listed below fill automatically inside selected content; you do not need to add a second custom tag or retype their values. Other personal/custom fields still need a mapping. Changing a saved personal library value can affect your later documents that use it, but not copies already created. The personal library is not automatically shared with your firm's team.
+
+### Put a phase timeline into reusable content
+
+For the Construction Administration passage, replace the highlighted duration with:
+
+```text
+Construction Administration
+Timeline: {{construction_administration_timeline}} duration (estimated)
+```
+
+1. Save **6 weeks** (or **8–10 weeks**) as that project's Construction Administration phase timeline.
+2. Save the passage with the placeholder above in **Content Library → Content**.
+3. From the project, create a Proposal including that phase, then choose **Continue to document**. For an existing draft, use **Documents → Review → Prepare document**.
+4. Load the Google Docs template and assign this saved passage to its content tag, for example `<<construction_administration>>`.
+5. Generate and inspect the new copy. The result is **Timeline: 6 weeks duration (estimated)**.
+
+Do **not** create a personal field with the weeks or use **Add Custom Field** for this recognized project tag. It reads the selected phase's saved timeline. The longer spelling `{{phase_construction_administration_timeline}}` also works. Use one spelling consistently.
+
+The timeline is copied exactly: it is not converted into a number or calculated from dates. Do not leave another “weeks” outside the placeholder when the saved timeline already includes it. A blank timeline produces a blank value, not an invented estimate.
+
+### Proposal template tag reference
+
+Use these exact, case-sensitive names inside double braces. They work in template text and inside the reusable content passages you select. Content insertion points themselves still use angle brackets, such as `<<construction_administration>>`.
+
+Start from the project's document record so Doc Builder knows which project to use. Recognized template fields are mapped automatically. **Content Library → Fields** also lists the current source names and values for reference or deliberate mapping to differently named tags. Source values are read-only here: edit the project, phase, company/contact, firm or team record, then prepare again. Personal fields are not erased or rewritten.
+
+Only referenced/mapped fields are inserted; making a value available does not automatically put it in the proposal. Review the prepared values after project changes. Generation reads authorized source values again, so use **Prepare document** again if someone has changed the source while you were working.
+
+#### Project and proposal record
+
+| Exact tag | Value |
+| --- | --- |
+| `{{project_name}}` | Project name |
+| `{{project_description}}` | Project description |
+| `{{project_status}}` | Current project status |
+| `{{project_square_footage}}` | Saved square footage, without an added unit |
+| `{{project_general_timeline}}`, `{{project_timeline}}` | The same optional general project timeline |
+| `{{project_id}}` | Project identifier |
+| `{{project_probability}}` | Pipeline probability: LOW, MEDIUM or HIGH |
+| `{{project_potential_fee}}` | Formatted pipeline potential fee; not the approved proposal fee |
+| `{{project_created_date}}`, `{{project_updated_date}}` | Project record dates |
+| `{{proposal_name}}`, `{{proposal_description}}` | Document record name and description |
+| `{{proposal_type}}`, `{{proposal_status}}` | Standard/Additional Services and the document status |
+| `{{proposal_id}}` | Document record identifier |
+| `{{proposal_date}}` | Sent date, or the preparation/generation date if not sent |
+| `{{proposal_date_sent}}`, `{{proposal_date_signed}}` | Recorded decision dates; blank if absent |
+| `{{proposal_created_date}}`, `{{proposal_updated_date}}` | Document record dates |
+| `{{proposal_total}}` | Standard selected fixed-fee sum, or Additional Services line-item sum |
+| `{{proposal_fixed_total}}` | Standard fixed-fee sum; blank for Additional Services |
+| `{{proposal_phase_count}}`, `{{proposal_phase_names}}` | Selected proposal phase count and comma-separated names |
+
+Amounts are formatted as US dollars, retaining cents when present. Hourly rates are **not** added to fixed-fee totals. If a fixed amount is unspecified, its total is blank rather than a misleading partial sum. These fields do not change invoices or approved scope. Dates use month/day/year; recorded dates are formatted in UTC so a saved date is not shifted to the previous day.
+
+#### Firm and document contact
+
+| Exact tag | Value |
+| --- | --- |
+| `{{firm_name}}` | Active firm's name |
+| `{{firm_contact_name}}`, `{{firm_contact_title}}` | Preparing user's saved document contact |
+| `{{firm_phone}}`, `{{firm_email}}` | Firm contact details |
+| `{{firm_address}}` | Street address lines joined; compatible with existing templates |
+| `{{firm_full_address}}` | Street, city, state and ZIP together |
+| `{{firm_address_line_1}}`, `{{firm_address_line_2}}` | Individual street address lines |
+| `{{firm_city}}`, `{{firm_state}}`, `{{firm_zip}}` | Individual location fields |
+
+#### Individual phases and fee lines
+
+`N` means the phase's position in the proposal's selected order, starting at 1. Replace `N` with an actual number.
+
+| Tag example | Value |
+| --- | --- |
+| `{{phase_1_name}}` | First selected phase's name |
+| `{{phase_1_timeline}}` | Its exact timeline, such as 5 weeks or 8–10 weeks |
+| `{{phase_1_fixed_total}}` | Its fixed fees only |
+| `{{phase_1_fee_count}}` | Number of fee lines |
+| `{{phase_1_consultants}}` | Distinct consultant/service names |
+| `{{phase_1_hourly_rates}}` | Hourly consultant/rate lines |
+| `{{phase_1_fees}}` | Readable consultant/amount lines, identifying fixed fees and hourly rates |
+| `{{phase_1_fee_1_consultant}}` | First fee line's consultant/service |
+| `{{phase_1_fee_1_type}}` | Fixed or Hourly |
+| `{{phase_1_fee_1_amount}}` | Formatted amount or rate |
+| `{{phase_1_fee_1_amount_raw}}` | Saved amount without a currency symbol |
+
+Use `phase_2_...`, `phase_3_...`, and `fee_2_...` in the same way. A no-fee phase still has its name and timeline available.
+
+For a uniquely named phase, the same suffixes are available by name:
+
+| Phase name | Timeline tag |
+| --- | --- |
+| Schematic Design | `{{phase_schematic_design_timeline}}` or `{{schematic_design_timeline}}` |
+| Design Development | `{{phase_design_development_timeline}}` or `{{design_development_timeline}}` |
+| Documentation | `{{phase_documentation_timeline}}` or `{{documentation_timeline}}` |
+| Bid/Permit | `{{phase_bid_permit_timeline}}` or `{{bid_permit_timeline}}` |
+| Construction Administration | `{{phase_construction_administration_timeline}}` or `{{construction_administration_timeline}}` |
+| Furniture (FF&E) | `{{phase_furniture_ff_e_timeline}}` or `{{furniture_ff_e_timeline}}` |
+
+For example, `{{phase_construction_administration_fixed_total}}` and `{{phase_construction_administration_fee_1_consultant}}` also work. The shorter, unprefixed spelling is provided **only for timelines**.
+
+Custom names use lowercase words joined with underscores; punctuation becomes underscores and accents are simplified. Thus **Lighting / Review** becomes `phase_lighting_review_timeline`. If two selected names normalize to the same spelling, their name aliases are omitted rather than choosing the wrong one. Use their numbered fields instead. Numeric names and reserved names may also require numbered fields.
+
+For a project-specific template that must survive renaming/reordering, use a stable phase-ID prefix. Find `phase_id_..._name` in Fields with the desired phase name, then use the matching `phase_id_..._timeline`, `_fixed_total`, or other suffix. These contain the shared project phase's ID with hyphens replaced by underscores; legacy unmapped records use their proposal phase ID. ID tags belong to that project, so do not use them as portable tags across unrelated projects.
+
+Draft/Revision uses the selected current shared phase values. Issued or billing-locked records retain their accepted phase names, timelines and fees even after the project's phases change. General project details, firm details, team and company/contact fields are current metadata, not historical approval snapshots.
+
+#### Assigned team
+
+| Exact tag or pattern | Value |
+| --- | --- |
+| `{{team_count}}`, `{{team_names}}` | Assigned people count and names |
+| `{{team_member_1_name}}`, `{{team_member_1_email}}`, `{{team_member_1_roles}}` | First assigned person's details |
+| `{{project_admin_count}}`, `{{project_admin_names}}` | All assigned Project Admins |
+| `{{project_manager_count}}`, `{{project_manager_names}}` | All assigned Project Managers |
+| `{{designer_count}}`, `{{designer_names}}` | All assigned Designers |
+| `{{project_admin_1_name}}`, `{{project_admin_1_email}}` | First Project Admin |
+| `{{project_manager_1_name}}`, `{{project_manager_1_email}}` | First Project Manager |
+| `{{designer_1_name}}`, `{{designer_1_email}}` | First Designer |
+
+Replace 1 with 2, 3, etc. for additional people. Names are ordered alphabetically, with stable identity as the tie-breaker. A person can appear in more than one role. Unassigned firm members are excluded. Emails remain blank where your project-team permissions do not expose them.
+
+#### Collaborating companies and their selected contacts
+
+`{{company_count}}` and `{{company_names}}` provide the count and names of project company entries. The following suffixes work after `company_1_`, `company_2_`, etc.:
+
+| Suffixes | Example |
+| --- | --- |
+| `name`, `role` | `{{company_1_name}}`, `{{company_1_role}}` |
+| `address`, `address_line_1`, `address_line_2`, `city`, `state`, `zip` | `{{company_1_address}}` |
+| `phone`, `email`, `website` | `{{company_1_email}}` |
+| `contact_name`, `contact_title`, `contact_phone`, `contact_email` | `{{company_1_contact_name}}` |
+| `contact_address`, `contact_address_line_1`, `contact_address_line_2`, `contact_city`, `contact_state`, `contact_zip` | `{{company_1_contact_address}}` |
+
+For a unique project company role, replace the number with the normalized role:
+
+| Project company role | Example tags |
+| --- | --- |
+| Client | `{{company_client_name}}`, `{{company_client_contact_name}}`, `{{company_client_address}}` |
+| Contract Holder | `{{company_contract_holder_name}}`, `{{company_contract_holder_contact_email}}` |
+| MEP | `{{company_mep_name}}`, `{{company_mep_contact_phone}}` |
+| Structural | `{{company_structural_name}}` |
+| Equipment Vendor | `{{company_equipment_vendor_name}}` |
+| Furniture Vendor | `{{company_furniture_vendor_name}}` |
+
+Custom roles use the same lowercase/underscore rule. Duplicate normalized roles do not receive an ambiguous role alias; use numbered fields. Numbering follows stable company-entry order, **not** a guarantee that company 1 is the client.
+
+The project entry's name/address overrides are used where saved; otherwise linked company details are used. Company phone/email/website and the **selected** linked contact's details are available when linked, not all contacts in the address book. Missing/unlinked values stay blank. Internal address-book notes are not included.
+
+#### Additional Services and generated tables
+
+| Exact tag or pattern | Value |
+| --- | --- |
+| `{{additional_services_count}}`, `{{proposal_additional_service_count}}` | Additional Services line-item count |
+| `{{additional_services_total}}` | Its line-item total |
+| `{{additional_service_1_description}}` | First item's description |
+| `{{additional_service_1_amount}}`, `{{additional_service_1_amount_raw}}` | Formatted/raw amount; use 2, 3, etc. for later items |
+| `{{proposal_phases_table}}` | Generated Standard phase/fee table, including phase timelines |
+| `{{additional_services_table}}` | Generated Additional Services description/amount table |
+
+Place table tags directly in the Google Doc body, not inside a reusable content passage. Their source mapping is automatic when the correct proposal type is prepared. Additional Services uses its own items, not a second copy of Standard phase scope; project, firm, company and team metadata remains available.
+
+Work in motion discussions, private notes, sign-in credentials and other firms' records are not proposal source fields. Unknown/misspelled tags can remain visible in the output; fix them rather than treating them as successful replacements. A previously bound source field that is no longer available stops generation before a Google copy is made, so prepare again and review its mapping.
 
 ### Load the right record, then the template
 
-For a proposal document, use **Continue to document** when creating it, or open its **Review** and click **Prepare document**. This replaces relevant previously loaded proposal fields with that record's values and preserves its return context. Doc Builder displays the source document name and **Back to project**. Returning with a selected template or mappings asks before discarding that preparation.
+For a proposal document, use **Continue to document** when creating it, or open its **Review** and click **Prepare document**. This loads that record's project-source fields without changing your personal field library and preserves its return context. Doc Builder displays the source document name and **Back to project**. Returning with a selected template or mappings asks before discarding that preparation. Opening Doc Builder directly from Settings does not choose a project for you.
 
 Then:
 
@@ -672,9 +832,9 @@ If the separate window says it cannot use your Studio PM sign-in, open the app i
 
 ### Map and review every tag
 
-1. In **Template Tags**, click `{{project_name}}`.
-2. In **Content Library → Fields**, click the matching field value.
-3. Repeat for the other field tags, checking the actual displayed values.
+1. Recognized project-source fields such as `{{project_name}}` are mapped automatically when working from a proposal record.
+2. For another field, click it in **Template Tags**, then choose the matching value in **Content Library → Fields**.
+3. Review the actual displayed values, including automatic mappings. Known source tags inside your selected content fill automatically too.
 4. Click `<<introduction>>`, then choose your saved introduction in **Content Library → Content**.
 5. Use a tag's editing control if you need custom text for this document. Remove an incorrect assignment and select the correct one.
 6. Review any recognized sections and their order. Where reorder handles are available, drag carefully and check the generated result.
@@ -690,7 +850,7 @@ On smaller screens, switch between the tags and content panels with the bottom c
 3. Enter a clear **Document Name**. Use a project name and purpose so you can find the copy later.
 4. Click **Generate Document** and wait for success.
 5. Click **Open in Google Docs**. Check wording, dates, amounts, blank fields, tables, and formatting.
-6. If you started from a proposal, wait for **Document URL saved to proposal**. Later, open that proposal and click **View Document**.
+6. If you started from a proposal, wait for **Version saved to document history**. Later, use the record's **View document** or **Review → History** to open the latest or an earlier generated copy. If recording fails, keep the success dialog open and use **Retry record save** rather than generating another copy.
 7. If you opened Doc Builder directly from Settings, keep the generated Google Docs link yourself; that standalone route does not automatically link it to a project or proposal.
 
 Generation creates a new copy. Repeating it can create multiple documents; an older copy is not automatically replaced. The proposal or invoice link may point to the latest successfully saved copy.

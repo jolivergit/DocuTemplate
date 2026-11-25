@@ -43,6 +43,21 @@ allow document customization to change invoice amounts independently of approval
 
 **How to apply:** Retain actual generation inputs and prior links for review,
 but keep invoices and contracts linked to the existing approved financial rows.
+Capture mapped/referenced field values rather than the entire available catalog:
+the catalog can contain role-limited team details that were never used in the
+document and should not be copied unnecessarily into project-wide history.
+
+Project-source document fields belong to a proposal context, not the personal
+reusable field bank.
+
+**Why:** Personal fields persist across projects and firms. Clearing or rewriting
+them during preparation can destroy reusable values; using them as a fallback
+can insert another project's duration, address or fee into a proposal.
+
+**How to apply:** Read source values in the authorized document context, preserve
+explicit blanks, and keep source bindings distinct from deliberate custom
+overrides. Rebuild authorized source values for generation; never use old
+personal table data as a fallback for a project proposal.
 
 Guard router history and pending saves separately from ordinary dirty-state
 confirmations.

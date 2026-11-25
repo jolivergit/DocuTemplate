@@ -4,6 +4,8 @@ import { htmlToPlainText } from "../html-to-text";
 import { htmlToGoogleDocsRequests, hasRichFormatting } from "../html-to-google-docs";
 import { insertPhaseTable, insertAdditionalServicesTable } from "./google-docs";
 import type { AdditionalServiceRow, PhaseRow } from "./google-docs";
+import { PROPOSAL_SOURCE_FIELD_PREFIX } from "@shared/proposal-template-fields";
+import { AccessError } from "../workspace-context";
 import type {
   GenerateDocumentRequest,
   ParsedTemplate,
@@ -173,33 +175,30 @@ export async function generateDocument(
   userId: string,
   request: GenerateDocumentRequest,
   docs: docs_v1.Docs,
-  drive: drive_v3.Drive
+  drive: drive_v3.Drive,
+  sourceFields?: Readonly<Record<string, string>>,
 ): Promise<GenerateDocumentResult> {
   const { templateId, outputName, tagMappings } = request;
 
-  const timestamp = Date.now();
-  const documentNameWithTicks = `${outputName}_${timestamp}`;
-
-  const copiedFile = await drive.files.copy({
-    fileId: templateId,
-    requestBody: { name: documentNameWithTicks },
-  });
-
-  const newDocId = copiedFile.data.id;
-  if (!newDocId) {
-    throw new Error("Failed to copy template document");
-  }
-
-  const fieldValueLookup = new Map<string, string>();
+  const fieldValueLookup = new Map<string, string>(Object.entries(sourceFields || {})
+    .filter(([name]) => !name.startsWith("_") && !["proposal_phases_table", "additional_services_table"].includes(name)));
   const contentValueLookup = new Map<string, string>();
+  const requestedFields = new Set(tagMappings.filter(mapping => mapping.tagType === "field").map(mapping => mapping.tagName));
+  const usedFields = new Set(requestedFields);
 
   for (const mapping of tagMappings) {
     if (mapping.tagType === "field") {
-      let value = "";
-      if (mapping.fieldValueId) {
+      let value = sourceFields?.[mapping.tagName] ?? "";
+      if (mapping.fieldValueId?.startsWith(PROPOSAL_SOURCE_FIELD_PREFIX)) {
+        const sourceName = mapping.fieldValueId.slice(PROPOSAL_SOURCE_FIELD_PREFIX.length);
+        if (!sourceFields || !Object.hasOwn(sourceFields, sourceName) || sourceName.startsWith("_")) {
+          throw new AccessError(`Project field "${sourceName}" is no longer available. Prepare the document again and review its mappings.`, 400);
+        }
+        value = sourceFields[sourceName];
+      } else if (mapping.fieldValueId) {
         const fieldValue = await storage.getFieldValueById(userId, mapping.fieldValueId);
-        if (fieldValue) value = fieldValue.value;
-      } else if (mapping.customContent) {
+        value = fieldValue?.value || "";
+      } else if (mapping.customContent != null) {
         value = htmlToPlainText(mapping.customContent);
       } else if (mapping.snippetId) {
         const snippet = await storage.getContentSnippetById(userId, mapping.snippetId);
@@ -221,9 +220,10 @@ export async function generateDocument(
     }
   }
 
-  const resolveNestedFieldsPlainText = (content: string): string =>
+  const resolveNestedFieldsPlainText = (content: string, track = true): string =>
     content.replace(/\{\{([^}]+)\}\}/g, (match, fieldName) => {
       const trimmedName = fieldName.trim();
+      if (track && fieldValueLookup.has(trimmedName)) usedFields.add(trimmedName);
       return fieldValueLookup.get(trimmedName) ?? match;
     });
 
@@ -232,7 +232,7 @@ export async function generateDocument(
   while (hasChanges && iterations < 10) {
     hasChanges = false;
     for (const [key, value] of Array.from(fieldValueLookup.entries())) {
-      const resolvedValue = resolveNestedFieldsPlainText(value);
+      const resolvedValue = resolveNestedFieldsPlainText(value, false);
       if (resolvedValue !== value) {
         fieldValueLookup.set(key, resolvedValue);
         hasChanges = true;
@@ -245,10 +245,10 @@ export async function generateDocument(
   let phasesData: PhaseRow[] = [];
   if (hasPhaseTable) {
     fieldValueLookup.delete("proposal_phases_table");
-    const phasesJsonFv = await storage.getFieldValueByName(userId, "_proposal_phases_json");
-    if (phasesJsonFv) {
+    const phasesJson = sourceFields ? sourceFields._proposal_phases_json : (await storage.getFieldValueByName(userId, "_proposal_phases_json"))?.value;
+    if (phasesJson) {
       try {
-        phasesData = JSON.parse(phasesJsonFv.value);
+        phasesData = JSON.parse(phasesJson);
       } catch (e) {
         console.error("Failed to parse _proposal_phases_json:", e);
       }
@@ -259,15 +259,20 @@ export async function generateDocument(
   let additionalServicesData: AdditionalServiceRow[] = [];
   if (hasAsTable) {
     fieldValueLookup.delete("additional_services_table");
-    const asJsonFv = await storage.getFieldValueByName(userId, "_additional_services_json");
-    if (asJsonFv) {
+    const additionalJson = sourceFields ? sourceFields._additional_services_json : (await storage.getFieldValueByName(userId, "_additional_services_json"))?.value;
+    if (additionalJson) {
       try {
-        additionalServicesData = JSON.parse(asJsonFv.value);
+        additionalServicesData = JSON.parse(additionalJson);
       } catch (e) {
         console.error("Failed to parse _additional_services_json:", e);
       }
     }
   }
+
+  // Validate mappings and read authorized inputs before creating a Google copy.
+  const copiedFile = await drive.files.copy({ fileId: templateId, requestBody: { name: `${outputName}_${Date.now()}` } });
+  const newDocId = copiedFile.data.id;
+  if (!newDocId) throw new Error("Failed to copy template document");
 
   const fieldRequests: Array<{
     replaceAllText: {
@@ -276,6 +281,7 @@ export async function generateDocument(
     };
   }> = [];
   for (const [tagName, value] of Array.from(fieldValueLookup.entries())) {
+    if (!requestedFields.has(tagName)) continue;
     fieldRequests.push({
       replaceAllText: {
         containsText: { text: `{{${tagName}}}`, matchCase: true },
@@ -284,6 +290,14 @@ export async function generateDocument(
     });
   }
 
+  // An intentionally empty selected scope must not retain a table placeholder
+  // or fall back to data left over from a different personal document.
+  for (const tagName of [
+    ...(hasPhaseTable && sourceFields?._proposal_phases_json && phasesData.length === 0 ? ["proposal_phases_table"] : []),
+    ...(hasAsTable && sourceFields?._additional_services_json && additionalServicesData.length === 0 ? ["additional_services_table"] : []),
+  ]) {
+    fieldRequests.push({ replaceAllText: { containsText: { text: `{{${tagName}}}`, matchCase: true }, replaceText: "" } });
+  }
   if (fieldRequests.length > 0) {
     await docs.documents.batchUpdate({
       documentId: newDocId,
@@ -309,13 +323,17 @@ export async function generateDocument(
 
     const tagSyntax = `<<${tagName}>>`;
 
-    const resolvedHtml = htmlContent.replace(
+    const escapeHtml = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    const resolveHtml = (html: string) => html.replace(
       /\{\{([^}]+)\}\}/g,
       (match: string, fieldName: string) => {
         const trimmedName = fieldName.trim();
-        return fieldValueLookup.get(trimmedName) ?? match;
+        if (!fieldValueLookup.has(trimmedName)) return match;
+        usedFields.add(trimmedName);
+        return escapeHtml(fieldValueLookup.get(trimmedName)!);
       }
     );
+    const resolvedHtml = resolveHtml(htmlContent);
 
     const contentMappingEntry = tagMappings.find(
       (m) => m.tagName === tagName && m.tagType === "content"
@@ -326,7 +344,7 @@ export async function generateDocument(
     let processedHtml = resolvedHtml;
     if (sectionHeaderText) {
       const headingNum = sectionHeaderLevel.replace("H", "");
-      processedHtml = `<h${headingNum}>${sectionHeaderText}</h${headingNum}>${resolvedHtml || ""}`;
+      processedHtml = `<h${headingNum}>${resolveHtml(escapeHtml(sectionHeaderText))}</h${headingNum}>${resolvedHtml || ""}`;
     }
 
     if (hasRichFormatting(processedHtml)) {
@@ -376,7 +394,9 @@ export async function generateDocument(
         });
       }
     } else {
-      const plainText = resolveNestedFieldsPlainText(htmlToPlainText(processedHtml));
+      // A wrapper also decodes escaped source text when the passage itself has
+      // no HTML tags (htmlToPlainText otherwise returns early).
+      const plainText = resolveNestedFieldsPlainText(htmlToPlainText(`<span>${processedHtml}</span>`));
       await docs.documents.batchUpdate({
         documentId: newDocId,
         requestBody: {
@@ -397,7 +417,7 @@ export async function generateDocument(
   return {
     documentId: newDocId, documentUrl,
     inputs: {
-      fields: Object.fromEntries(fieldValueLookup), content: Object.fromEntries(contentValueLookup),
+      fields: Object.fromEntries(Array.from(fieldValueLookup).filter(([name]) => usedFields.has(name))), content: Object.fromEntries(contentValueLookup),
       phases: phasesData, additionalServices: additionalServicesData,
       tagMappings: request.tagMappings, sectionOrder: request.sectionOrder,
     },

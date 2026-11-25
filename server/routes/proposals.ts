@@ -15,8 +15,19 @@ import { explicitlyRefreshProposal } from "../repositories/proposal-project-scop
 import { getProposalHistory, recordGeneratedProposalDocument } from "../repositories/project-documents";
 import { generatedProposalDocumentSchema } from "@shared/project-documents";
 import { AccessError } from "../workspace-context";
+import { getProposalTemplateFields } from "../services/proposal-template-fields";
 
 export function registerProposalRoutes(app: Express): void {
+  app.get("/api/proposals/:id/template-fields", requireAuth, async (req, res) => {
+    try {
+      const userId = (req.user as User).id;
+      const proposal = await storage.getProposalById(userId, req.params.id);
+      if (!proposal) return res.status(404).json({ error: "Document not found." });
+      res.json(await getProposalTemplateFields(userId, proposal));
+    } catch (error) {
+      res.status(error instanceof AccessError ? error.status : 500).json({ error: error instanceof AccessError ? error.message : "Project template fields could not load." });
+    }
+  });
   app.get("/api/proposals/:id/history", requireAuth, async (req, res) => {
     try {
       res.json(await getProposalHistory((req.user as User).id, req.params.id));
