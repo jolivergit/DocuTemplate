@@ -60,6 +60,6 @@ Avoid redundant indicators and generic explanatory sayings throughout the app, s
 
 Use a single place to view and edit project information, rather than separate view-only and editing modes.
 
-**Why:** The user found the two project-detail/setup buttons awkward and chose one toggle for the existing inline fields, keeping save controls and unsaved-change warnings.
+**Why:** The user found the two project-detail/setup buttons awkward and chose one toggle for the existing inline fields, keeping save controls and unsaved-change warnings. They later asked for consistent expand/collapse controls across Project details, Phases and Work in motion, using the Work in motion approach.
 
-**How to apply:** Keep the project-details interaction unified; do not reintroduce a parallel read-only overview with a second editing entry point.
+**How to apply:** Keep the project-details interaction unified; do not reintroduce a parallel read-only overview with a second editing entry point. Use a title-adjacent chevron and summary beneath for these three sections; keep actions such as Add update separate from their disclosure control.

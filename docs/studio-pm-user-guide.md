@@ -143,7 +143,7 @@ New invitees join as Members. An Owner can change a person's role using the role
 ### Choose the project team — firm Owner or Project Admin
 
 1. Open the project in the correct workspace.
-2. Click **Project details** if it is collapsed, then expand **Team**.
+2. Click the **project name or its chevron** if Project details is collapsed, then expand **Team**.
 3. Under **Team**, enable **Access** for each coworker who should work on this project.
 4. Choose **Project Admin**, **Project Manager**, **Designer**, or more than one role for that person. Each role can have several people.
 5. Click **Save team**. Save or cancel other project drafts first; changing access refreshes the project screen.
@@ -236,7 +236,7 @@ The project is one page, in this order:
 
 1. **Project details:** completed setup stays compact with project
    name/status, optional general timeline and active phase count. Use the single
-   **Project details** toggle to view or edit Project basics, Team and Companies.
+   **project name or its chevron** to view or edit Project basics, Team and Companies.
 2. **Phases:** a separate collapsible section for phases, fees and the general
    timeline. It starts closed on configured projects; new or unfinished projects
    open both Project details and Phases.
@@ -246,7 +246,12 @@ The project is one page, in this order:
 4. **Documents & billing:** supporting proposals, time/expenses and invoices.
    Sections start closed; open the relevant section and record in place when needed.
 
-**Project details** opens and closes the same inline sections; it does not save
+After initial setup, all three headers use the same control: click the title or its chevron to expand
+or collapse. A right-pointing chevron means closed; a downward chevron means
+open. Summaries remain underneath. **Add update** is a separate action and does
+not collapse Work in motion.
+
+The **project name** opens and closes Project details; it does not save
 changes. Save or cancel edits inside each section. If you close project details
 with unsaved changes there, you are asked whether to discard them. Cancelling
 that warning leaves the sections and your draft open. Phase and Work in motion
