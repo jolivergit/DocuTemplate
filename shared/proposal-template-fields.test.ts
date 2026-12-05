@@ -67,6 +67,27 @@ test("template dates use padded MM.DD.YYYY while retaining their source dates, U
   assert.equal(fields.proposal_date_signed, "01.02.2027");
   assert.equal(fields.proposal_created_date, "07.29.2026", "formatting does not change the source date");
 });
+test("contact name and phone components flow into role and indexed tags, preserving legacy aliases and blanks", () => {
+  const f = fixture();
+  const entry = f.project.companies[0];
+  entry.companyRole = "ContractHolder";
+  Object.assign(entry.linkedContact!, { fullName: "Mary Ann van den Berg", firstName: "Mary Ann", lastName: "van den Berg",
+    phone: "202.207.3954", mobilePhone: "202.567.8908" });
+  let fields = buildProposalTemplateFields(f.proposal, f.project, f.profile, f.team, now).fields;
+  for (const prefix of ["company_contract_holder_", "company_1_"]) {
+    assert.equal(fields[`${prefix}contact_name`], "Mary Ann van den Berg");
+    assert.equal(fields[`${prefix}contact_first_name`], "Mary Ann");
+    assert.equal(fields[`${prefix}contact_last_name`], "van den Berg");
+    assert.equal(fields[`${prefix}contact_phone`], "202.207.3954");
+    assert.equal(fields[`${prefix}contact_office_phone`], "202.207.3954");
+    assert.equal(fields[`${prefix}contact_mobile_phone`], "202.567.8908");
+  }
+  Object.assign(entry.linkedContact!, { firstName: null, lastName: null, mobilePhone: null });
+  fields = buildProposalTemplateFields(f.proposal, f.project, f.profile, f.team, now).fields;
+  assert.equal(fields.company_contract_holder_contact_name, "Mary Ann van den Berg");
+  assert.equal(fields.company_contract_holder_contact_first_name, "", "does not guess a legacy first name");
+  assert.equal(fields.company_contract_holder_contact_mobile_phone, "");
+});
 test("uses the selected proposal scope, emits phase aliases and exact/range timelines without adding hourly rates", () => {
   const f = fixture(), before = JSON.stringify(f);
   const fields = buildProposalTemplateFields(f.proposal, f.project, f.profile, f.team, now).fields;

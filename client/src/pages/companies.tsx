@@ -40,6 +40,14 @@ import {
   type CompanyWithContacts,
   type ContactWithCompanies,
 } from "@shared/schema";
+import { joinContactName } from "@shared/contact-names";
+
+function invalidateContactSources() {
+  queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
+  queryClient.invalidateQueries({ queryKey: ["/api/leads"] });
+  queryClient.invalidateQueries({ queryKey: ["/api/proposals"] });
+  queryClient.invalidateQueries({ queryKey: ["/api/documents"] });
+}
 
 function LinkContactPicker({
   companyId,
@@ -63,6 +71,7 @@ function LinkContactPicker({
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/companies"] });
       queryClient.invalidateQueries({ queryKey: ["/api/contacts"] });
+      invalidateContactSources();
       toast({ title: "Contact linked" });
       setOpen(false);
     },
@@ -93,13 +102,13 @@ function LinkContactPicker({
                 {available.map((c) => (
                   <CommandItem
                     key={c.id}
-                    value={`${c.fullName} ${c.email || ""} ${c.companyName || ""}`}
+                    value={`${joinContactName(c.firstName, c.lastName) || c.fullName} ${c.email || ""} ${c.companyName || ""}`}
                     onSelect={() => linkMutation.mutate(c.id)}
                     disabled={linkMutation.isPending}
                     data-testid={`item-link-contact-${c.id}`}
                   >
                     <div className="flex flex-col min-w-0">
-                      <span className="text-sm font-medium truncate">{c.fullName}</span>
+                       <span className="text-sm font-medium truncate">{joinContactName(c.firstName, c.lastName) || c.fullName}</span>
                       {(c.title || c.email) && (
                         <span className="text-xs text-muted-foreground truncate">
                           {[c.title, c.email].filter(Boolean).join(" · ")}
@@ -155,6 +164,7 @@ function CompanyCard({
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/companies"] });
       queryClient.invalidateQueries({ queryKey: ["/api/contacts"] });
+      invalidateContactSources();
       toast({ title: "Contact unlinked" });
     },
     onError: (err: Error) => {
@@ -236,13 +246,28 @@ function CompanyCard({
           ) : (
             company.contacts.map((contact) => (
               <div key={contact.id} className="flex items-center justify-between gap-2 py-1">
-                <div className="min-w-0">
-                  <span className="text-sm font-medium">{contact.fullName}</span>
-                  {(contact.title || contact.email) && (
-                    <span className="text-xs text-muted-foreground ml-2">
-                      {[contact.title, contact.email].filter(Boolean).join(" · ")}
-                    </span>
-                  )}
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-baseline gap-x-2">
+                    <span className="text-sm font-medium">{joinContactName(contact.firstName, contact.lastName) || contact.fullName}</span>
+                    {contact.title && <span className="text-xs text-muted-foreground">{contact.title}</span>}
+                  </div>
+                  <div className="flex flex-wrap gap-x-3 gap-y-1 pt-0.5">
+                    {contact.email && (
+                      <a href={`mailto:${contact.email}`} className="text-xs text-primary" data-testid={`link-company-contact-email-${contact.id}`}>
+                        {contact.email}
+                      </a>
+                    )}
+                    {contact.phone && (
+                      <a href={`tel:${contact.phone}`} className="text-xs text-primary" data-testid={`link-company-contact-office-${contact.id}`}>
+                        Office / direct: {contact.phone}
+                      </a>
+                    )}
+                    {contact.mobilePhone && (
+                      <a href={`tel:${contact.mobilePhone}`} className="text-xs text-primary" data-testid={`link-company-contact-mobile-${contact.id}`}>
+                        Mobile: {contact.mobilePhone}
+                      </a>
+                    )}
+                  </div>
                 </div>
                 <Button
                   size="icon"
@@ -280,6 +305,7 @@ export default function CompaniesPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/companies"] });
       queryClient.invalidateQueries({ queryKey: ["/api/contacts"] });
+      invalidateContactSources();
       toast({ title: "Company deleted" });
       setDeletingCompany(null);
     },

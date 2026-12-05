@@ -34,6 +34,16 @@ Phases may or may not have a timeline, such as “5 weeks” or “8–10 weeks.
 
 **How to apply:** Support optional phase durations and ranges without requiring fixed calendar dates.
 
+Proposal contacts need explicit first and last names plus separate office/direct
+and mobile numbers, while the company's main number stays independent.
+
+**Why:** During proposal-template review, the user approved these fields so
+formal contact blocks and personalized greetings can use the same saved person.
+
+**How to apply:** Preserve the existing full-name and phone meanings for old
+records/templates. Do not guess name components or assume the company number
+is an individual's office line; missing parts require explicit entry.
+
 The user did not need the retired standalone project notes saved.
 
 **Why:** The user explicitly rejected retaining the existing notes as history.

@@ -1,6 +1,7 @@
 import type { Express } from "express";
 import { requireAuth } from "../auth";
 import { storage } from "../storage";
+import { normalizeContactName } from "@shared/contact-names";
 import {
   insertCompanySchema,
   insertContactSchema,
@@ -101,7 +102,7 @@ export function registerCompanyRoutes(app: Express): void {
     try {
       const userId = (req.user as User).id;
       const { companyIds, ...contactRaw } = req.body;
-      const validated = insertContactSchema.parse(contactRaw);
+      const validated = insertContactSchema.parse(normalizeContactName(insertContactSchema.partial().parse(contactRaw)));
       const contact = await storage.createContact(userId, validated, Array.isArray(companyIds) ? companyIds : undefined);
       res.json(contact);
     } catch (error) {

@@ -177,8 +177,11 @@ export const contacts = pgTable("contacts", {
   userId: varchar("user_id").references(() => users.id, { onDelete: "cascade" }).notNull(),
   workspaceId: varchar("workspace_id").references(() => workspaces.id).notNull(),
   fullName: text("full_name").notNull(),
+  firstName: text("first_name"),
+  lastName: text("last_name"),
   title: text("title"),
   phone: text("phone"),
+  mobilePhone: text("mobile_phone"),
   email: text("email"),
   companyName: text("company_name"),
   addressLine1: text("address_line_1"),
@@ -195,6 +198,11 @@ export const insertContactSchema = createInsertSchema(contacts).omit({
   userId: true,
   workspaceId: true,
   createdAt: true,
+}).extend({
+  fullName: z.string().trim().min(1, "A contact name is required"),
+  firstName: z.string().trim().max(160).nullable().optional(),
+  lastName: z.string().trim().max(160).nullable().optional(),
+  mobilePhone: z.string().trim().max(80).nullable().optional(),
 });
 
 export type InsertContact = z.infer<typeof insertContactSchema>;

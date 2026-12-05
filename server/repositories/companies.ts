@@ -1,5 +1,6 @@
 import { db } from "../db";
 import { eq, and, inArray } from "drizzle-orm";
+import { normalizeContactName } from "@shared/contact-names";
 import { context, addressPredicate, projectPredicate, ownerOnly, AccessError } from "../workspace-context";
 import {
   companies,
@@ -157,7 +158,7 @@ export async function getContactById(userId: string, id: string): Promise<Contac
 export async function createContact(userId: string, data: InsertContact, companyIds?: string[]): Promise<ContactWithCompanies> {
   ownerOnly();
   if (companyIds) await verifyCompanyOwnership(userId, companyIds);
-  const [contact] = await db.insert(contacts).values({ ...data, userId, workspaceId: context(userId).workspaceId }).returning();
+  const [contact] = await db.insert(contacts).values({ ...normalizeContactName(data), userId, workspaceId: context(userId).workspaceId }).returning();
   if (companyIds && companyIds.length > 0) {
     const validIds = await verifyCompanyOwnership(userId, companyIds);
     if (validIds.length > 0) {
@@ -170,20 +171,24 @@ export async function createContact(userId: string, data: InsertContact, company
 
 export async function updateContact(userId: string, id: string, data: Partial<InsertContact>, companyIds?: string[]): Promise<ContactWithCompanies | undefined> {
   ownerOnly();
-  if (companyIds) await verifyCompanyOwnership(userId, companyIds);
-  const [contact] = await db
-    .update(contacts)
-    .set(data)
-    .where(and(eq(contacts.id, id), addressPredicate(userId, "contact")))
-    .returning();
-  if (!contact) return undefined;
-  if (companyIds !== undefined) {
-    const validIds = await verifyCompanyOwnership(userId, companyIds);
-    await db.delete(contactCompanies).where(eq(contactCompanies.contactId, id));
-    if (validIds.length > 0) {
-      await db.insert(contactCompanies).values(validIds.map(companyId => ({ contactId: id, companyId }))).onConflictDoNothing();
+  const validIds = companyIds !== undefined ? await verifyCompanyOwnership(userId, companyIds) : undefined;
+  const contact = await db.transaction(async tx => {
+    // Serialize partial name edits so a first-name update cannot recombine
+    // with a stale last name from a concurrent writer.
+    const [existing] = await tx.select().from(contacts)
+      .where(and(eq(contacts.id, id), addressPredicate(userId, "contact"))).for("update");
+    if (!existing) return undefined;
+    const [updated] = await tx.update(contacts).set(normalizeContactName(data, existing))
+      .where(eq(contacts.id, id)).returning();
+    if (validIds !== undefined) {
+      await tx.delete(contactCompanies).where(eq(contactCompanies.contactId, id));
+      if (validIds.length > 0) {
+        await tx.insert(contactCompanies).values(validIds.map(companyId => ({ contactId: id, companyId }))).onConflictDoNothing();
+      }
     }
-  }
+    return updated;
+  });
+  if (!contact) return undefined;
   const [withCompanies] = await attachCompaniesToContacts([contact]);
   return withCompanies;
 }

@@ -34,6 +34,14 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useWorkspace } from "@/lib/workspace";
 import type { ContactWithCompanies, CompanyWithContacts } from "@shared/schema";
+import { joinContactName } from "@shared/contact-names";
+
+function invalidateContactSources() {
+  queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
+  queryClient.invalidateQueries({ queryKey: ["/api/leads"] });
+  queryClient.invalidateQueries({ queryKey: ["/api/proposals"] });
+  queryClient.invalidateQueries({ queryKey: ["/api/documents"] });
+}
 
 function LinkCompanyPicker({ contactId, linkedCompanyIds }: { contactId: string; linkedCompanyIds: Set<string> }) {
   const [open, setOpen] = useState(false);
@@ -52,6 +60,7 @@ function LinkCompanyPicker({ contactId, linkedCompanyIds }: { contactId: string;
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/contacts"] });
       queryClient.invalidateQueries({ queryKey: ["/api/companies"] });
+      invalidateContactSources();
       toast({ title: "Company linked" });
       setOpen(false);
     },
@@ -143,6 +152,7 @@ function ContactCard({
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/contacts"] });
       queryClient.invalidateQueries({ queryKey: ["/api/companies"] });
+      invalidateContactSources();
       toast({ title: "Company unlinked" });
     },
     onError: (err: Error) => {
@@ -151,6 +161,7 @@ function ContactCard({
   });
 
   const linkedCompanyIds = new Set(c.companies.map((co) => co.id));
+  const displayName = joinContactName(c.firstName, c.lastName) || c.fullName;
 
   return (
     <div className="rounded-md border bg-card" data-testid={`card-contact-${index}`}>
@@ -162,7 +173,7 @@ function ContactCard({
         <div className="flex-1 min-w-0 space-y-1">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-sm font-semibold" data-testid={`text-contact-name-${index}`}>
-              {c.fullName}
+              {displayName}
             </span>
             {c.title && (
               <span className="text-xs text-muted-foreground">{c.title}</span>
@@ -199,7 +210,17 @@ function ContactCard({
                 data-testid={`link-contact-phone-${index}`}
               >
                 <Phone className="w-3.5 h-3.5" />
-                {c.phone}
+                <span><span className="text-muted-foreground">Office / direct: </span>{c.phone}</span>
+              </a>
+            )}
+            {c.mobilePhone && (
+              <a
+                href={`tel:${c.mobilePhone}`}
+                className="flex items-center gap-1.5 text-xs text-primary"
+                data-testid={`link-contact-mobile-phone-${index}`}
+              >
+                <Phone className="w-3.5 h-3.5" />
+                <span><span className="text-muted-foreground">Mobile: </span>{c.mobilePhone}</span>
               </a>
             )}
           </div>
@@ -290,6 +311,7 @@ export default function ContactsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/contacts"] });
       queryClient.invalidateQueries({ queryKey: ["/api/companies"] });
+      invalidateContactSources();
       toast({ title: "Contact deleted" });
       setDeletingContact(null);
     },
@@ -301,9 +323,11 @@ export default function ContactsPage() {
   const q = search.toLowerCase();
   const filtered = contacts.filter((c) =>
     c.fullName.toLowerCase().includes(q) ||
+    joinContactName(c.firstName, c.lastName).toLowerCase().includes(q) ||
     (c.companyName || "").toLowerCase().includes(q) ||
     (c.email || "").toLowerCase().includes(q) ||
     (c.phone || "").toLowerCase().includes(q) ||
+    (c.mobilePhone || "").toLowerCase().includes(q) ||
     (c.title || "").toLowerCase().includes(q) ||
     c.companies.some((co) => co.name.toLowerCase().includes(q))
   );
@@ -404,7 +428,7 @@ export default function ContactsPage() {
             <AlertDialogTitle>Delete Contact</AlertDialogTitle>
             <AlertDialogDescription>
               Are you sure you want to delete{" "}
-              <strong>{deletingContact?.fullName}</strong>? This cannot be undone.
+                <strong>{deletingContact && (joinContactName(deletingContact.firstName, deletingContact.lastName) || deletingContact.fullName)}</strong>? This cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 import express from "express";
 import { and, eq, inArray } from "drizzle-orm";
 import { db, pool } from "./db";
-import { users, workspaces, workspaceMembers, leads, proposals, proposalPhases, proposalFeeLines } from "@shared/schema";
+import { users, workspaces, workspaceMembers, leads, proposals, proposalPhases, proposalFeeLines, contacts, companies } from "@shared/schema";
 import { ensurePersonalWorkspace } from "./workspaces";
 import { registerRoutes } from "./routes/index";
 import { taskInput, phaseInput, isTaskOverdue } from "@shared/project-work";
@@ -124,6 +124,52 @@ test("shared phase, task, proposal and access lifecycle", async t => {
     const base = `/api/leads/${project.id}/work`;
     await A("PUT", `/api/leads/${project.id}/assignments`, { userIds: [actors.get("owner")!.id, actors.get("member")!.id] });
     let phase: any, task: any, proposal: any;
+    await t.test("contact parts and separate phones survive legacy edits, concurrent updates, project loading and access checks", async () => {
+      const co = await A("POST", "/api/companies", { name: "Contact fixture company", phone: "202.111.1111" });
+      assert.equal(co.status, 200);
+      const created = await A("POST", "/api/contacts", { firstName: "Mary Ann", lastName: "van den Berg",
+        phone: "202.207.3954", mobilePhone: "202.567.8908", companyIds: [co.body.id] });
+      assert.equal(created.status, 200, JSON.stringify(created.body));
+      const id = created.body.id;
+      assert.equal(created.body.fullName, "Mary Ann van den Berg");
+      assert.equal(created.body.mobilePhone, "202.567.8908");
+      const edits = await Promise.all([
+        A("PATCH", `/api/contacts/${id}`, { firstName: "Pat" }),
+        A("PATCH", `/api/contacts/${id}`, { lastName: "Smith" }),
+      ]);
+      assert(edits.every(result => result.status === 200));
+      const updated = (await A("GET", "/api/contacts")).body.find((row: any) => row.id === id);
+      assert.equal(updated.fullName, "Pat Smith");
+      assert.equal(updated.phone, "202.207.3954");
+      assert.equal(updated.mobilePhone, "202.567.8908");
+      assert.deepEqual(updated.companies.map((row: any) => row.id), [co.body.id]);
+      const cleared = await A("PATCH", `/api/contacts/${id}`, { mobilePhone: null });
+      assert.equal(cleared.body.mobilePhone, null);
+      assert.equal(cleared.body.phone, "202.207.3954");
+      await A("PATCH", `/api/contacts/${id}`, { mobilePhone: "202.567.8908" });
+      const old = await A("POST", "/api/contacts", { fullName: "Dr. Legacy Person", phone: "555-1234" });
+      assert.equal(old.status, 200);
+      const legacy = await A("PATCH", `/api/contacts/${old.body.id}`, { title: "Director", firstName: null, lastName: null });
+      assert.equal(legacy.body.fullName, "Dr. Legacy Person");
+      assert.equal(legacy.body.phone, "555-1234");
+      assert.equal(legacy.body.firstName, null);
+      assert.equal((await A("POST", "/api/contacts", { firstName: " ", lastName: "" })).status, 400);
+      assert.equal((await M("PATCH", `/api/contacts/${id}`, { mobilePhone: "forbidden" })).status, 403);
+      assert.equal((await api("outsider", "PATCH", `/api/contacts/${id}`, { firstName: "Forbidden" }, foreignFirm)).status, 404);
+      const linked = await A("POST", "/api/leads", { projectName: "Contact field fixture", probability: "LOW", status: "Lead",
+        companies: [{ companyRole: "ContractHolder", companyName: co.body.name, companyId: co.body.id, contactId: id }] });
+      assert.equal(linked.status, 200, JSON.stringify(linked.body));
+      const document = await A("POST", `/api/leads/${linked.body.id}/proposals`, { name: "Contact source", proposalType: "Standard", selectedPhaseIds: [] });
+      assert.equal(document.status, 200, JSON.stringify(document.body));
+      const source = await A("GET", `/api/proposals/${document.body.id}/template-fields`);
+      assert.equal(source.status, 200);
+      assert.equal(source.body.fields.company_contract_holder_phone, "202.111.1111");
+      assert.equal(source.body.fields.company_contract_holder_contact_first_name, "Pat");
+      assert.equal(source.body.fields.company_contract_holder_contact_last_name, "Smith");
+      assert.equal(source.body.fields.company_contract_holder_contact_name, "Pat Smith");
+      assert.equal(source.body.fields.company_contract_holder_contact_office_phone, "202.207.3954");
+      assert.equal(source.body.fields.company_contract_holder_contact_mobile_phone, "202.567.8908");
+    });
     await t.test("document history preserves decisions, generated versions, prior links and Additional Services scope", async () => {
       const sql = await readFile(new URL("../scripts/migrate-project-documents.sql", import.meta.url), "utf8");
       await pool.query(sql);
@@ -460,6 +506,8 @@ test("shared phase, task, proposal and access lifecycle", async t => {
   } finally {
     await new Promise<void>(resolve => server.close(() => resolve()));
     await db.delete(leads).where(inArray(leads.workspaceId, workspaceIds));
+    await db.delete(contacts).where(inArray(contacts.workspaceId, workspaceIds));
+    await db.delete(companies).where(inArray(companies.workspaceId, workspaceIds));
     await db.delete(workspaces).where(inArray(workspaces.id, workspaceIds));
     await db.delete(users).where(inArray(users.id, userIds));
   }

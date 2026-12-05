@@ -193,11 +193,13 @@ For the example, create Maple Street Design once, then reuse it on future projec
 ### Add or update a person
 
 1. Open **Contacts**, search for the person, and click **New Contact** if they do not exist.
-2. Enter the name, title, phone, email, and notes as appropriate, then click **Create Contact**.
+2. Enter **First name** and **Last name**, plus title, **Office / direct**, **Mobile**, email and notes as appropriate, then click **Create Contact**. At least one name component is required for a new contact; a single-name person is supported.
 3. Use the company-link control on the contact card to select an existing company. You can also link contacts from a company card.
 4. Use the pencil control to edit the contact's details, then click **Save Changes**.
 
 Linking an existing person is usually better than creating the same person again. Removing a company/contact link is different from deleting the person or company.
+
+The full display name is combined from the name parts you enter, including multi-word names. Existing contacts retain their saved full names and phone numbers: the old phone is now labelled **Office / direct**, and Mobile starts blank. Old names are **not guessed or split automatically**. When editing a legacy contact, you can keep/correct its saved full name, or enter first/last names to enable separate name placeholders. Saving another detail without adding name parts preserves the legacy name. Contacts and company-linked people show separate, labelled office and mobile links; Contacts search includes both phone numbers. A company's main phone remains a separate number.
 
 **Current boundary:** Contact records do not offer a complete personal mailing-address form. Store business mailing addresses on the company record. Do not assume changing an address-book record rewrites every existing project detail or previously generated document; check the project's **Overview** afterward.
 
@@ -777,7 +779,8 @@ Replace 1 with 2, 3, etc. for additional people. Names are ordered alphabeticall
 | `name`, `role` | `{{company_1_name}}`, `{{company_1_role}}` |
 | `address`, `address_line_1`, `address_line_2`, `city`, `state`, `zip` | `{{company_1_address}}` |
 | `phone`, `email`, `website` | `{{company_1_email}}` |
-| `contact_name`, `contact_title`, `contact_phone`, `contact_email` | `{{company_1_contact_name}}` |
+| `contact_name`, `contact_first_name`, `contact_last_name`, `contact_title`, `contact_email` | `{{company_1_contact_name}}`, `{{company_1_contact_first_name}}` |
+| `contact_phone`, `contact_office_phone`, `contact_mobile_phone` | `{{company_1_contact_office_phone}}`, `{{company_1_contact_mobile_phone}}` |
 | `contact_address`, `contact_address_line_1`, `contact_address_line_2`, `contact_city`, `contact_state`, `contact_zip` | `{{company_1_contact_address}}` |
 
 For a unique project company role, replace the number with the normalized role:
@@ -794,6 +797,22 @@ For a unique project company role, replace the number with the normalized role:
 Custom roles use the same lowercase/underscore rule. Duplicate normalized roles do not receive an ambiguous role alias; use numbered fields. Numbering follows stable company-entry order, **not** a guarantee that company 1 is the client.
 
 The project entry's name/address overrides are used where saved; otherwise linked company details are used. Company phone/email/website and the **selected** linked contact's details are available when linked, not all contacts in the address book. Missing/unlinked values stay blank. Internal address-book notes are not included.
+
+For a contract-holder block with the selected person's direct and mobile numbers:
+
+```text
+{{company_contract_holder_name}}
+{{company_contract_holder_contact_name}}
+T {{company_contract_holder_contact_office_phone}}
+M {{company_contract_holder_contact_mobile_phone}}
+```
+
+For a greeting: `Dear {{company_contract_holder_contact_first_name}},`.
+Use `{{company_contract_holder_contact_last_name}}` wherever the surname is needed.
+These name-part placeholders remain blank until you explicitly enter the parts on the contact record.
+`{{company_contract_holder_contact_phone}}` remains a compatible alias for the contact's office/direct number.
+`{{company_contract_holder_phone}}` is different: it is the **company's main phone**.
+The `T`/`M` labels are template text; phone formatting is preserved as entered.
 
 #### Additional Services and generated tables
 

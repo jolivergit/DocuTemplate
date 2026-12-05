@@ -111,7 +111,9 @@ export function buildProposalTemplateFields(
       role: entry.companyRole, name: entry.companyName || linked?.name, address: address(location),
       address_line_1: location.addressLine1, address_line_2: location.addressLine2, city: location.city, state: location.state, zip: location.zip,
       phone: linked?.phone, email: linked?.email, website: linked?.website,
-      contact_name: contact?.fullName, contact_title: contact?.title, contact_phone: contact?.phone, contact_email: contact?.email,
+      contact_name: contact?.fullName, contact_first_name: contact?.firstName, contact_last_name: contact?.lastName,
+      contact_title: contact?.title, contact_phone: contact?.phone, contact_office_phone: contact?.phone,
+      contact_mobile_phone: contact?.mobilePhone, contact_email: contact?.email,
       contact_address: contact ? address(contact) : "", contact_address_line_1: contact?.addressLine1,
       contact_address_line_2: contact?.addressLine2, contact_city: contact?.city, contact_state: contact?.state, contact_zip: contact?.zip,
     };

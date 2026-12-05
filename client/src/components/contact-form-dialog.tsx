@@ -37,11 +37,27 @@ import { Building2, Plus, X } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { CompanyFormDialog } from "@/components/company-form-dialog";
 import { useToast } from "@/hooks/use-toast";
-import { insertContactSchema, type ContactWithCompanies, type CompanyWithContacts } from "@shared/schema";
+import { type ContactWithCompanies, type CompanyWithContacts } from "@shared/schema";
+import { joinContactName } from "@shared/contact-names";
 import { z } from "zod";
 
-const formSchema = insertContactSchema.extend({
-  fullName: z.string().min(1, "Name is required"),
+const formSchema = z.object({
+  firstName: z.string(),
+  lastName: z.string(),
+  fullName: z.string(),
+  title: z.string(),
+  phone: z.string(),
+  mobilePhone: z.string(),
+  email: z.string(),
+  notes: z.string(),
+}).superRefine((values, context) => {
+  if (!values.firstName.trim() && !values.lastName.trim() && !values.fullName.trim()) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Enter a first or last name",
+      path: ["firstName"],
+    });
+  }
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -70,35 +86,45 @@ export function ContactFormDialog({ open, onOpenChange, contact, initialCompanyI
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
+      firstName: contact?.firstName || "",
+      lastName: contact?.lastName || "",
       fullName: contact?.fullName || "",
       title: contact?.title || "",
       phone: contact?.phone || "",
+      mobilePhone: contact?.mobilePhone || "",
       email: contact?.email || "",
-      companyName: "",
       notes: contact?.notes || "",
     },
   });
 
   useEffect(() => {
+    if (!open) return;
     form.reset({
+      firstName: contact?.firstName || "",
+      lastName: contact?.lastName || "",
       fullName: contact?.fullName || "",
       title: contact?.title || "",
       phone: contact?.phone || "",
+      mobilePhone: contact?.mobilePhone || "",
       email: contact?.email || "",
-      companyName: "",
       notes: contact?.notes || "",
     });
     setSelectedCompanyIds(contact?.companies.map((c) => c.id) || initialCompanyIds || []);
-  }, [contact?.id]);
+  }, [open, contact?.id]);
 
   const mutation = useMutation({
     mutationFn: async (values: FormValues) => {
+      const firstName = values.firstName.trim();
+      const lastName = values.lastName.trim();
+      const structuredName = joinContactName(firstName, lastName);
       const payload = {
-        fullName: values.fullName,
+        firstName: firstName || null,
+        lastName: lastName || null,
+        fullName: structuredName || values.fullName.trim(),
         title: values.title || null,
         phone: values.phone || null,
+        mobilePhone: values.mobilePhone || null,
         email: values.email || null,
-        companyName: null,
         notes: values.notes || null,
         companyIds: selectedCompanyIds,
       };
@@ -110,6 +136,10 @@ export function ContactFormDialog({ open, onOpenChange, contact, initialCompanyI
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ["/api/contacts"] });
       queryClient.invalidateQueries({ queryKey: ["/api/companies"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/leads"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/proposals"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/documents"] });
       toast({ title: isEditing ? "Contact updated" : "Contact created" });
       onOpenChange(false);
       if (!isEditing) {
@@ -127,21 +157,18 @@ export function ContactFormDialog({ open, onOpenChange, contact, initialCompanyI
     },
   });
 
-  const onSubmit = (values: FormValues) => mutation.mutate(values);
-
-  // Re-apply initial state whenever the dialog opens in create mode
-  useEffect(() => {
-    if (open && !isEditing) {
-      setSelectedCompanyIds(initialCompanyIds || []);
+  const onSubmit = (values: FormValues) => {
+    const hasStructuredName = !!(values.firstName.trim() || values.lastName.trim());
+    const canUseLegacyFallback = isEditing && !contact?.firstName && !contact?.lastName;
+    if (!hasStructuredName && !canUseLegacyFallback) {
+      form.setError("firstName", { type: "manual", message: "Enter a first or last name" });
+      return;
     }
-  }, [open]);
+    mutation.mutate(values);
+  };
 
   function handleOpen(v: boolean) {
     onOpenChange(v);
-    if (!v) {
-      // Restore to contact's companies when editing, or initialCompanyIds when creating
-      setSelectedCompanyIds(contact?.companies.map((c) => c.id) || initialCompanyIds || []);
-    }
   }
 
   const selectedCompanies = allCompanies.filter((c) => selectedCompanyIds.includes(c.id));
@@ -157,19 +184,59 @@ export function ContactFormDialog({ open, onOpenChange, contact, initialCompanyI
         <div className="overflow-y-auto flex-1 min-h-0">
           <Form {...form}>
             <form id="contact-form" onSubmit={form.handleSubmit(onSubmit)} className="px-6 py-4 pb-8 space-y-4">
-              <FormField
-                control={form.control}
-                name="fullName"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Full Name *</FormLabel>
-                    <FormControl>
-                      <Input {...field} placeholder="Jane Smith" data-testid="input-contact-full-name" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              <div className="grid grid-cols-2 gap-3">
+                <FormField
+                  control={form.control}
+                  name="firstName"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>First name</FormLabel>
+                      <FormControl>
+                        <Input {...field} placeholder="Jane" data-testid="input-contact-first-name" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="lastName"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Last name</FormLabel>
+                      <FormControl>
+                        <Input {...field} placeholder="Smith" data-testid="input-contact-last-name" />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              {isEditing && !contact?.firstName && !contact?.lastName && (
+                <FormField
+                  control={form.control}
+                  name="fullName"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Saved full name (legacy)</FormLabel>
+                      <FormControl>
+                        <Input
+                          {...field}
+                          placeholder="Name as saved"
+                          data-testid="input-contact-full-name"
+                          onChange={(event) => field.onChange(event.target.value)}
+                        />
+                      </FormControl>
+                      {isEditing && (
+                        <p className="text-xs text-muted-foreground">
+                          Keep or correct this saved name, or enter first and last name above.
+                        </p>
+                      )}
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
 
               <FormField
                 control={form.control}
@@ -190,7 +257,7 @@ export function ContactFormDialog({ open, onOpenChange, contact, initialCompanyI
                   name="phone"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Phone</FormLabel>
+                      <FormLabel>Office / direct</FormLabel>
                       <FormControl>
                         <Input {...field} value={field.value ?? ""} type="tel" placeholder="(555) 123-4567" data-testid="input-contact-phone" />
                       </FormControl>
@@ -199,17 +266,30 @@ export function ContactFormDialog({ open, onOpenChange, contact, initialCompanyI
                 />
                 <FormField
                   control={form.control}
-                  name="email"
+                  name="mobilePhone"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Email</FormLabel>
+                      <FormLabel>Mobile</FormLabel>
                       <FormControl>
-                        <Input {...field} value={field.value ?? ""} type="email" placeholder="jane@acme.com" data-testid="input-contact-email" />
+                        <Input {...field} value={field.value ?? ""} type="tel" placeholder="(555) 987-6543" data-testid="input-contact-mobile-phone" />
                       </FormControl>
                     </FormItem>
                   )}
                 />
               </div>
+
+              <FormField
+                control={form.control}
+                name="email"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Email</FormLabel>
+                    <FormControl>
+                      <Input {...field} value={field.value ?? ""} type="email" placeholder="jane@studio.com" data-testid="input-contact-email" />
+                      </FormControl>
+                  </FormItem>
+                )}
+              />
 
               <FormField
                 control={form.control}

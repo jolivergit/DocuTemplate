@@ -96,7 +96,7 @@ Project documents use **Continue to document** or **Prepare document**, with a `
 - **workspaces**, **workspaceMembers**, **workspaceInvitations**, **projectAssignments** — Studio firm data, Owner/Member membership, hashed expiring invitations, and assigned-project access. Projects/companies/contacts carry workspace ownership while retaining original creator IDs.
 - **leads** — Project opportunities (serial PK for project numbers)
 - **leadCompanies** — Project company entries with free-form roles, optional company/contact links and company/address snapshots
-- **contacts** — Standalone address book entries (fullName, title, phone, email, companyName, notes). Independent from projects; shown in Contacts page alongside project-derived contacts.
+- **contacts** — Standalone address book entries (fullName, nullable firstName/lastName, title, phone, mobilePhone, email, companyName, notes). Independent from projects; shown in Contacts page alongside project-derived contacts. `shared/contact-names.ts` composes and preserves names; proposal source fields include the structured parts and both phones.
 - **proposals** — Proposals linked to leads (statuses: Draft, Sent, Revision, Signed, Declined). `proposalType` field: `"Standard"` | `"Additional Services"`. Stores `docUrl` for the generated Google Doc.
 - **projectPhases / projectPhaseFees** — Shared project phases and fee inputs; optional timeline, ad-hoc names, stable identities used by tasks and proposal preparation.
 - **projectTasks / projectTaskNotes** — Project-scoped work with status, priority, date-only due date, eligible user assignment, optimistic versioning and attributed discussion.
