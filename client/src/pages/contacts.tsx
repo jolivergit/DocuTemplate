@@ -28,10 +28,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { ContactFormDialog } from "@/components/contact-form-dialog";
+import { ContactForm } from "@/components/contact-form";
 import { CompanyFormDialog } from "@/components/company-form-dialog";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { useProjectExitGuard } from "@/hooks/use-project-exit-guard";
 import { useWorkspace } from "@/lib/workspace";
 import type { ContactWithCompanies, CompanyWithContacts } from "@shared/schema";
 import { joinContactName } from "@shared/contact-names";
@@ -295,10 +296,17 @@ function ContactCard({
 export default function ContactsPage() {
   const { isOwner } = useWorkspace();
   const [search, setSearch] = useState("");
-  const [formOpen, setFormOpen] = useState(false);
-  const [editingContact, setEditingContact] = useState<ContactWithCompanies | null>(null);
+  const [editingContact, setEditingContact] = useState<ContactWithCompanies | null | "new">(null);
+  const [editorRevision, setEditorRevision] = useState(0);
+  const [editorDirty, setEditorDirty] = useState(false);
+  const [editorPending, setEditorPending] = useState(false);
   const [deletingContact, setDeletingContact] = useState<ContactWithCompanies | null>(null);
   const { toast } = useToast();
+  const exitWarning = useProjectExitGuard({
+    dirty: editorDirty,
+    busy: editorPending,
+    recordLabel: "contact",
+  });
 
   const { data: contacts = [], isLoading } = useQuery<ContactWithCompanies[]>({
     queryKey: ["/api/contacts"],
@@ -331,15 +339,24 @@ export default function ContactsPage() {
     (c.title || "").toLowerCase().includes(q) ||
     c.companies.some((co) => co.name.toLowerCase().includes(q))
   );
+  const visibleContacts = filtered.filter((c) =>
+    !(editingContact && editingContact !== "new" && c.id === editingContact.id)
+  );
 
   function openCreate() {
-    setEditingContact(null);
-    setFormOpen(true);
+    requestEditor("new");
   }
 
   function openEdit(contact: ContactWithCompanies) {
-    setEditingContact(contact);
-    setFormOpen(true);
+    requestEditor(contact);
+  }
+
+  function requestEditor(target: ContactWithCompanies | null | "new") {
+    if (editorPending) return;
+    if (editorDirty && !window.confirm("Discard your unsaved contact changes?")) return;
+    setEditorDirty(false);
+    setEditingContact(target);
+    setEditorRevision((revision) => revision + 1);
   }
 
   return (
@@ -364,13 +381,31 @@ export default function ContactsPage() {
 
       {/* List */}
       <div className="flex-1 overflow-y-auto">
+        {exitWarning && (
+          <p role="status" className="mx-4 sm:mx-6 mt-3 rounded-md border px-3 py-2 text-sm text-muted-foreground">
+            {exitWarning}
+          </p>
+        )}
+        {isOwner && editingContact && (
+          <div className="px-4 sm:px-6 pt-4" key={`${editingContact === "new" ? "new-contact" : editingContact.id}-${editorRevision}`}>
+            <ContactForm
+              contact={editingContact === "new" ? null : editingContact}
+              formId={editingContact === "new" ? "contacts-new-form" : `contacts-edit-${editingContact.id}`}
+              onDirtyChange={setEditorDirty}
+              onPendingChange={setEditorPending}
+              onCancel={() => requestEditor(null)}
+              onSaved={() => { setEditorDirty(false); setEditorPending(false); setEditingContact(null); }}
+              onCreated={() => { setEditorDirty(false); setEditorPending(false); setEditingContact(null); }}
+            />
+          </div>
+        )}
         {isLoading ? (
           <div className="p-6 space-y-3">
             {[1, 2, 3, 4].map((i) => (
               <Skeleton key={i} className="h-20 w-full rounded-md" />
             ))}
           </div>
-        ) : filtered.length === 0 ? (
+        ) : visibleContacts.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-center px-6 py-16">
             <Users className="w-12 h-12 mb-4 text-muted-foreground" data-testid="icon-empty-contacts" />
             <h3 className="text-sm font-medium mb-1" data-testid="text-no-contacts-title">
@@ -390,7 +425,7 @@ export default function ContactsPage() {
           </div>
         ) : (
           <div className="p-6 space-y-3">
-            {filtered.map((c, i) => (
+            {visibleContacts.map((c, i) => (
               <ContactCard
                 key={c.id}
                 c={c}
@@ -412,15 +447,6 @@ export default function ContactsPage() {
           </p>
         </div>
       )}
-
-      {isOwner && <ContactFormDialog
-        open={formOpen}
-        onOpenChange={(v) => {
-          setFormOpen(v);
-          if (!v) setEditingContact(null);
-        }}
-        contact={editingContact}
-      />}
 
       {isOwner && <AlertDialog open={!!deletingContact} onOpenChange={(v) => !v && setDeletingContact(null)}>
         <AlertDialogContent>

@@ -34,7 +34,7 @@ import {
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useWorkspace } from "@/lib/workspace";
-import { ContactFormDialog } from "@/components/contact-form-dialog";
+import { ContactForm } from "@/components/contact-form";
 import { CompanyFormDialog } from "@/components/company-form-dialog";
 import {
   type CompanyWithContacts,
@@ -135,11 +135,15 @@ function LinkContactPicker({
         </PopoverContent>
       </Popover>
 
-      <ContactFormDialog
-        open={createOpen}
-        onOpenChange={setCreateOpen}
-        initialCompanyIds={[companyId]}
-      />
+      {createOpen && <div className="mt-3 rounded-md border bg-card p-3">
+        <ContactForm
+          embedded
+          initialCompanyIds={[companyId]}
+          onCreated={() => setCreateOpen(false)}
+          onCancel={() => setCreateOpen(false)}
+          formId={`company-${companyId}-new-contact-form`}
+        />
+      </div>}
     </>
   );
 }

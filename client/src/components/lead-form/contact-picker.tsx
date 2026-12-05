@@ -15,7 +15,7 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
-import { ContactFormDialog } from "@/components/contact-form-dialog";
+import { ContactForm } from "@/components/contact-form";
 import type { ContactWithCompanies, CompanyWithContacts } from "@shared/schema";
 import { useWorkspace } from "@/lib/workspace";
 
@@ -28,7 +28,6 @@ export function ContactPicker({ onSelect, linkedCompany }: Props) {
   const { isOwner } = useWorkspace();
   const [open, setOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
-  const [pendingSelectAfterCreate, setPendingSelectAfterCreate] = useState(false);
 
   const { data: allContacts = [] } = useQuery<ContactWithCompanies[]>({
     queryKey: ["/api/contacts"],
@@ -45,14 +44,6 @@ export function ContactPicker({ onSelect, linkedCompany }: Props) {
   const companyContactIds = new Set(upToDateCompany?.contacts.map((c) => c.id) || []);
   const companyContacts = allContacts.filter((c) => companyContactIds.has(c.id));
   const otherContacts = allContacts.filter((c) => !companyContactIds.has(c.id));
-
-  function handleCreateOpenChange(v: boolean) {
-    setCreateOpen(v);
-    if (!v && pendingSelectAfterCreate) {
-      setPendingSelectAfterCreate(false);
-      setTimeout(() => setOpen(true), 150);
-    }
-  }
 
   return (
     <>
@@ -114,7 +105,6 @@ export function ContactPicker({ onSelect, linkedCompany }: Props) {
               className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-sm font-medium hover-elevate"
               onClick={() => {
                 setOpen(false);
-                setPendingSelectAfterCreate(true);
                 setCreateOpen(true);
               }}
               data-testid="button-new-contact-from-picker"
@@ -126,11 +116,13 @@ export function ContactPicker({ onSelect, linkedCompany }: Props) {
         </PopoverContent>
       </Popover>
 
-      {isOwner && <ContactFormDialog
-        open={createOpen}
-        onOpenChange={handleCreateOpenChange}
-        contact={null}
-      />}
+      {isOwner && createOpen && <div className="mt-3 rounded-md border bg-card p-3">
+        <ContactForm
+          embedded
+          onCreated={(contact) => { onSelect(contact); setCreateOpen(false); }}
+          onCancel={() => setCreateOpen(false)}
+        />
+      </div>}
     </>
   );
 }

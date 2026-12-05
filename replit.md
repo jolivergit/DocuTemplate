@@ -97,6 +97,7 @@ Project documents use **Continue to document** or **Prepare document**, with a `
 - **leads** — Project opportunities (serial PK for project numbers)
 - **leadCompanies** — Project company entries with free-form roles, optional company/contact links and company/address snapshots
 - **contacts** — Standalone address book entries (fullName, nullable firstName/lastName, title, phone, mobilePhone, email, companyName, notes). Independent from projects; shown in Contacts page alongside project-derived contacts. `shared/contact-names.ts` composes and preserves names; proposal source fields include the structured parts and both phones.
+  The reusable `client/src/components/contact-form.tsx` edits them inline and embeds creation in company/project pickers. Embedded mode uses a div wrapper to avoid nested HTML forms. The Contacts page keeps its editor in the scroll region independently of filtering and uses the exit guard's optional `recordLabel` for contact-specific warnings.
 - **proposals** — Proposals linked to leads (statuses: Draft, Sent, Revision, Signed, Declined). `proposalType` field: `"Standard"` | `"Additional Services"`. Stores `docUrl` for the generated Google Doc.
 - **projectPhases / projectPhaseFees** — Shared project phases and fee inputs; optional timeline, ad-hoc names, stable identities used by tasks and proposal preparation.
 - **projectTasks / projectTaskNotes** — Project-scoped work with status, priority, date-only due date, eligible user assignment, optimistic versioning and attributed discussion.

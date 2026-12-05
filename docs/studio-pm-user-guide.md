@@ -192,14 +192,14 @@ For the example, create Maple Street Design once, then reuse it on future projec
 
 ### Add or update a person
 
-1. Open **Contacts**, search for the person, and click **New Contact** if they do not exist.
+1. Open **Contacts**, search for the person, and click **New Contact** if they do not exist. The editor opens on the page, not in a popup.
 2. Enter **First name** and **Last name**, plus title, **Office / direct**, **Mobile**, email and notes as appropriate, then click **Create Contact**. At least one name component is required for a new contact; a single-name person is supported.
 3. Use the company-link control on the contact card to select an existing company. You can also link contacts from a company card.
-4. Use the pencil control to edit the contact's details, then click **Save Changes**.
+4. Use the pencil control to edit the contact's details inline, then click **Save Changes**, or **Cancel** to discard the draft. Switching to another contact or starting a new one asks before discarding unsaved changes. Wait for a pending save before changing records.
 
 Linking an existing person is usually better than creating the same person again. Removing a company/contact link is different from deleting the person or company.
 
-The full display name is combined from the name parts you enter, including multi-word names. Existing contacts retain their saved full names and phone numbers: the old phone is now labelled **Office / direct**, and Mobile starts blank. Old names are **not guessed or split automatically**. When editing a legacy contact, you can keep/correct its saved full name, or enter first/last names to enable separate name placeholders. Saving another detail without adding name parts preserves the legacy name. Contacts and company-linked people show separate, labelled office and mobile links; Contacts search includes both phone numbers. A company's main phone remains a separate number.
+The full display name is combined from the name parts you enter, including multi-word names. Existing contacts retain their saved full names and phone numbers: the old phone is now labelled **Office / direct**, and Mobile starts blank. Old names are **not guessed or split automatically**. There is no separate legacy-name field. Enter first/last names to update the person's name or enable separate name placeholders; saving another detail without adding name parts preserves the existing full name internally. Contacts and company-linked people show separate, labelled office and mobile links; Contacts search includes both phone numbers. A company's main phone remains a separate number. Creating a contact from a company or project contact picker also uses an embedded editor, rather than a separate contact popup.
 
 **Current boundary:** Contact records do not offer a complete personal mailing-address form. Store business mailing addresses on the company record. Do not assume changing an address-book record rewrites every existing project detail or previously generated document; check the project's **Overview** afterward.
 

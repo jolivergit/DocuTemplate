@@ -34,7 +34,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { User, Plus, X } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { ContactFormDialog } from "@/components/contact-form-dialog";
+import { ContactForm } from "@/components/contact-form";
 import { useToast } from "@/hooks/use-toast";
 import { insertCompanySchema, type CompanyWithContacts, type ContactWithCompanies } from "@shared/schema";
 import { z } from "zod";
@@ -60,6 +60,7 @@ export function CompanyFormDialog({ open, onOpenChange, company, onCreated }: Pr
   );
   const [contactPickerOpen, setContactPickerOpen] = useState(false);
   const [contactCreateOpen, setContactCreateOpen] = useState(false);
+  const [contactCreatePending, setContactCreatePending] = useState(false);
 
   const { data: allContacts = [] } = useQuery<ContactWithCompanies[]>({
     queryKey: ["/api/contacts"],
@@ -139,7 +140,11 @@ export function CompanyFormDialog({ open, onOpenChange, company, onCreated }: Pr
   const onSubmit = (values: FormValues) => mutation.mutate(values);
 
   return (
-    <Dialog open={open} onOpenChange={(v) => { onOpenChange(v); if (!v) { form.reset(); setSelectedContactIds(company?.contacts.map((c) => c.id) || []); } }}>
+    <Dialog open={open} onOpenChange={(v) => {
+      if (!v && (mutation.isPending || contactCreateOpen || contactCreatePending)) return;
+      onOpenChange(v);
+      if (!v) { form.reset(); setSelectedContactIds(company?.contacts.map((c) => c.id) || []); }
+    }}>
       <DialogContent className="max-w-lg max-h-[calc(100vh-4rem)] flex flex-col">
         <DialogHeader>
           <DialogTitle>{isEditing ? "Edit Company" : "New Company"}</DialogTitle>
@@ -342,12 +347,6 @@ export function CompanyFormDialog({ open, onOpenChange, company, onCreated }: Pr
                     </div>
                   </PopoverContent>
                 </Popover>
-                <ContactFormDialog
-                  open={contactCreateOpen}
-                  onOpenChange={setContactCreateOpen}
-                  initialCompanyIds={company?.id ? [company.id] : []}
-                  onCreated={(c) => setSelectedContactIds((prev) => [...prev, c.id])}
-                />
               </div>
 
               {selectedContacts.length > 0 ? (
@@ -379,15 +378,30 @@ export function CompanyFormDialog({ open, onOpenChange, company, onCreated }: Pr
 
           </div>
           <div className="flex justify-end gap-2 pt-4 border-t mt-2">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} data-testid="button-cancel-company">
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={contactCreateOpen || contactCreatePending || mutation.isPending} data-testid="button-cancel-company">
               Cancel
             </Button>
-            <Button type="submit" disabled={mutation.isPending} data-testid="button-submit-company">
+            <Button type="submit" disabled={mutation.isPending || contactCreateOpen || contactCreatePending} data-testid="button-submit-company">
               {mutation.isPending ? "Saving..." : isEditing ? "Save Changes" : "Create Company"}
             </Button>
           </div>
           </form>
         </Form>
+        {contactCreateOpen && (
+          <div className="border-t pt-4 mt-4">
+            <ContactForm
+              embedded
+              initialCompanyIds={company?.id ? [company.id] : []}
+              onPendingChange={setContactCreatePending}
+              onCancel={() => setContactCreateOpen(false)}
+              onCreated={(c) => {
+                setSelectedContactIds((prev) => prev.includes(c.id) ? prev : [...prev, c.id]);
+                setContactCreateOpen(false);
+                setContactCreatePending(false);
+              }}
+            />
+          </div>
+        )}
       </DialogContent>
     </Dialog>
   );

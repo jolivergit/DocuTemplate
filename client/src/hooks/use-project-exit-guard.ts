@@ -14,16 +14,16 @@ export function isProjectExitLink(input: {
   } catch { return false; }
 }
 
-export function useProjectExitGuard({ dirty, busy }: { dirty: boolean; busy: boolean }) {
+export function useProjectExitGuard({ dirty, busy, recordLabel = "project" }: { dirty: boolean; busy: boolean; recordLabel?: string }) {
   const [message, setMessage] = useState("");
   useEffect(() => {
     if (!busy) setMessage("");
     const releaseHistoryGuard = registerProjectHistoryGuard(() => {
       if (busy) {
-        setMessage("Changes are still saving. Wait for the current save to finish before leaving this project.");
+        setMessage(`Changes are still saving. Wait for the current save to finish before leaving this ${recordLabel}.`);
         return false;
       }
-      return !dirty || window.confirm("Leave this project? Unsaved project edits will be discarded.");
+      return !dirty || window.confirm(`Leave this ${recordLabel}? Unsaved ${recordLabel} edits will be discarded.`);
     });
     const beforeUnload = (event: BeforeUnloadEvent) => {
       if (!dirty && !busy) return;
@@ -40,8 +40,8 @@ export function useProjectExitGuard({ dirty, busy }: { dirty: boolean; busy: boo
       })) return;
       const stop = () => { event.preventDefault(); event.stopImmediatePropagation(); };
       if (busy) {
-        stop(); setMessage("Changes are still saving. Wait for the current save to finish before leaving this project.");
-      } else if (!window.confirm("Leave this project? Unsaved project edits will be discarded.")) {
+        stop(); setMessage(`Changes are still saving. Wait for the current save to finish before leaving this ${recordLabel}.`);
+      } else if (!window.confirm(`Leave this ${recordLabel}? Unsaved ${recordLabel} edits will be discarded.`)) {
         stop();
       }
     };
@@ -52,6 +52,6 @@ export function useProjectExitGuard({ dirty, busy }: { dirty: boolean; busy: boo
       document.removeEventListener("click", beforeNavigation, true);
       window.removeEventListener("beforeunload", beforeUnload);
     };
-  }, [dirty, busy]);
+  }, [dirty, busy, recordLabel]);
   return message;
 }
