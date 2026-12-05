@@ -37,13 +37,35 @@ test("loads client-facing project, proposal, firm, assigned team and linked comp
   assert.equal(result.proposalId, "doc-a"); assert.equal(result.projectId, 19);
   for (const [name, expected] of Object.entries({
     project_name: "Fictional renovation", project_general_timeline: "9 months", project_square_footage: "2500",
-    proposal_description: "Proposal scope", proposal_date: "11/24/2026", firm_name: "Practice Studio",
+    proposal_description: "Proposal scope", proposal_date: "11.24.2026", firm_name: "Practice Studio",
     company_client_name: "Project-specific client", company_1_contact_name: "Practice Contact",
     company_client_contact_email: "contact@example.invalid", company_client_address: "123 Example Street, Example City NY 10000",
     designer_names: "Designer A, Designer B", designer_count: "2", project_admin_1_name: "Designer B",
     team_count: "2", team_member_1_email: "",
   })) assert.equal(result.fields[name], expected, name);
   assert(!JSON.stringify(result.fields).includes("private@example.invalid"));
+});
+test("template dates use padded MM.DD.YYYY while retaining their source dates, UTC boundaries and blanks", () => {
+  const f = fixture();
+  f.project.createdAt = new Date("2026-01-02T00:15:00Z");
+  f.project.updatedAt = new Date("2026-07-29T12:00:00Z");
+  f.proposal.createdAt = new Date("2026-07-29T00:05:00Z");
+  f.proposal.updatedAt = new Date("2026-07-30T12:00:00Z");
+  let fields = buildProposalTemplateFields(f.proposal, f.project, f.profile, f.team, new Date("2026-08-03T12:00:00Z")).fields;
+  assert.equal(fields.project_created_date, "01.02.2026");
+  assert.equal(fields.project_updated_date, "07.29.2026");
+  assert.equal(fields.proposal_created_date, "07.29.2026");
+  assert.equal(fields.proposal_updated_date, "07.30.2026");
+  assert.equal(fields.proposal_date, "08.03.2026", "unsent date uses preparation time, not record creation");
+  assert.equal(fields.proposal_date_sent, "");
+  assert.equal(fields.proposal_date_signed, "");
+  f.proposal.dateSent = new Date("2026-12-31T23:30:00-05:00");
+  f.proposal.dateSigned = new Date("2027-01-02T18:00:00Z");
+  fields = buildProposalTemplateFields(f.proposal, f.project, f.profile, f.team, now).fields;
+  assert.equal(fields.proposal_date_sent, "01.01.2027", "uses the existing UTC calendar-date convention");
+  assert.equal(fields.proposal_date, "01.01.2027", "sent date remains authoritative once present");
+  assert.equal(fields.proposal_date_signed, "01.02.2027");
+  assert.equal(fields.proposal_created_date, "07.29.2026", "formatting does not change the source date");
 });
 test("uses the selected proposal scope, emits phase aliases and exact/range timelines without adding hourly rates", () => {
   const f = fixture(), before = JSON.stringify(f);

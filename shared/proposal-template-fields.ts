@@ -16,7 +16,9 @@ export function templateSlug(value: string): string {
 const text = (value: unknown) => value == null ? "" : String(value);
 const money = (value: string | number | null | undefined) => value == null || value === "" ? "" :
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(Number(value));
-const date = (value: Date | string | null | undefined) => value ? new Date(value).toLocaleDateString("en-US", { timeZone: "UTC" }) : "";
+const date = (value: Date | string | null | undefined) => value ? new Date(value)
+  .toLocaleDateString("en-US", { timeZone: "UTC", month: "2-digit", day: "2-digit", year: "numeric" })
+  .replace(/\//g, ".") : "";
 const total = (amounts: (string | null)[]) => amounts.some(value => value == null || value.trim() === "" || !Number.isFinite(Number(value)))
   ? "" : money(amounts.reduce((sum, value) => sum + Number(value), 0));
 const uniqueSlug = (values: string[], value: string) => {

@@ -693,12 +693,14 @@ Only referenced/mapped fields are inserted; making a value available does not au
 | `{{proposal_id}}` | Document record identifier |
 | `{{proposal_date}}` | Sent date, or the preparation/generation date if not sent |
 | `{{proposal_date_sent}}`, `{{proposal_date_signed}}` | Recorded decision dates; blank if absent |
-| `{{proposal_created_date}}`, `{{proposal_updated_date}}` | Document record dates |
+| `{{proposal_created_date}}`, `{{proposal_updated_date}}` | Proposal record creation/update dates, not the Google file creation date |
 | `{{proposal_total}}` | Standard selected fixed-fee sum, or Additional Services line-item sum |
 | `{{proposal_fixed_total}}` | Standard fixed-fee sum; blank for Additional Services |
 | `{{proposal_phase_count}}`, `{{proposal_phase_names}}` | Selected proposal phase count and comma-separated names |
 
-Amounts are formatted as US dollars, retaining cents when present. Hourly rates are **not** added to fixed-fee totals. If a fixed amount is unspecified, its total is blank rather than a misleading partial sum. These fields do not change invoices or approved scope. Dates use month/day/year; recorded dates are formatted in UTC so a saved date is not shifted to the previous day.
+Amounts are formatted as US dollars, retaining cents when present. Hourly rates are **not** added to fixed-fee totals. If a fixed amount is unspecified, its total is blank rather than a misleading partial sum. These fields do not change invoices or approved scope. Proposal-template date fields use zero-padded **MM.DD.YYYY**, for example **07.29.2026**. Recorded dates are formatted in UTC so a saved date is not shifted to the previous day.
+
+For a proposal cover, keep `{{proposal_created_date}}` in the Google template to automatically insert the proposal record's creation date in that format. No separate Google Docs date field is needed. `{{proposal_date}}` instead uses the recorded sent date, or the current preparation/generation date while unsent; it is not a dedicated Google-file creation timestamp. This formatting applies to newly prepared/generated documents and does not rewrite existing Google files.
 
 #### Firm and document contact
 

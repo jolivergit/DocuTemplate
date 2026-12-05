@@ -59,6 +59,17 @@ explicit blanks, and keep source bindings distinct from deliberate custom
 overrides. Rebuild authorized source values for generation; never use old
 personal table data as a fallback for a project proposal.
 
+Keep proposal-template dates in the cover's zero-padded `MM.DD.YYYY` style
+without changing what date each placeholder represents.
+
+**Why:** The user requested the dotted date format shown on the proposal cover.
+Record creation, sending, and Google-file generation are different events;
+changing presentation must not silently substitute one for another.
+
+**How to apply:** Keep `proposal_created_date` tied to proposal-record creation.
+Use the same date presentation for new proposal-template date fields, and
+document any distinct source semantics rather than repurposing an existing tag.
+
 Guard router history and pending saves separately from ordinary dirty-state
 confirmations.
 
