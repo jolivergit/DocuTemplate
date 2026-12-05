@@ -26,6 +26,7 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import type { ParsedTemplate, TemplateSection, TagMapping, ContentSnippet, FieldValue, TagType } from "@shared/schema";
 import { PROPOSAL_SOURCE_FIELD_PREFIX } from "@shared/proposal-template-fields";
+import { BUILTIN_ALIAS_FIELD_PREFIX } from "@shared/builtin-template-tags";
 import { FileText } from "lucide-react";
 
 interface TagsPanelProps {
@@ -256,7 +257,7 @@ function TagItem({
 
         {isMapped && fieldValueInfo && (
           <div className="flex items-center gap-1 flex-shrink-0">
-            {onFieldValueEdit && !fieldValueInfo.fieldValueId.startsWith(PROPOSAL_SOURCE_FIELD_PREFIX) && (
+            {onFieldValueEdit && !fieldValueInfo.fieldValueId.startsWith(PROPOSAL_SOURCE_FIELD_PREFIX) && !fieldValueInfo.fieldValueId.startsWith(BUILTIN_ALIAS_FIELD_PREFIX) && (
               <Button
                 variant="ghost"
                 size="icon"

@@ -11,6 +11,8 @@ import { GenerateDocumentDialog, type ReturnContext } from "@/components/generat
 import { FieldValueDialog } from "@/components/field-value-dialog";
 import { apiRequest } from "@/lib/queryClient";
 import { autoMapProposalFields, mergeProposalValues, proposalSourceValues } from "@/lib/proposal-source-fields";
+import { autoMapBuiltinAliases, projectedBuiltinFieldValues } from "@/lib/builtin-field-aliases";
+import { BUILTIN_ALIAS_FIELD_PREFIX } from "@shared/builtin-template-tags";
 import type { ParsedTemplate, ContentSnippet, Category, TagMapping, User as UserType, FieldValue, TagType, ProposalWithPhases } from "@shared/schema";
 import { PROPOSAL_SOURCE_FIELD_PREFIX, type ProposalTemplateFields } from "@shared/proposal-template-fields";
 
@@ -81,8 +83,11 @@ export default function Home() {
     enabled: !!user,
   });
   const visibleFieldValues = useMemo(() => {
-    return mergeProposalValues(sourceFieldValues, fieldValues);
-  }, [sourceFieldValues, fieldValues]);
+    const personalValues = returnContext?.type === "proposal"
+      ? fieldValues
+      : projectedBuiltinFieldValues(fieldValues);
+    return mergeProposalValues(sourceFieldValues, personalValues);
+  }, [returnContext?.type, sourceFieldValues, fieldValues]);
 
   useEffect(() => {
     if (!selectedTemplate || !activeSourceFields) return;
@@ -90,6 +95,13 @@ export default function Home() {
       return autoMapProposalFields(selectedTemplate.allTags, current, activeSourceFields);
     });
   }, [selectedTemplate, activeSourceFields]);
+
+  useEffect(() => {
+    if (!selectedTemplate || returnContext?.type === "proposal") return;
+    setTagMappings(current =>
+      autoMapBuiltinAliases(selectedTemplate.allTags, current, projectedBuiltinFieldValues(fieldValues))
+    );
+  }, [selectedTemplate, returnContext?.type, fieldValues]);
 
   const handleTemplateSelect = (template: ParsedTemplate) => {
     setSelectedTemplate(template);
@@ -202,7 +214,7 @@ export default function Home() {
   };
 
   const handleFieldValueEdit = (fieldValueId: string) => {
-    if (fieldValueId.startsWith(PROPOSAL_SOURCE_FIELD_PREFIX)) return;
+    if (fieldValueId.startsWith(PROPOSAL_SOURCE_FIELD_PREFIX) || fieldValueId.startsWith(BUILTIN_ALIAS_FIELD_PREFIX)) return;
     const fieldValue = fieldValues.find(fv => fv.id === fieldValueId);
     if (fieldValue) {
       setFieldValueToEdit(fieldValue);
@@ -230,6 +242,10 @@ export default function Home() {
   const sourceContextError = sourceError || sourceFieldsError;
   const sourceFieldsUnavailable = returnContext?.type === "proposal" &&
     !sourceFieldsLoading && !sourceLoading && !activeSourceFields;
+  const sourceAliasConflicts = returnContext?.type === "proposal" &&
+    sourceFieldsResponse?.proposalId === returnContext.id
+    ? (sourceFieldsResponse as ProposalTemplateFields & { aliasConflicts?: string[] }).aliasConflicts ?? []
+    : [];
   const retrySourceContext = () => {
     if (sourceError) void refetchSource();
     if (sourceFieldsError || !activeSourceFields) void refetchSourceFields();
@@ -292,6 +308,14 @@ export default function Home() {
           </Button>
         </div>
       </div>
+
+      {sourceAliasConflicts.length > 0 && (
+        <div role="status" className="border-b border-amber-500/25 bg-amber-50/70 px-4 py-2 text-xs text-amber-950 dark:bg-amber-950/20 dark:text-amber-100">
+          Short source tag{sourceAliasConflicts.length > 1 ? "s" : ""}{" "}
+          <span className="font-mono">{sourceAliasConflicts.join(", ")}</span>
+          {" "}match saved fields. Use the original tag or deliberately map the source.
+        </div>
+      )}
 
       <main className="flex-1 overflow-hidden">
         {/* Desktop: Two-panel resizable layout */}

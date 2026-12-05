@@ -20,6 +20,7 @@ import { useWorkspace } from "@/lib/workspace";
 import { formatCurrency, parseCurrency } from "@/lib/utils";
 import type { InvoiceWithDetails, InvoiceStatus, LeadWithCompanies, FieldValue } from "@shared/schema";
 import { GoogleDocsPicker, type PickedGoogleDoc } from "@/components/google-docs-picker";
+import { withBuiltinAliases } from "@shared/builtin-template-tags";
 
 const fmt = (n: number | string | null | undefined): string => formatCurrency(parseCurrency(n));
 
@@ -176,11 +177,6 @@ export function InvoiceDetailPanel({ invoiceId, leadId, lead, onBack, onDirtyCha
     setIsGenerating(true);
     setDocumentError("");
     try {
-      // Step 1: Clear stale invoice context fields before loading fresh values
-      await apiRequest("DELETE", "/api/field-values/by-prefix", {
-        prefixes: ["invoice_", "fee_line_", "hours_entry_", "expense_entry_", "project_name", "client_"],
-      });
-
       // Load firm data from the active workspace at generation time; stored field values may be stale or personal.
       type WorkspaceInvoiceProfile = {
         name?: string | null; phone?: string | null; email?: string | null;
@@ -203,14 +199,14 @@ export function InvoiceDetailPanel({ invoiceId, leadId, lead, onBack, onDirtyCha
         { name: "firm_contact_title", value: profile.contactTitle || "" },
       ];
       const fieldMappings = buildInvoiceFieldMappings(invoice);
-      await Promise.all(
-        fieldMappings.map((fv) => apiRequest("POST", "/api/field-values/upsert-by-name", fv))
+      // Invoice and firm values are a per-generation projection. Never write these into
+      // the user's personal field bank, where names may already contain saved content.
+      const personalFields = await apiRequest<FieldValue[]>("GET", "/api/field-values");
+      const fvByName = new Map(personalFields.map((fv) => [fv.name, fv]));
+      const currentBuiltinFields = withBuiltinAliases(
+        Object.fromEntries([...fieldMappings, ...firmMappings].map(({ name, value }) => [name, value])),
+        personalFields.map((field) => field.name),
       );
-
-      // Step 3: Fetch all current field values (now includes the freshly upserted ones)
-      const allFieldValues = await apiRequest<FieldValue[]>("GET", "/api/field-values");
-      const fvByName = new Map(allFieldValues.map((fv) => [fv.name, fv]));
-      const firmValueByName = new Map(firmMappings.map((field) => [field.name, field.value]));
 
       // Step 4: Parse template to discover its tags
       const parsed = await apiRequest<{ tags?: ParsedTag[]; allTags?: ParsedTag[] }>("POST", "/api/templates/parse", {
@@ -218,15 +214,15 @@ export function InvoiceDetailPanel({ invoiceId, leadId, lead, onBack, onDirtyCha
       });
       const parsedTags = parsed.tags ?? parsed.allTags ?? [];
 
-      // Step 4: Build tagMappings — map each template tag to its stored field value (or empty custom content)
+      // Exact current invoice/firm values take precedence; otherwise preserve saved field mappings.
       const tagMappings = parsedTags.map((tag: ParsedTag) => {
         if (tag.tagType === "field") {
-          if (firmValueByName.has(tag.name)) {
+          if (Object.hasOwn(currentBuiltinFields, tag.name)) {
             return {
               tagName: tag.name,
               tagType: "field" as const,
               snippetId: null,
-              customContent: firmValueByName.get(tag.name) || "",
+              customContent: currentBuiltinFields[tag.name],
               fieldValueId: null,
             };
           }
@@ -264,7 +260,6 @@ export function InvoiceDetailPanel({ invoiceId, leadId, lead, onBack, onDirtyCha
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["/api/invoices", invoiceId] }),
         queryClient.invalidateQueries({ queryKey: ["/api/leads", leadId, "invoices"] }),
-        queryClient.invalidateQueries({ queryKey: ["/api/field-values"] }),
       ]);
       setShowGeneratePanel(false);
       setSelectedTemplate(null);
@@ -360,7 +355,7 @@ export function InvoiceDetailPanel({ invoiceId, leadId, lead, onBack, onDirtyCha
           <p className="text-sm font-medium">Generate Invoice Document</p>
           <p className="text-xs text-muted-foreground">
             Select a Google Docs template. Invoice data will be automatically mapped to template tags
-            (e.g. <code className="font-mono">{"{{invoice_number}}"}</code>, <code className="font-mono">{"{{invoice_grand_total}}"}</code>).
+            (e.g. <code className="font-mono">{"{{invoice_number}}"}</code> / <code className="font-mono">{"{{inv_number}}"}</code>, <code className="font-mono">{"{{invoice_grand_total}}"}</code> / <code className="font-mono">{"{{inv_total}}"}</code>).
             The generated document URL will be saved to this invoice.
           </p>
           <div className="flex gap-2 items-end flex-wrap">

@@ -33,6 +33,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import type { ContentSnippet, Category, FieldValue, TagType } from "@shared/schema";
 import { PROPOSAL_SOURCE_FIELD_PREFIX } from "@shared/proposal-template-fields";
+import { BUILTIN_ALIAS_FIELD_PREFIX } from "@shared/builtin-template-tags";
 
 interface ContentLibraryProps {
   snippets: ContentSnippet[];
@@ -67,7 +68,7 @@ export function ContentLibrary({
   const [activeTab, setActiveTab] = useState<string>("snippets");
 
   const handleFieldValueEdit = (fieldValue: FieldValue) => {
-    if (fieldValue.id.startsWith(PROPOSAL_SOURCE_FIELD_PREFIX)) return;
+    if (fieldValue.id.startsWith(PROPOSAL_SOURCE_FIELD_PREFIX) || fieldValue.id.startsWith(BUILTIN_ALIAS_FIELD_PREFIX)) return;
     setFieldValueToEdit(fieldValue);
   };
 
@@ -384,7 +385,7 @@ export function ContentLibrary({
                           {fieldValue.value}
                         </p>
                       </div>
-                      {!fieldValue.id.startsWith(PROPOSAL_SOURCE_FIELD_PREFIX) && (
+                      {!fieldValue.id.startsWith(PROPOSAL_SOURCE_FIELD_PREFIX) && !fieldValue.id.startsWith(BUILTIN_ALIAS_FIELD_PREFIX) && (
                         <Button
                           variant="ghost"
                           size="icon"

@@ -52,6 +52,17 @@ such as `construction_administration_timeline` are supported. Ambiguous/reserved
 aliases are not guessed. Hourly rates never contribute to fixed totals; missing
 fixed amounts yield blank totals. Issued/billed snapshots remain authoritative.
 Only actually used field values are retained in generation-input evidence.
+Compact built-in spellings are centralized in `shared/builtin-template-tags.ts`
+and added as read-time aliases, never persisted as renamed user fields. Existing
+names remain supported. Source preparation/generation omits new aliases that
+conflict with personal field names and reports them through `aliasConflicts`.
+Company/phase named abbreviations must be unambiguous; numbered alternatives
+and collision-checked `phx_<first8>_*` phase-identity aliases remain available.
+Standalone bank aliases use owned `builtin-alias:<field-id>` read-only bindings
+only for historical firm/invoice built-ins, never inferred project metadata.
+Invoice generation now uses local current invoice/firm mappings without deleting
+or upserting personal fields. Compact generated-table tags are special only when
+bound to actual built-in tables; ordinary custom fields retain their meaning.
 The full exact tag catalog and worked example live in the user guide's
 **Proposal template tag reference** section; UAT cases G8–G14 cover this behavior.
 
@@ -282,8 +293,8 @@ Combines active-workspace firm information with the user's personal document con
 - `DELETE /api/leads/:leadId/comments/:commentId` — Delete comment
 
 ### Field Values
-- `POST /api/field-values/upsert-by-name` — Upsert personal field values by name (used by invoice/profile flows, not proposal preparation).
-- `DELETE /api/field-values/by-prefix` — Delete personal values by prefix (body: `{ prefixes: string[] }`); retained for legacy/invoice workflows, never called by project proposal preparation.
+- `POST /api/field-values/upsert-by-name` — Upsert personal field values by name (used by profile saves, not project proposal/invoice preparation).
+- `DELETE /api/field-values/by-prefix` — Legacy personal-value deletion endpoint (body: `{ prefixes: string[] }`); not called by current proposal/invoice preparation.
 - `GET /api/proposals/:id/template-fields` — Read authorized source fields for this proposal without editing the personal bank.
 
 ---

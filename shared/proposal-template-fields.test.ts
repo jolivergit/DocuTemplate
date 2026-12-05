@@ -3,8 +3,68 @@ import assert from "node:assert/strict";
 import type { LeadWithCompanies, Profile, ProposalWithPhases } from "./schema";
 import type { ProjectTeam } from "./project-setup";
 import { buildProposalTemplateFields, templateSlug } from "./proposal-template-fields";
+import { compactBuiltinTag } from "./builtin-template-tags";
 
 const now = new Date("2026-11-24T12:00:00Z");
+test("overlapping custom role suffixes cannot overwrite another company's selected contact", () => {
+  const f = fixture();
+  f.project.companies.push({
+    ...f.project.companies[0], id: "c2", companyRole: "Client Contact", companyName: "Another company",
+    linkedContact: { ...f.project.companies[0].linkedContact!, fullName: "Another person" },
+  });
+  const { fields } = buildProposalTemplateFields(f.proposal, f.project, f.profile, f.team, now);
+  assert(!Object.hasOwn(fields, "company_client_contact_name"));
+  assert(!Object.hasOwn(fields, "client_contact"));
+  assert.equal(fields.co_1_contact, "Practice Contact");
+  assert.equal(fields.co_2_company, "Another company");
+  assert.equal(fields.co_2_contact, "Another person");
+});
+test("named role aliases never take precedence over numbered company identities", () => {
+  const f = fixture();
+  f.project.companies[0].companyRole = "2 Contact";
+  f.project.companies.push({ ...f.project.companies[0], id: "c2", companyRole: "1 Contact",
+    companyName: "Another company", linkedContact: { ...f.project.companies[0].linkedContact!, fullName: "Another person" } });
+  const { fields } = buildProposalTemplateFields(f.proposal, f.project, f.profile, f.team, now);
+  assert.equal(fields.co_1_contact, "Practice Contact");
+  assert.equal(fields.co_2_contact, "Another person");
+  assert.equal(fields.company_1_contact_name, "Practice Contact");
+  assert.equal(fields.company_2_contact_name, "Another person");
+});
+test("every available compact source alias matches its legacy value without modifying records", () => {
+  const f = fixture(), before = JSON.stringify(f);
+  const { fields } = buildProposalTemplateFields(f.proposal, f.project, f.profile, f.team, now);
+  for (const [name, value] of Object.entries(fields)) {
+    const alias = compactBuiltinTag(name);
+    if (alias && Object.hasOwn(fields, alias)) assert.equal(fields[alias], value, name);
+  }
+  assert.equal(fields.proj_name, f.project.projectName);
+  assert.equal(fields.ph_ca_time, "6 weeks");
+  assert.equal(fields.prop_total, "$1,200.25");
+  assert.equal(fields.client_office, "555-0100");
+  assert.equal(fields.prop_created, "11.24.2026");
+  assert.equal(JSON.stringify(f), before);
+});
+
+test("personal short names are protected while original built-ins and stable phase aliases remain available", () => {
+  const f = fixture();
+  const prepared = buildProposalTemplateFields(f.proposal, f.project, f.profile, f.team, now,
+    ["proj_name", "prop_created", "fees_table"]);
+  for (const name of ["proj_name", "prop_created", "fees_table"]) {
+    assert(!Object.hasOwn(prepared.fields, name));
+    assert(prepared.aliasConflicts?.includes(name));
+  }
+  assert.equal(prepared.fields.project_name, f.project.projectName);
+  assert.equal(prepared.fields.proposal_phases_table, "");
+  const stable = Object.keys(prepared.fields).find(name => name.startsWith("phx_") && name.endsWith("_time"))!;
+  assert(stable);
+  f.proposal.phases[0].name = "Renamed phase";
+  f.proposal.phases[0].feeLines[0].amount = null;
+  const updated = buildProposalTemplateFields(f.proposal, f.project, f.profile, f.team, now).fields;
+  assert.equal(updated[stable], "6 weeks");
+  assert.equal(updated.prop_total, "");
+  assert.equal(updated.ph_1_fixed, "");
+  assert(!Object.hasOwn(updated, "ph_ca_time"));
+});
 const phase = (id = "phase-a", name = "Construction Administration") => ({
   id, projectPhaseId: `project-${id}`, name, timeline: "6 weeks", sortOrder: 0, feeLines: [
     { id: `fee-${id}`, consultant: "Architecture", feeType: "Fixed", amount: "1200.25", sortOrder: 0 },

@@ -10,14 +10,14 @@ title = "greyscale architectural skyscraper"
 id = "H9oEKYYh2GsG9leI-VsWK"
 uri = "file://docs/studio-pm-user-guide.html"
 type = "html"
-title = "Updated Studio PM user guide"
-description = "Includes separate contact names and phone numbers, exact proposal placeholders, and a contract-holder block example."
+title = "Updated template tag guide"
+description = "Complete compact built-in tag reference, original-name equivalents, examples and custom-field collision rules."
 logical_id = "1e2cfb88-3e64-47d4-b584-3fef0df3baad"
-content_hash = "sha256:9901315c55fe76f4c889512cd68ef8a366a4332491857f85536b89f31581a054"
-size = 99545
-mtime_ms = 1796493038144
-storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:276dae68-32a0-426a-a0fe-f788497b5a17/1e2cfb88-3e64-47d4-b584-3fef0df3baad/3504333c-1f60-4187-9843-fa6a75fcf19a"
-storage_version_token = "1796493069705633"
+content_hash = "sha256:f078f28549191141e19a8fa0558e111d0fab8c6736dde689640691dd7efdaef6"
+size = 118109
+mtime_ms = 1796498049866
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:276dae68-32a0-426a-a0fe-f788497b5a17/1e2cfb88-3e64-47d4-b584-3fef0df3baad/31d89259-3480-4b91-811b-515597f09b40"
+storage_version_token = "1796498132130220"
 content_type = "text/html"
 
 [[outputs]]

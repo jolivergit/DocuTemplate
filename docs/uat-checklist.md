@@ -2,9 +2,30 @@
 
 Practice scenarios and a blank acceptance-test record
 
-Reviewed November 24, 2026 · Results have not been filled in
+Reviewed December 5, 2026 · UAT results have not been filled in
 
 Use this alongside the Studio PM User Guide. UAT means user acceptance testing: you try real workflows and decide whether the app meets your needs. These are instructions and expected outcomes, not a report that the scenarios passed.
+
+### Compact built-in tags — December 5, 2026
+
+Development checks passed: TypeScript, production build, 30 document/source
+checks and 33 Google-permission/generation checks. Mocked Google requests
+verified compact/legacy scalar equivalence, rich-content substitution, nonempty
+and empty phase/AS tables, custom overrides and owned field-ID enforcement.
+Source checks cover dates, distinct phones, financial blanks, role/ID collisions
+and unchanged user records. No live Google Doc was created, and the signed-in UI
+was not browser-verified. This is not user acceptance sign-off.
+
+The compact/original tag reference is in the user guide. These scenarios are
+manual acceptance checks, not a claim that a live Google document was generated:
+
+| ID | Practice check | Expected outcome | Result |
+|---|---|---|---|
+| G15 | Prepare a practice Standard proposal. Put `proj_name`, `prop_created`, `ch_company`, `ch_contact`, `ch_office`, `ch_mobile` beside their original long tags. | Old/new values agree, dates keep their meaning and format, and company main/office/mobile remain distinct. Missing phones stay blank. | Not run |
+| G16 | Use `ph_ca_time` in saved rich content. Try duplicate phase/role names, numbered tags, then rename/reorder a phase and use its exact `phx_...` field. | Content formatting survives. Ambiguous aliases are not guessed; numbered tags follow order, named tags follow names, and an unambiguous stable-ID alias follows the original phase. Fixed totals never add hourly rates. | Not run |
+| G17 | Generate practice Standard/AS documents using `fees_table` and `as_table`, then original names. Test an empty selection, plus a signed practice consultant contract with `cons_table`. | Appropriate rows/amounts render as tables; empty project scope clears the marker without stale personal data. Original templates still work. | Not run |
+| G18 | Save custom fields named `prop_total` and `fees_table`, and content named `ca_scope`. Prepare a proposal, review conflicts, and deliberately map source or custom values. | Saved names/values/content are unchanged; conflicts are identified. Custom mappings win. A custom field called `fees_table` is not silently treated as a generated table. | Not run |
+| G19 | Generate a practice invoice with compact and original tags, including a fee, hours and expense row. Keep a saved custom `inv_total` field and compare before/after personal fields. | Current long built-ins remain current; a conflicting short name keeps the personal field's value. No bank fields are deleted or rewritten. Original/compact dates, rates and amounts agree where no custom override applies. | Not run |
 
 ### Development verification — November 24, 2026
 

@@ -5,9 +5,10 @@ import { getProjectTeam } from "../project-team";
 import { AccessError } from "../workspace-context";
 
 export async function getProposalTemplateFields(userId: string, proposal: ProposalWithPhases) {
-  const [project, profile, team] = await Promise.all([
+  const [project, profile, team, personalFields] = await Promise.all([
     storage.getLeadById(userId, proposal.leadId), storage.getMyProfile(userId), getProjectTeam(proposal.leadId),
+    storage.getFieldValues(userId),
   ]);
   if (!project) throw new AccessError("Project not found.", 404);
-  return buildProposalTemplateFields(proposal, project, profile, team);
+  return buildProposalTemplateFields(proposal, project, profile, team, new Date(), personalFields.map(field => field.name));
 }

@@ -2,7 +2,7 @@
 
 A practical walkthrough for everyday users
 
-Reviewed November 24, 2026 · No technical experience required
+Reviewed December 5, 2026 · No technical experience required
 
 Studio PM keeps your opportunities, proposals, active projects, billing, and document templates in one place. Start with the quick start, then use the contents to find a specific task.
 
@@ -660,7 +660,7 @@ For the Construction Administration passage, replace the highlighted duration wi
 
 ```text
 Construction Administration
-Timeline: {{construction_administration_timeline}} duration (estimated)
+Timeline: {{ph_ca_time}} duration (estimated)
 ```
 
 1. Save **6 weeks** (or **8–10 weeks**) as that project's Construction Administration phase timeline.
@@ -669,11 +669,143 @@ Timeline: {{construction_administration_timeline}} duration (estimated)
 4. Load the Google Docs template and assign this saved passage to its content tag, for example `<<construction_administration>>`.
 5. Generate and inspect the new copy. The result is **Timeline: 6 weeks duration (estimated)**.
 
-Do **not** create a personal field with the weeks or use **Add Custom Field** for this recognized project tag. It reads the selected phase's saved timeline. The longer spelling `{{phase_construction_administration_timeline}}` also works. Use one spelling consistently.
+Do **not** create a personal field with the weeks or use **Add Custom Field** for this recognized project tag. It reads the selected phase's saved timeline. The existing spellings `{{construction_administration_timeline}}` and `{{phase_construction_administration_timeline}}` also work. Use one spelling consistently.
 
 The timeline is copied exactly: it is not converted into a number or calculated from dates. Do not leave another “weeks” outside the placeholder when the saved timeline already includes it. A blank timeline produces a blank value, not an invented estimate.
 
-### Proposal template tag reference
+### Compact built-in tags — recommended for new templates
+
+Built-in data tags now have shorter spellings. **All existing long spellings still work**, including inside saved content. Nothing renames your templates, saved passages, content insertion tags such as `<<ca_scope>>`, or personal/custom field names. You can use old and new spellings in one document.
+
+The names below are case-sensitive and go inside `{{double_braces}}`. Project, proposal, company/contact, phase and team values require starting from the project's document record. They are not copied into your personal field bank. Dates, missing values, permissions and financial calculations are exactly the same as the corresponding long tag; shortening a name does not create a new source.
+
+**Custom-name conflicts:** If you already saved a personal field with a new short name, it remains yours. The app does not overwrite it or automatically claim it as a source field. Proposal preparation lists those conflicts. Use the original long built-in tag, or deliberately map the short tag to the appropriate read-only source. The same rule applies to invoice preparation: a conflicting short name continues using your saved custom field; use the long built-in spelling for the current invoice value.
+
+#### Cover and contract holder
+
+```text
+{{client_company}}
+{{proj_name}}
+{{prop_created}}
+
+{{ch_company}}
+{{ch_contact}}
+T {{ch_office}}
+M {{ch_mobile}}
+```
+
+`client_company` is the company entered under the unique **Client** role; `ch_company` uses **Contract Holder**. These are different roles and can be different companies. `prop_created` is the proposal-record creation date, not the Google file's creation date. Dotted dates remain zero-padded, for example `07.29.2026`. A blank phone inserts nothing; literal `T` or `M` text remains.
+
+#### Project, proposal and firm
+
+| Compact tags | Meaning / original spelling |
+|---|---|
+| `proj_id`, `proj_name`, `proj_desc`, `proj_status` | `project_id`, `project_name`, `project_description`, `project_status` |
+| `proj_area`, `proj_time` | Project square footage and general timeline; `project_square_footage`, `project_timeline` / `project_general_timeline` |
+| `proj_probability`, `proj_fee` | Opportunity probability and potential fee; `project_probability`, `project_potential_fee` |
+| `proj_created`, `proj_updated` | `project_created_date`, `project_updated_date` |
+| `prop_id`, `prop_name`, `prop_desc`, `prop_type`, `prop_status` | `proposal_id`, `proposal_name`, `proposal_description`, `proposal_type`, `proposal_status` |
+| `prop_date` | `proposal_date`: sent date when present, otherwise today's preparation/generation date |
+| `prop_created`, `prop_updated` | Proposal-record creation/update dates; `proposal_created_date`, `proposal_updated_date` |
+| `prop_sent`, `prop_signed` | Actual sent/signed dates, blank if not set; `proposal_date_sent`, `proposal_date_signed` |
+| `prop_total`, `prop_fixed` | `proposal_total`, `proposal_fixed_total`; total for this record and Standard-only fixed total |
+| `prop_phases`, `prop_phase_names` | Number and names of selected proposal phases; `proposal_phase_count`, `proposal_phase_names` |
+| `firm_name`, `firm_phone`, `firm_email` | Already short; unchanged |
+| `firm_contact`, `firm_title` | Personal document contact's full name/title; `firm_contact_name`, `firm_contact_title` |
+| `firm_address`, `firm_full_addr` | Street lines only, and complete mailing address; `firm_address`, `firm_full_address` |
+| `firm_addr1`, `firm_addr2` | `firm_address_line_1`, `firm_address_line_2` |
+| `firm_city`, `firm_state`, `firm_zip` | Already short; unchanged |
+
+Fixed totals never add hourly rates. A missing fixed amount yields a blank total, not a misleading partial sum. Issued financial snapshots remain authoritative.
+
+#### Company and selected contact
+
+Choose a prefix, then add one suffix from the next table. For example, `ch_office` is the selected Contract Holder person's office/direct number; `co_2_mobile` is the selected person on company entry 2.
+
+| Prefix | Source / original prefix |
+|---|---|
+| `ch_` | Unique Contract Holder role; `company_contract_holder_` |
+| `client_` | Unique Client role; `company_client_` |
+| `mep_` | Unique MEP or MEP Engineering role |
+| `struct_` | Unique Structural or Structural Engineering role |
+| `equip_`, `furn_` | Unique Equipment Vendor / Furniture Vendor role |
+| `co_N_` | Company entry N; `company_N_`. Stable entry-ID order, not business-role order |
+| `co_<role_slug>_` | Other unique custom role; its existing normalized role spelling, not guessed initials |
+
+| Suffix | Meaning / original company suffix |
+|---|---|
+| `company`, `role` | Company name and project role; `name`, `role` |
+| `contact`, `first`, `last`, `title` | Selected person's saved full, first, last name and title; `contact_name`, `contact_first_name`, `contact_last_name`, `contact_title` |
+| `main`, `office`, `mobile` | Company main phone, person's office/direct phone, person's mobile; `phone`, `contact_office_phone` / `contact_phone`, `contact_mobile_phone` |
+| `email`, `website`, `contact_email` | Company email, website and person's email; same original suffixes |
+| `address`, `addr1`, `addr2`, `city`, `state`, `zip` | Project/company address; originals `address`, `address_line_1`, `address_line_2`, `city`, `state`, `zip` |
+| `contact_addr`, `contact_addr1`, `contact_addr2`, `contact_city`, `contact_state`, `contact_zip` | Selected person's own address; originals `contact_address`, `contact_address_line_1`, `contact_address_line_2`, `contact_city`, `contact_state`, `contact_zip` |
+
+`co_count` / `co_names` give the company count/list (`company_count` / `company_names`). First/last names are not guessed from a legacy full name. Role aliases disappear when the role is ambiguous; MEP and MEP Engineering together also make `mep_` ambiguous even if the names/values match. Overlapping full names such as Client's `contact_name` versus a Client Contact role's `name` are also omitted rather than overwritten. Use numbered tags or an unambiguous original role tag instead. Renaming a role changes its name-based alias.
+
+#### Phases and fee lines
+
+| Prefix | Source |
+|---|---|
+| `ph_N_` | Selected phase N in proposal order; original `phase_N_` |
+| `ph_ca_` | Unique Construction Administration phase |
+| `ph_sd_`, `ph_dd_` | Unique Schematic Design / Design Development phase |
+| `ph_docs_`, `ph_bp_`, `ph_ffe_` | Unique Documentation / Bid Permit / Furniture (FF&E) phase |
+| `ph_<phase_slug>_` | Other unique phase name; the same normalized name as `phase_<phase_slug>_` |
+| `phx_<first8>_` | Project-specific stable phase identity: first eight characters of the ID with separators removed; available unless that abbreviated identity collides |
+
+| Suffix | Meaning / original phase suffix |
+|---|---|
+| `name`, `time`, `fixed` | Name, exact saved timeline and fixed-fee total; `name`, `timeline`, `fixed_total` |
+| `fees`, `consultants`, `rates`, `fee_text` | Fee-line count, consultant list, hourly-rate text and all-fee summary; `fee_count`, `consultants`, `hourly_rates`, `fees` |
+| `fN_name`, `fN_type`, `fN_amount`, `fN_raw` | Fee line N's consultant, Fixed/Hourly type, formatted amount and raw amount; `fee_N_consultant`, `fee_N_type`, `fee_N_amount`, `fee_N_amount_raw` |
+
+Examples: `{{ph_ca_time}}`, `{{ph_1_fixed}}`, `{{ph_1_f2_amount}}`. Use the exact `phx_...` name shown in **Content Library → Fields** rather than inventing an ID. It survives renaming/reordering within that project, but is not portable between projects. Numbered tags follow proposal order and named aliases follow the phase name; they do not permanently identify a phase after renaming/reordering. The full original `phase_id_<id_with_underscores>_*` spelling remains supported. Duplicate or abbreviated-ID collisions omit the ambiguous alias rather than choosing a value.
+
+#### Project team and Additional Services
+
+| Tags | Meaning / original spelling |
+|---|---|
+| `team_count`, `team_names` | Assigned team count/list; unchanged |
+| `team_N_name`, `team_N_email`, `team_N_roles` | Assigned member N; `team_member_N_name`, `team_member_N_email`, `team_member_N_roles` |
+| `pa_count`, `pa_names`, `pa_N_name`, `pa_N_email` | Project Admins; corresponding `project_admin_*` fields |
+| `pm_count`, `pm_names`, `pm_N_name`, `pm_N_email` | Project Managers; corresponding `project_manager_*` fields |
+| `designer_count`, `designer_names`, `designer_N_name`, `designer_N_email` | Already short and unchanged |
+| `as_count`, `as_total` | Additional Services count/total; `additional_services_count`, `additional_services_total` (`proposal_additional_service_count` also gives the count) |
+| `as_N_desc`, `as_N_amount`, `as_N_raw` | Item N's description, formatted and raw amount; `additional_service_N_description`, `additional_service_N_amount`, `additional_service_N_amount_raw` |
+
+Team ordering, assigned-only scope and email visibility are unchanged. Additional Services uses its own items, not Standard phase fees.
+
+#### Generated tables and consultant contracts
+
+Put table placeholders **directly in the Google Docs template body**, not inside a saved content passage.
+
+| Compact tag | Original tag / result |
+|---|---|
+| `{{fees_table}}` | `{{proposal_phases_table}}`; selected phase/timeline/consultant/fee table |
+| `{{as_table}}` | `{{additional_services_table}}`; Additional Services description/amount table |
+| `{{cons_table}}` | `{{consultant_phases_table}}`; selected consultant's phase/fee table, in consultant-contract generation only |
+| `{{cons_name}}`, `{{cons_total}}` | `{{consultant_name}}`, `{{consultant_total}}`; consultant name and fixed-fee total, in consultant contracts only |
+
+Consultant contracts also accept `prop_name`, `prop_date` and the compact firm tags for the fields that flow supplies. **In that separate contract flow, `prop_date` retains the original contract meaning: proposal signed date**, not the Standard proposal-preparation date described above.
+
+#### Invoice templates
+
+Use **Generate Doc** on the invoice for current invoice/firm values. Generation no longer clears or writes the personal field bank. The new and original names map to the same local preparation values. Standalone Doc Builder can also show read-only compact aliases for existing firm/legacy-invoice bank values; those reflect the saved bank value, not a freshly loaded invoice. Personal/custom rows are still editable under their original names.
+
+| Compact tags | Original spelling |
+|---|---|
+| `inv_number`, `inv_date`, `inv_status` | `invoice_number`, `invoice_date`, `invoice_status` |
+| `inv_fees`, `inv_as`, `inv_hours`, `inv_expenses`, `inv_total` | `invoice_fee_total`, `invoice_additional_services_total`, `invoice_hours_total`, `invoice_expense_total`, `invoice_grand_total` |
+| `proj_name`, `client_company`, `client_contact`, `client_address` | Project name and this invoice's client; the `client_*` spellings already existed and are unchanged |
+| `inv_fN_name`, `inv_fN_type`, `inv_fN_base`, `inv_fN_pct` | `fee_line_N_consultant`, `fee_line_N_type`, `fee_line_N_base_fee`, `fee_line_N_pct_complete` |
+| `inv_fN_hours`, `inv_fN_rate`, `inv_fN_earned`, `inv_fN_prev`, `inv_fN_current` | `fee_line_N_hours`, `fee_line_N_rate`, `fee_line_N_earned`, `fee_line_N_prev_billed`, `fee_line_N_current` |
+| `inv_hN_date`, `inv_hN_desc`, `inv_hN_hours`, `inv_hN_rate`, `inv_hN_amount` | `hours_entry_N_date`, `hours_entry_N_description`, `hours_entry_N_hours`, `hours_entry_N_rate`, `hours_entry_N_amount` |
+| `inv_eN_date`, `inv_eN_type`, `inv_eN_detail`, `inv_eN_amount` | `expense_entry_N_date`, `expense_entry_N_type`, `expense_entry_N_detail`, `expense_entry_N_amount` |
+
+For example, fee line 2 is `{{inv_f2_current}}`; hours entry 1 is `{{inv_h1_amount}}`. Invoice date and amount formatting keep their existing invoice presentation; compact tags do not reinterpret those values.
+
+### Proposal template tag reference — original names remain supported
 
 Use these exact, case-sensitive names inside double braces. They work in template text and inside the reusable content passages you select. Content insertion points themselves still use angle brackets, such as `<<construction_administration>>`.
 

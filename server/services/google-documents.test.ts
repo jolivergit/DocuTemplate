@@ -5,12 +5,14 @@ import { parseTemplate, generateDocument } from "./doc-generation";
 import { importHtmlContent } from "./google-docs";
 import { PROPOSAL_SOURCE_FIELD_PREFIX } from "@shared/proposal-template-fields";
 import { storage } from "../storage";
+import { withBuiltinAliases } from "@shared/builtin-template-tags";
 
 test("explicit empty project scope clears its table placeholder without reading old personal table data", async () => {
   const readField = storage.getFieldValueByName;
   storage.getFieldValueByName = async () => assert.fail("must not read old personal table data");
   try {
-    for (const [tag, data] of [["proposal_phases_table", "_proposal_phases_json"], ["additional_services_table", "_additional_services_json"]]) {
+    for (const [tag, data] of [["proposal_phases_table", "_proposal_phases_json"], ["fees_table", "_proposal_phases_json"],
+      ["additional_services_table", "_additional_services_json"], ["as_table", "_additional_services_json"]]) {
       const requests: any[] = [];
       const docs = { documents: { batchUpdate: async ({ requestBody }: any) => { requests.push(...requestBody.requests); return { data: {} }; } } } as unknown as docs_v1.Docs;
       const drive = { files: { copy: async () => ({ data: { id: "empty-copy" } }) } } as unknown as drive_v3.Drive;
@@ -21,6 +23,100 @@ test("explicit empty project scope clears its table placeholder without reading 
       assert(!requests.some(request => request.insertTable));
     }
   } finally { storage.getFieldValueByName = readField; }
+});
+
+test("nonempty compact and legacy table tags insert the same rows instead of scalar replacement", async () => {
+  for (const [tag, jsonName, rows, expected] of [
+    ["fees_table", "_proposal_phases_json", [{ phase: "Administration", timeline: "6 weeks", consultant: "Design", feeType: "Fixed", amount: "150" }], "Administration (6 weeks)"],
+    ["proposal_phases_table", "_proposal_phases_json", [{ phase: "Administration", timeline: "6 weeks", consultant: "Design", feeType: "Fixed", amount: "150" }], "Administration (6 weeks)"],
+    ["as_table", "_additional_services_json", [{ description: "Extra site visit", amount: "150" }], "Extra site visit"],
+    ["additional_services_table", "_additional_services_json", [{ description: "Extra site visit", amount: "150" }], "Extra site visit"],
+  ] as const) {
+    const requests: any[] = [];
+    let dimensions = { rows: 0, columns: 0 };
+    const docs = { documents: {
+      batchUpdate: async ({ requestBody }: any) => {
+        requests.push(...requestBody.requests);
+        for (const request of requestBody.requests) if (request.insertTable) dimensions = request.insertTable;
+        return { data: {} };
+      },
+      get: async () => ({ data: { body: { content: [
+        { paragraph: { elements: [{ startIndex: 1, textRun: { content: `{{${tag}}}` } }] } },
+        { table: { tableRows: Array.from({ length: dimensions.rows }, (_, row) => ({
+          tableCells: Array.from({ length: dimensions.columns }, (_, col) => ({
+            content: [{ startIndex: 100 + row * 30 + col * 3 }],
+          })),
+        })) } },
+      ] } } }),
+    } } as unknown as docs_v1.Docs;
+    const drive = { files: { copy: async () => ({ data: { id: "new-table-copy" } }) } } as unknown as drive_v3.Drive;
+    await generateDocument("sample", { templateId: "original", templateName: "Example", outputName: "Example", sectionOrder: [],
+      tagMappings: [{ tagName: tag, tagType: "field", fieldValueId: `${PROPOSAL_SOURCE_FIELD_PREFIX}${tag}`, customContent: null, snippetId: null }],
+    }, docs, drive, { [tag]: "", [jsonName]: JSON.stringify(rows) });
+    assert.equal(requests.filter(request => request.insertTable).length, 1, tag);
+    assert(requests.some(request => request.insertText?.text === expected), tag);
+    assert(!requests.some(request => request.replaceAllText?.containsText.text === `{{${tag}}}`), tag);
+  }
+});
+
+test("compact scalar fields resolve in template and reusable content; user overrides and blank values survive", async () => {
+  const originalRead = storage.getContentSnippetById;
+  const requests: any[] = [];
+  storage.getContentSnippetById = async () => ({ content: "Timeline: {{ph_ca_time}}. Mobile: {{ch_mobile}}." } as any);
+  const originalIncrement = storage.incrementSnippetUsage;
+  storage.incrementSnippetUsage = async () => {};
+  try {
+    const docs = { documents: { batchUpdate: async ({ requestBody }: any) => { requests.push(...requestBody.requests); return { data: {} }; } } } as unknown as docs_v1.Docs;
+    const drive = { files: { copy: async () => ({ data: { id: "compact-copy" } }) } } as unknown as drive_v3.Drive;
+    await generateDocument("sample", {
+      templateId: "original", templateName: "Example", outputName: "Example", sectionOrder: [],
+      tagMappings: [
+        { tagName: "intro", tagType: "content", snippetId: "owned-content", fieldValueId: null, customContent: null },
+        { tagName: "prop_created", tagType: "field", snippetId: null, fieldValueId: `${PROPOSAL_SOURCE_FIELD_PREFIX}prop_created`, customContent: null },
+        { tagName: "proj_name", tagType: "field", snippetId: null, fieldValueId: null, customContent: "Deliberate override" },
+      ],
+    }, docs, drive, withBuiltinAliases({
+      phase_construction_administration_timeline: "6 weeks", company_contract_holder_contact_mobile_phone: "",
+      proposal_created_date: "07.29.2026", project_name: "Source project",
+    }));
+    const replacements = requests.filter(request => request.replaceAllText).map(request => request.replaceAllText);
+    assert(replacements.some(request => request.containsText.text === "{{prop_created}}" && request.replaceText === "07.29.2026"));
+    assert(replacements.some(request => request.containsText.text === "{{proj_name}}" && request.replaceText === "Deliberate override"));
+    assert(replacements.some(request => request.containsText.text === "<<intro>>" && request.replaceText === "Timeline: 6 weeks. Mobile: ."));
+  } finally {
+    storage.getContentSnippetById = originalRead;
+    storage.incrementSnippetUsage = originalIncrement;
+  }
+});
+
+test("a personal field using a compact table name is still plain user content", async () => {
+  const requests: any[] = [];
+  const docs = { documents: { batchUpdate: async ({ requestBody }: any) => { requests.push(...requestBody.requests); return { data: {} }; } } } as unknown as docs_v1.Docs;
+  const drive = { files: { copy: async () => ({ data: { id: "custom-copy" } }) } } as unknown as drive_v3.Drive;
+  await generateDocument("sample", { templateId: "original", templateName: "Example", outputName: "Example", sectionOrder: [],
+    tagMappings: [{ tagName: "fees_table", tagType: "field", fieldValueId: null, customContent: "My own field", snippetId: null }],
+  }, docs, drive, {});
+  assert(requests.some(request => request.replaceAllText?.replaceText === "My own field"));
+  assert(!requests.some(request => request.insertTable));
+});
+
+test("computed bank aliases resolve owned canonical fields and reject unavailable IDs before copying", async () => {
+  const originalRead = storage.getFieldValueById;
+  let copies = 0;
+  const requests: any[] = [];
+  storage.getFieldValueById = async (userId, id) => userId === "sample" && id === "owned"
+    ? ({ id, name: "firm_contact_name", value: "Sample Person" } as any) : undefined;
+  try {
+    const docs = { documents: { batchUpdate: async ({ requestBody }: any) => { requests.push(...requestBody.requests); return { data: {} }; } } } as unknown as docs_v1.Docs;
+    const drive = { files: { copy: async () => { copies++; return { data: { id: "alias-copy" } }; } } } as unknown as drive_v3.Drive;
+    const request = { templateId: "original", templateName: "Example", outputName: "Example", sectionOrder: [],
+      tagMappings: [{ tagName: "firm_contact", tagType: "field" as const, fieldValueId: "builtin-alias:owned", customContent: null, snippetId: null }],
+    };
+    await generateDocument("sample", request, docs, drive);
+    assert(requests.some(request => request.replaceAllText?.replaceText === "Sample Person"));
+    await assert.rejects(() => generateDocument("foreign-user", request, docs, drive), /no longer available/);
+    assert.equal(copies, 1);
+  } finally { storage.getFieldValueById = originalRead; }
 });
 
 test("saved rich content resolves phase fields automatically and retains its formatting", async () => {

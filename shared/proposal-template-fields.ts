@@ -1,11 +1,13 @@
 import type { LeadWithCompanies, Profile, ProposalWithPhases } from "./schema";
 import type { ProjectTeam } from "./project-setup";
+import { builtinAliasBindings, withBuiltinAliases } from "./builtin-template-tags";
 
 export const PROPOSAL_SOURCE_FIELD_PREFIX = "proposal-source:";
 export interface ProposalTemplateFields {
   proposalId: string;
   projectId: number;
   fields: Record<string, string>;
+  aliasConflicts?: string[];
 }
 
 /** Friendly aliases are omitted when normalization makes them ambiguous. */
@@ -29,11 +31,29 @@ const uniqueSlug = (values: string[], value: string) => {
 /** Only proposal-selected phase/fee snapshots supply scope, never all project phases. */
 export function buildProposalTemplateFields(
   proposal: ProposalWithPhases, project: LeadWithCompanies, profile: Profile | undefined,
-  team: ProjectTeam, now = new Date(),
+  team: ProjectTeam, now = new Date(), protectedNames: string[] = [],
 ): ProposalTemplateFields {
   const fields: Record<string, string> = Object.create(null);
-  const put = (prefix: string, values: Record<string, unknown>) => {
-    for (const [key, value] of Object.entries(values)) fields[`${prefix}${key}`] = text(value);
+  const ambiguousFields = new Map<string, number>();
+  const fieldPriorities = new Map<string, number>();
+  const put = (prefix: string, values: Record<string, unknown>, priority = 2) => {
+    for (const [key, value] of Object.entries(values)) {
+      const name = `${prefix}${key}`;
+      // A custom role such as "Client Contact" can otherwise overwrite Client's
+      // contact_name even though the normalized role slugs themselves differ.
+      if ((ambiguousFields.get(name) ?? -1) >= priority) continue;
+      if ((fieldPriorities.get(name) ?? -1) > priority) continue;
+      if ((fieldPriorities.get(name) ?? -1) < priority) {
+        fields[name] = text(value);
+        fieldPriorities.set(name, priority);
+        ambiguousFields.delete(name);
+        continue;
+      }
+      if (Object.hasOwn(fields, name)) {
+        delete fields[name];
+        ambiguousFields.set(name, priority);
+      } else fields[name] = text(value);
+    }
   };
   const address = (row: { addressLine1?: string | null; addressLine2?: string | null; city?: string | null; state?: string | null; zip?: string | null }) =>
     [row.addressLine1, row.addressLine2, [row.city, row.state, row.zip].filter(Boolean).join(" ")].filter(Boolean).join(", ");
@@ -81,7 +101,7 @@ export function buildProposalTemplateFields(
     put(`phase_id_${(phase.projectPhaseId || phase.id).replace(/-/g, "_")}_`, values);
     const slug = uniqueSlug(phases.map(row => row.name), phase.name);
     if (slug && !/^\d+$|^id_/.test(slug)) {
-      put(`phase_${slug}_`, values);
+      put(`phase_${slug}_`, values, 1);
       // Retain the concise timeline spelling used in the user's existing content.
       const alias = `${slug}_timeline`;
       if (!/^(phase|project|proposal|firm|company|team|additional_service)_/.test(alias) && !Object.hasOwn(fields, alias)) fields[alias] = phase.timeline || "";
@@ -119,7 +139,7 @@ export function buildProposalTemplateFields(
     };
     put(`company_${index + 1}_`, values);
     const slug = uniqueSlug(companies.map(row => row.companyRole), entry.companyRole);
-    if (slug && !/^\d+$/.test(slug)) put(`company_${slug}_`, values);
+    if (slug && !/^\d+$/.test(slug)) put(`company_${slug}_`, values, 1);
   });
   if (proposal.proposalType === "Additional Services") {
     fields.additional_services_table = "";
@@ -130,5 +150,9 @@ export function buildProposalTemplateFields(
       ? phase.feeLines.map(line => ({ phase: phase.name, timeline: phase.timeline, consultant: line.consultant, feeType: line.feeType, amount: line.amount }))
       : [{ phase: phase.name, timeline: phase.timeline, consultant: "", feeType: "", amount: null }]));
   }
-  return { proposalId: proposal.id, projectId: project.id, fields };
+  const protectedSet = new Set(protectedNames);
+  return { proposalId: proposal.id, projectId: project.id,
+    fields: withBuiltinAliases(fields, protectedNames),
+    aliasConflicts: Object.keys(builtinAliasBindings(fields)).filter(name => protectedSet.has(name)),
+  };
 }

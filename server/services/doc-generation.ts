@@ -5,6 +5,7 @@ import { htmlToGoogleDocsRequests, hasRichFormatting } from "../html-to-google-d
 import { insertPhaseTable, insertAdditionalServicesTable } from "./google-docs";
 import type { AdditionalServiceRow, PhaseRow } from "./google-docs";
 import { PROPOSAL_SOURCE_FIELD_PREFIX } from "@shared/proposal-template-fields";
+import { BUILTIN_ALIAS_FIELD_PREFIX, canonicalTableTag, isPersonalBuiltinAliasSource, withBuiltinAliases } from "@shared/builtin-template-tags";
 import { AccessError } from "../workspace-context";
 import type {
   GenerateDocumentRequest,
@@ -181,10 +182,11 @@ export async function generateDocument(
   const { templateId, outputName, tagMappings } = request;
 
   const fieldValueLookup = new Map<string, string>(Object.entries(sourceFields || {})
-    .filter(([name]) => !name.startsWith("_") && !["proposal_phases_table", "additional_services_table"].includes(name)));
+    .filter(([name]) => !name.startsWith("_") && !canonicalTableTag(name)));
   const contentValueLookup = new Map<string, string>();
   const requestedFields = new Set(tagMappings.filter(mapping => mapping.tagType === "field").map(mapping => mapping.tagName));
   const usedFields = new Set(requestedFields);
+  const tableBindings = new Map<string, string>();
 
   for (const mapping of tagMappings) {
     if (mapping.tagType === "field") {
@@ -195,14 +197,27 @@ export async function generateDocument(
           throw new AccessError(`Project field "${sourceName}" is no longer available. Prepare the document again and review its mappings.`, 400);
         }
         value = sourceFields[sourceName];
+        const table = canonicalTableTag(sourceName);
+        if (table) tableBindings.set(mapping.tagName, table);
       } else if (mapping.fieldValueId) {
-        const fieldValue = await storage.getFieldValueById(userId, mapping.fieldValueId);
+        const computedAlias = mapping.fieldValueId.startsWith(BUILTIN_ALIAS_FIELD_PREFIX);
+        const id = computedAlias ? mapping.fieldValueId.slice(BUILTIN_ALIAS_FIELD_PREFIX.length) : mapping.fieldValueId;
+        const fieldValue = await storage.getFieldValueById(userId, id);
+        if (computedAlias && (!fieldValue || !isPersonalBuiltinAliasSource(fieldValue.name))) {
+          throw new AccessError("This built-in field is no longer available. Reload the document fields.", 400);
+        }
         value = fieldValue?.value || "";
+        if (fieldValue && ["proposal_phases_table", "additional_services_table"].includes(fieldValue.name)) {
+          tableBindings.set(mapping.tagName, fieldValue.name);
+        }
       } else if (mapping.customContent != null) {
         value = htmlToPlainText(mapping.customContent);
       } else if (mapping.snippetId) {
         const snippet = await storage.getContentSnippetById(userId, mapping.snippetId);
         if (snippet) value = htmlToPlainText(snippet.content);
+      } else if (sourceFields && Object.hasOwn(sourceFields, mapping.tagName)) {
+        const table = canonicalTableTag(mapping.tagName);
+        if (table) tableBindings.set(mapping.tagName, table);
       }
       fieldValueLookup.set(mapping.tagName, value);
     } else if (mapping.tagType === "content") {
@@ -241,10 +256,17 @@ export async function generateDocument(
     iterations++;
   }
 
-  const hasPhaseTable = fieldValueLookup.has("proposal_phases_table");
+  // Legacy reserved spellings retain their historical behavior. Compact table
+  // names are special only when actually bound to a built-in, not a user field.
+  for (const legacy of ["proposal_phases_table", "additional_services_table"]) {
+    if (fieldValueLookup.has(legacy)) tableBindings.set(legacy, legacy);
+  }
+  const phaseTableTags = Array.from(tableBindings).filter(([, kind]) => kind === "proposal_phases_table").map(([tag]) => tag);
+  const asTableTags = Array.from(tableBindings).filter(([, kind]) => kind === "additional_services_table").map(([tag]) => tag);
+  const hasPhaseTable = phaseTableTags.length > 0;
   let phasesData: PhaseRow[] = [];
   if (hasPhaseTable) {
-    fieldValueLookup.delete("proposal_phases_table");
+    phaseTableTags.forEach(tag => fieldValueLookup.delete(tag));
     const phasesJson = sourceFields ? sourceFields._proposal_phases_json : (await storage.getFieldValueByName(userId, "_proposal_phases_json"))?.value;
     if (phasesJson) {
       try {
@@ -255,10 +277,10 @@ export async function generateDocument(
     }
   }
 
-  const hasAsTable = fieldValueLookup.has("additional_services_table");
+  const hasAsTable = asTableTags.length > 0;
   let additionalServicesData: AdditionalServiceRow[] = [];
   if (hasAsTable) {
-    fieldValueLookup.delete("additional_services_table");
+    asTableTags.forEach(tag => fieldValueLookup.delete(tag));
     const additionalJson = sourceFields ? sourceFields._additional_services_json : (await storage.getFieldValueByName(userId, "_additional_services_json"))?.value;
     if (additionalJson) {
       try {
@@ -293,8 +315,8 @@ export async function generateDocument(
   // An intentionally empty selected scope must not retain a table placeholder
   // or fall back to data left over from a different personal document.
   for (const tagName of [
-    ...(hasPhaseTable && sourceFields?._proposal_phases_json && phasesData.length === 0 ? ["proposal_phases_table"] : []),
-    ...(hasAsTable && sourceFields?._additional_services_json && additionalServicesData.length === 0 ? ["additional_services_table"] : []),
+    ...(hasPhaseTable && sourceFields?._proposal_phases_json && phasesData.length === 0 ? phaseTableTags : []),
+    ...(hasAsTable && sourceFields?._additional_services_json && additionalServicesData.length === 0 ? asTableTags : []),
   ]) {
     fieldRequests.push({ replaceAllText: { containsText: { text: `{{${tagName}}}`, matchCase: true }, replaceText: "" } });
   }
@@ -306,14 +328,14 @@ export async function generateDocument(
   }
 
   if (hasPhaseTable && phasesData.length > 0) {
-    await insertPhaseTable(docs, newDocId, "{{proposal_phases_table}}", phasesData);
+    for (const tag of phaseTableTags) await insertPhaseTable(docs, newDocId, `{{${tag}}}`, phasesData);
   }
 
   if (hasAsTable && additionalServicesData.length > 0) {
-    await insertAdditionalServicesTable(
+    for (const tag of asTableTags) await insertAdditionalServicesTable(
       docs,
       newDocId,
-      "{{additional_services_table}}",
+      `{{${tag}}}`,
       additionalServicesData
     );
   }
@@ -486,7 +508,7 @@ export function resolveConsultantContractFields(
     fieldValueLookup.set("firm_contact_title", profile.contactTitle || "");
   }
 
-  return fieldValueLookup;
+  return new Map(Object.entries(withBuiltinAliases(Object.fromEntries(fieldValueLookup))));
 }
 
 // ---------------------------------------------------------------------------
@@ -535,7 +557,8 @@ export async function generateConsultantDocument(
       }
     }
   }
-  const hasConsultantTableTag = preDocText.includes("{{consultant_phases_table}}");
+  const consultantTableTags = ["consultant_phases_table", "cons_table"].filter(tag => preDocText.includes(`{{${tag}}}`));
+  const hasConsultantTableTag = consultantTableTags.length > 0;
 
   const fieldRequests: Array<{
     replaceAllText: {
@@ -559,7 +582,7 @@ export async function generateConsultantDocument(
   }
 
   if (hasConsultantTableTag && consultantRows.length > 0) {
-    await insertPhaseTable(docs, newDocId, "{{consultant_phases_table}}", consultantRows);
+    for (const tag of consultantTableTags) await insertPhaseTable(docs, newDocId, `{{${tag}}}`, consultantRows);
   }
 
   const documentUrl = `https://docs.google.com/document/d/${newDocId}/edit`;
