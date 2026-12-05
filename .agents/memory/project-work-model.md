@@ -44,14 +44,18 @@ formal contact blocks and personalized greetings can use the same saved person.
 records/templates. Do not guess name components or assume the company number
 is an individual's office line; missing parts require explicit entry.
 
-Contact records should be edited inline, not in a popup. Do not expose a
-separate saved-full-name/legacy input or its explanatory copy.
+Contact and company records should be edited inline, not in a popup.
+For contacts, do not expose a separate saved-full-name/legacy input or its
+explanatory copy.
 
 **Why:** The user rejected that input and asked for the same inline update
-approach used for other records.
+approach used for other records. They then requested inline company editing
+as well, saying “I'm trying to get away from pop-ups.”
 
 **How to apply:** Keep any compatibility full name internal, preserve it on
-unrelated edits, and use first/last inputs for explicit name changes.
+unrelated edits, and use first/last inputs for explicit name changes. Use
+in-page or embedded editors for routine company/contact creation and updates;
+retain necessary destructive-action and unsaved-change confirmations.
 
 The user did not need the retired standalone project notes saved.
 

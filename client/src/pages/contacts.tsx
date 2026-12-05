@@ -29,7 +29,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { ContactForm } from "@/components/contact-form";
-import { CompanyFormDialog } from "@/components/company-form-dialog";
+import { CompanyForm } from "@/components/company-form";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useProjectExitGuard } from "@/hooks/use-project-exit-guard";
@@ -126,7 +126,15 @@ function LinkCompanyPicker({ contactId, linkedCompanyIds }: { contactId: string;
         </PopoverContent>
       </Popover>
 
-      <CompanyFormDialog open={createOpen} onOpenChange={setCreateOpen} />
+      {createOpen && (
+        <div className="mt-3 rounded-md border bg-card p-3">
+          <CompanyForm
+            embedded
+            onCreated={() => setCreateOpen(false)}
+            onCancel={() => setCreateOpen(false)}
+          />
+        </div>
+      )}
     </>
   );
 }
@@ -300,6 +308,7 @@ export default function ContactsPage() {
   const [editorRevision, setEditorRevision] = useState(0);
   const [editorDirty, setEditorDirty] = useState(false);
   const [editorPending, setEditorPending] = useState(false);
+  const [editorChildActive, setEditorChildActive] = useState(false);
   const [deletingContact, setDeletingContact] = useState<ContactWithCompanies | null>(null);
   const { toast } = useToast();
   const exitWarning = useProjectExitGuard({
@@ -352,7 +361,7 @@ export default function ContactsPage() {
   }
 
   function requestEditor(target: ContactWithCompanies | null | "new") {
-    if (editorPending) return;
+    if (editorPending || editorChildActive) return;
     if (editorDirty && !window.confirm("Discard your unsaved contact changes?")) return;
     setEditorDirty(false);
     setEditingContact(target);
@@ -373,7 +382,7 @@ export default function ContactsPage() {
             data-testid="input-search-contacts"
           />
         </div>
-        {isOwner && <Button onClick={openCreate} data-testid="button-new-contact">
+        {isOwner && <Button onClick={openCreate} disabled={editorPending || editorChildActive} data-testid="button-new-contact">
           <Plus className="w-4 h-4" />
           New Contact
         </Button>}
@@ -393,9 +402,10 @@ export default function ContactsPage() {
               formId={editingContact === "new" ? "contacts-new-form" : `contacts-edit-${editingContact.id}`}
               onDirtyChange={setEditorDirty}
               onPendingChange={setEditorPending}
+              onChildActiveChange={setEditorChildActive}
               onCancel={() => requestEditor(null)}
-              onSaved={() => { setEditorDirty(false); setEditorPending(false); setEditingContact(null); }}
-              onCreated={() => { setEditorDirty(false); setEditorPending(false); setEditingContact(null); }}
+              onSaved={() => { setEditorDirty(false); setEditorPending(false); setEditorChildActive(false); setEditingContact(null); }}
+              onCreated={() => { setEditorDirty(false); setEditorPending(false); setEditorChildActive(false); setEditingContact(null); }}
             />
           </div>
         )}

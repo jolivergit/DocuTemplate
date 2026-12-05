@@ -183,10 +183,14 @@ The billing summary follows the statuses you record. Marking an invoice Paid rec
 ### Add or update a company
 
 1. Open **Companies** and search first to avoid duplicates.
-2. Click **New Company**.
+2. Click **New Company**. The editor opens inline on the page, not in a popup.
 3. Enter the company name and available business details, then click **Create Company**.
 4. Expand the saved company's card to review its details and linked contacts.
-5. Use the pencil control to edit the company's details, then click **Save Changes**.
+5. Use the pencil control to edit the company's details inline, then click **Save Changes**, or **Cancel** to discard the draft. Filtering does not close the editor. Switching records asks before discarding unsaved edits, and pending saves cannot be interrupted.
+
+Company creation from a contact's company picker also opens an embedded editor.
+If you create a person while editing a company, finish or cancel that person's
+editor before continuing with the company. The company draft stays in place.
 
 For the example, create Maple Street Design once, then reuse it on future projects.
 

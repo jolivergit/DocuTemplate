@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Building2, Plus, X } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { CompanyFormDialog } from "@/components/company-form-dialog";
+import { CompanyForm } from "@/components/company-form";
 import { useToast } from "@/hooks/use-toast";
 import { type ContactWithCompanies, type CompanyWithContacts } from "@shared/schema";
 import { joinContactName } from "@shared/contact-names";
@@ -40,6 +40,7 @@ interface Props {
   onCancel?: () => void;
   onDirtyChange?: (dirty: boolean) => void;
   onPendingChange?: (pending: boolean) => void;
+  onChildActiveChange?: (active: boolean) => void;
   embedded?: boolean;
   disabled?: boolean;
   formId?: string;
@@ -47,7 +48,7 @@ interface Props {
 
 export function ContactForm({
   contact, initialCompanyIds, onCreated, onSaved, onCancel, onDirtyChange,
-  onPendingChange, embedded = false, disabled = false, formId,
+  onPendingChange, onChildActiveChange, embedded = false, disabled = false, formId,
 }: Props) {
   const { toast } = useToast();
   const id = useId();
@@ -62,6 +63,9 @@ export function ContactForm({
   const [selectedCompanyIds, setSelectedCompanyIds] = useState<string[]>(initialLinks);
   const [companyPickerOpen, setCompanyPickerOpen] = useState(false);
   const [companyCreateOpen, setCompanyCreateOpen] = useState(false);
+  const [companyCreateDirty, setCompanyCreateDirty] = useState(false);
+  const [companyCreatePending, setCompanyCreatePending] = useState(false);
+  const [companyChildActive, setCompanyChildActive] = useState(false);
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -89,8 +93,12 @@ export function ContactForm({
   }, [contact?.id, initialCompanyIdsKey]);
 
   useEffect(() => {
-    onDirtyChange?.(form.formState.isDirty || JSON.stringify(selectedCompanyIds) !== JSON.stringify(initialLinks));
-  }, [form.formState.isDirty, selectedCompanyIds]);
+    onDirtyChange?.(
+      form.formState.isDirty ||
+      JSON.stringify(selectedCompanyIds) !== JSON.stringify(initialLinks) ||
+      companyCreateDirty
+    );
+  }, [form.formState.isDirty, selectedCompanyIds, companyCreateDirty]);
 
   const { data: allCompanies = [] } = useQuery<CompanyWithContacts[]>({ queryKey: ["/api/companies"] });
   const mutation = useMutation({
@@ -155,14 +163,23 @@ export function ContactForm({
     }
   };
   useEffect(() => {
-    onPendingChange?.(mutation.isPending);
-  }, [mutation.isPending]);
+    onPendingChange?.(mutation.isPending || companyCreatePending);
+  }, [mutation.isPending, companyCreatePending]);
+  useEffect(() => {
+    onChildActiveChange?.(companyCreateOpen || companyChildActive);
+  }, [companyCreateOpen, companyChildActive]);
   const selectedCompanies = allCompanies.filter((c) => selectedCompanyIds.includes(c.id));
   const availableCompanies = allCompanies.filter((c) => !selectedCompanyIds.includes(c.id));
+  const cancelNestedCompany = () => {
+    if (companyCreatePending || companyChildActive) return;
+    if (companyCreateDirty && !window.confirm("Discard your unsaved company changes?")) return;
+    setCompanyCreateOpen(false);
+    setCompanyCreateDirty(false);
+  };
 
   const formFields = (
     <>
-      <fieldset disabled={disabled || mutation.isPending} className="space-y-4">
+      <fieldset disabled={disabled || mutation.isPending || companyCreateOpen} className="space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <FormField control={form.control} name="firstName" render={({ field }) => (
             <FormItem><FormLabel>First name</FormLabel><FormControl><Input {...field} autoFocus={!embedded} placeholder="Jane" data-contact-form-field data-testid="input-contact-first-name" /></FormControl><FormMessage /></FormItem>
@@ -215,10 +232,10 @@ export function ContactForm({
           ))}</div> : <p className="text-xs text-muted-foreground">No companies linked yet</p>}
         </div>
       </fieldset>
-      <div className="flex flex-wrap justify-end gap-2 border-t pt-3">
+      {!companyCreateOpen && <div className="flex flex-wrap justify-end gap-2 border-t pt-3">
         {onCancel && <Button type="button" variant="outline" onClick={onCancel} disabled={mutation.isPending} data-testid="button-cancel-contact">Cancel</Button>}
-        <Button type={embedded ? "button" : "submit"} onClick={embedded ? () => void submitForm() : undefined} disabled={disabled || mutation.isPending} data-testid="button-submit-contact">{mutation.isPending ? "Saving…" : isEditing ? "Save Changes" : "Create Contact"}</Button>
-      </div>
+        <Button type={embedded ? "button" : "submit"} onClick={embedded ? () => void submitForm() : undefined} disabled={disabled || mutation.isPending || companyCreateOpen} data-testid="button-submit-contact">{mutation.isPending ? "Saving…" : isEditing ? "Save Changes" : "Create Contact"}</Button>
+      </div>}
     </>
   );
 
@@ -236,7 +253,24 @@ export function ContactForm({
           </form>
         )}
       </Form>
-      <CompanyFormDialog open={companyCreateOpen} onOpenChange={setCompanyCreateOpen} onCreated={(c) => setSelectedCompanyIds((prev) => [...prev, c.id])} />
+      {companyCreateOpen && (
+        <div className="border-t pt-4">
+          <CompanyForm
+            embedded
+            onDirtyChange={setCompanyCreateDirty}
+            onPendingChange={setCompanyCreatePending}
+            onChildActiveChange={setCompanyChildActive}
+            onCancel={cancelNestedCompany}
+            onCreated={(createdCompany) => {
+              setSelectedCompanyIds((previous) => previous.includes(createdCompany.id) ? previous : [...previous, createdCompany.id]);
+              setCompanyCreateOpen(false);
+              setCompanyCreateDirty(false);
+              setCompanyCreatePending(false);
+              setCompanyChildActive(false);
+            }}
+          />
+        </div>
+      )}
     </section>
   );
 }

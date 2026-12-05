@@ -35,7 +35,8 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useWorkspace } from "@/lib/workspace";
 import { ContactForm } from "@/components/contact-form";
-import { CompanyFormDialog } from "@/components/company-form-dialog";
+import { CompanyForm } from "@/components/company-form";
+import { useProjectExitGuard } from "@/hooks/use-project-exit-guard";
 import {
   type CompanyWithContacts,
   type ContactWithCompanies,
@@ -295,10 +296,18 @@ function CompanyCard({
 export default function CompaniesPage() {
   const { isOwner } = useWorkspace();
   const [search, setSearch] = useState("");
-  const [formOpen, setFormOpen] = useState(false);
-  const [editingCompany, setEditingCompany] = useState<CompanyWithContacts | null>(null);
+  const [editingCompany, setEditingCompany] = useState<CompanyWithContacts | null | "new">(null);
+  const [editorRevision, setEditorRevision] = useState(0);
+  const [editorDirty, setEditorDirty] = useState(false);
+  const [editorPending, setEditorPending] = useState(false);
+  const [editorChildActive, setEditorChildActive] = useState(false);
   const [deletingCompany, setDeletingCompany] = useState<CompanyWithContacts | null>(null);
   const { toast } = useToast();
+  const exitWarning = useProjectExitGuard({
+    dirty: editorDirty,
+    busy: editorPending,
+    recordLabel: "company",
+  });
 
   const { data: allCompanies = [], isLoading } = useQuery<CompanyWithContacts[]>({
     queryKey: ["/api/companies"],
@@ -326,15 +335,24 @@ export default function CompaniesPage() {
     (c.email || "").toLowerCase().includes(q) ||
     (c.phone || "").toLowerCase().includes(q)
   );
+  const visibleCompanies = filtered.filter((company) =>
+    !(editingCompany && editingCompany !== "new" && company.id === editingCompany.id)
+  );
 
   function openCreate() {
-    setEditingCompany(null);
-    setFormOpen(true);
+    requestEditor("new");
   }
 
   function openEdit(company: CompanyWithContacts) {
-    setEditingCompany(company);
-    setFormOpen(true);
+    requestEditor(company);
+  }
+
+  function requestEditor(target: CompanyWithContacts | null | "new") {
+    if (editorPending || editorChildActive) return;
+    if (editorDirty && !window.confirm("Discard your unsaved company changes?")) return;
+    setEditorDirty(false);
+    setEditingCompany(target);
+    setEditorRevision((revision) => revision + 1);
   }
 
   return (
@@ -350,18 +368,47 @@ export default function CompaniesPage() {
             data-testid="input-search-companies"
           />
         </div>
-        {isOwner && <Button onClick={openCreate} data-testid="button-new-company">
+        {isOwner && <Button onClick={openCreate} disabled={editorPending || editorChildActive} data-testid="button-new-company">
           <Plus className="w-4 h-4" />
           New Company
         </Button>}
       </div>
 
       <div className="flex-1 overflow-y-auto">
+        {exitWarning && (
+          <p role="status" className="mx-4 sm:mx-6 mt-3 rounded-md border px-3 py-2 text-sm text-muted-foreground">
+            {exitWarning}
+          </p>
+        )}
+        {isOwner && editingCompany && (
+          <div className="px-4 sm:px-6 pt-4" key={`${editingCompany === "new" ? "new-company" : editingCompany.id}-${editorRevision}`}>
+            <CompanyForm
+              company={editingCompany === "new" ? null : editingCompany}
+              formId={editingCompany === "new" ? "companies-new-form" : `companies-edit-${editingCompany.id}`}
+              onDirtyChange={setEditorDirty}
+              onPendingChange={setEditorPending}
+              onChildActiveChange={setEditorChildActive}
+              onCancel={() => requestEditor(null)}
+              onSaved={() => {
+                setEditorDirty(false);
+                setEditorPending(false);
+                setEditorChildActive(false);
+                setEditingCompany(null);
+              }}
+              onCreated={() => {
+                setEditorDirty(false);
+                setEditorPending(false);
+                setEditorChildActive(false);
+                setEditingCompany(null);
+              }}
+            />
+          </div>
+        )}
         {isLoading ? (
           <div className="p-6 space-y-3">
             {[1, 2, 3].map((i) => <Skeleton key={i} className="h-20 w-full rounded-md" />)}
           </div>
-        ) : filtered.length === 0 ? (
+        ) : visibleCompanies.length === 0 ? (editingCompany ? null : (
           <div className="flex flex-col items-center justify-center h-full text-center px-6 py-16">
             <Building2 className="w-12 h-12 mb-4 text-muted-foreground" />
             <h3 className="text-sm font-medium mb-1" data-testid="text-no-companies-title">
@@ -377,9 +424,9 @@ export default function CompaniesPage() {
               </Button>
             )}
           </div>
-        ) : (
+        )) : (
           <div className="p-6 space-y-3">
-            {filtered.map((company) => (
+            {visibleCompanies.map((company) => (
               <CompanyCard
                 key={company.id}
                 company={company}
@@ -399,12 +446,6 @@ export default function CompaniesPage() {
           </p>
         </div>
       )}
-
-      {isOwner && <CompanyFormDialog
-        open={formOpen}
-        onOpenChange={(v) => { setFormOpen(v); if (!v) setEditingCompany(null); }}
-        company={editingCompany}
-      />}
 
       {isOwner && <AlertDialog open={!!deletingCompany} onOpenChange={(v) => !v && setDeletingCompany(null)}>
         <AlertDialogContent>
