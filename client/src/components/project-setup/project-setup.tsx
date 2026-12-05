@@ -25,6 +25,11 @@ type IdentityDraft = {
   probability: string;
   potentialFee: string;
   status: string;
+  siteAddressLine1: string;
+  siteAddressLine2: string;
+  siteCity: string;
+  siteState: string;
+  siteZip: string;
 };
 const identityFrom = (lead: LeadWithCompanies): IdentityDraft => ({
   projectName: lead.projectName,
@@ -33,6 +38,11 @@ const identityFrom = (lead: LeadWithCompanies): IdentityDraft => ({
   probability: lead.probability,
   potentialFee: lead.potentialFee ?? "",
   status: lead.status,
+  siteAddressLine1: lead.siteAddressLine1 ?? "",
+  siteAddressLine2: lead.siteAddressLine2 ?? "",
+  siteCity: lead.siteCity ?? "",
+  siteState: lead.siteState ?? "",
+  siteZip: lead.siteZip ?? "",
 });
 
 const teamKey = (id: number) => ["/api/leads", id, "team"];
@@ -70,6 +80,11 @@ export function ProjectSetup({ lead, workDirty = false, onDirtyChange }: Props) 
       probability: input.body.probability,
       potentialFee: input.body.potentialFee.trim() || null,
       status: input.body.status,
+      siteAddressLine1: input.body.siteAddressLine1.trim() || null,
+      siteAddressLine2: input.body.siteAddressLine2.trim() || null,
+      siteCity: input.body.siteCity.trim() || null,
+      siteState: input.body.siteState.trim() || null,
+      siteZip: input.body.siteZip.trim() || null,
     }),
     onSuccess: updated => {
       queryClient.setQueryData(["/api/leads", id], updated);
@@ -207,6 +222,18 @@ export function ProjectSetup({ lead, workDirty = false, onDirtyChange }: Props) 
                 <label className="space-y-1.5 text-xs font-medium">Probability<select className={inputClass} value={identity.probability} onChange={event => setIdentity({ ...identity, probability: event.target.value })}>{["LOW", "MEDIUM", "HIGH"].map(value => <option key={value}>{value}</option>)}</select></label>
                 <label className="space-y-1.5 text-xs font-medium">Approx. area (sq ft)<Input inputMode="numeric" value={identity.squareFootage} onChange={event => setIdentity({ ...identity, squareFootage: event.target.value })} placeholder="Optional" /></label>
                 <label className="space-y-1.5 text-xs font-medium">Potential fee<Input inputMode="decimal" value={identity.potentialFee} onChange={event => setIdentity({ ...identity, potentialFee: event.target.value })} placeholder="Optional" /></label>
+                <div className="space-y-3 border-t pt-4 sm:col-span-2">
+                  <p className="text-xs font-semibold">Project site address <span className="font-normal text-muted-foreground">Optional</span></p>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <label className="space-y-1.5 text-xs font-medium sm:col-span-2">Street address<Input autoComplete="address-line1" maxLength={500} value={identity.siteAddressLine1} onChange={event => setIdentity({ ...identity, siteAddressLine1: event.target.value })} placeholder="Street address" /></label>
+                    <label className="space-y-1.5 text-xs font-medium sm:col-span-2">Suite, floor, or second line<Input autoComplete="address-line2" maxLength={500} value={identity.siteAddressLine2} onChange={event => setIdentity({ ...identity, siteAddressLine2: event.target.value })} placeholder="Optional" /></label>
+                    <label className="space-y-1.5 text-xs font-medium">City<Input autoComplete="address-level2" maxLength={200} value={identity.siteCity} onChange={event => setIdentity({ ...identity, siteCity: event.target.value })} /></label>
+                    <div className="grid grid-cols-2 gap-3">
+                      <label className="space-y-1.5 text-xs font-medium">State<Input autoComplete="address-level1" maxLength={100} value={identity.siteState} onChange={event => setIdentity({ ...identity, siteState: event.target.value })} /></label>
+                      <label className="space-y-1.5 text-xs font-medium">ZIP<Input autoComplete="postal-code" maxLength={32} value={identity.siteZip} onChange={event => setIdentity({ ...identity, siteZip: event.target.value })} /></label>
+                    </div>
+                  </div>
+                </div>
               </fieldset>
               {identitySave.error && <div role="alert" className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive sm:col-span-2">
                 <p>{identitySave.error instanceof Error ? identitySave.error.message : "Could not save project details. Your draft is preserved."}</p>

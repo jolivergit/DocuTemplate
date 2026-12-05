@@ -1,6 +1,7 @@
 import type { LeadWithCompanies, Profile, ProposalWithPhases } from "./schema";
 import type { ProjectTeam } from "./project-setup";
 import { builtinAliasBindings, withBuiltinAliases } from "./builtin-template-tags";
+import { formatProjectSiteAddress } from "./project-site-address";
 
 export const PROPOSAL_SOURCE_FIELD_PREFIX = "proposal-source:";
 export interface ProposalTemplateFields {
@@ -61,6 +62,8 @@ export function buildProposalTemplateFields(
   put("project_", {
     id: project.id, name: project.projectName, description: project.description, status: project.status,
     square_footage: project.squareFootage, general_timeline: project.generalTimeline, timeline: project.generalTimeline,
+    address: formatProjectSiteAddress(project), address_line_1: project.siteAddressLine1, address_line_2: project.siteAddressLine2,
+    city: project.siteCity, state: project.siteState, zip: project.siteZip,
     probability: project.probability, potential_fee: money(project.potentialFee),
     created_date: date(project.createdAt), updated_date: date(project.updatedAt),
   });

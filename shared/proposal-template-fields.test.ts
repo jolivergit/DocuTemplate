@@ -6,6 +6,31 @@ import { buildProposalTemplateFields, templateSlug } from "./proposal-template-f
 import { compactBuiltinTag } from "./builtin-template-tags";
 
 const now = new Date("2026-11-24T12:00:00Z");
+test("project-site tags use only the site's address and never borrow the client's mailing address", () => {
+  const f = fixture();
+  let fields = buildProposalTemplateFields(f.proposal, f.project, f.profile, f.team, now).fields;
+  assert.equal(fields.client_address, "123 Example Street, Example City NY 10000");
+  for (const tag of ["proj_address", "proj_addr1", "proj_addr2", "proj_city", "proj_state", "proj_zip"]) {
+    assert.equal(fields[tag], "", tag);
+  }
+  Object.assign(f.project, { siteAddressLine1: "412 Jobsite St SE", siteAddressLine2: "Suite 200",
+    siteCity: "Washington", siteState: "DC", siteZip: "20003" });
+  fields = buildProposalTemplateFields(f.proposal, f.project, f.profile, f.team, now).fields;
+  assert.equal(fields.proj_address, "412 Jobsite St SE, Suite 200, Washington, DC 20003");
+  assert.equal(fields.proj_addr1, "412 Jobsite St SE");
+  assert.equal(fields.proj_addr2, "Suite 200");
+  assert.equal(fields.proj_city, "Washington");
+  assert.equal(fields.proj_state, "DC");
+  assert.equal(fields.proj_zip, "20003");
+  assert.equal(fields.project_address, fields.proj_address);
+  assert.equal(fields.project_address_line_1, fields.proj_addr1);
+  assert.equal(fields.project_address_line_2, fields.proj_addr2);
+  assert.equal(fields.client_address, "123 Example Street, Example City NY 10000");
+  const conflicts = buildProposalTemplateFields(f.proposal, f.project, f.profile, f.team, now, ["proj_address"]);
+  assert(!Object.hasOwn(conflicts.fields, "proj_address"));
+  assert.equal(conflicts.fields.project_address, fields.project_address);
+  assert(conflicts.aliasConflicts?.includes("proj_address"));
+});
 test("overlapping custom role suffixes cannot overwrite another company's selected contact", () => {
   const f = fixture();
   f.project.companies.push({

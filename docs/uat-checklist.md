@@ -6,6 +6,24 @@ Reviewed December 5, 2026 · UAT results have not been filled in
 
 Use this alongside the Studio PM User Guide. UAT means user acceptance testing: you try real workflows and decide whether the app meets your needs. These are instructions and expected outcomes, not a report that the scenarios passed.
 
+### Project-site addresses — December 5, 2026
+
+Development verification: 34 document/source/validation checks and 10 project-setup
+checks passed, including real API persistence/reload, explicit clears, unrelated
+metadata preservation, stale-version rejection and foreign/unassigned access
+denial. Source tests compare all six compact site tags with the saved project
+address and keep client mailing addresses independent. The five nullable columns
+were added to development only, without backfilling existing projects. No live
+Google document was generated and the signed-in UI was not browser-tested.
+TypeScript and the production build passed. A static render of the actual Project
+Details component with fictional data confirmed the site inputs, saved values,
+inline Save/Cancel controls and absence of an editor dialog.
+
+| ID | Practice check | Expected outcome | Result |
+|---|---|---|---|
+| G20 | Give a practice client a mailing address. Open a project with no site address, then fill all site parts inline in Project Details and Save details. Reload, edit and Cancel. | Site starts blank, saves and reloads independently; Cancel restores saved values. Company/contact addresses and other details stay unchanged. It is optional for project creation/setup completion. | Not run |
+| G21 | Prepare a proposal with `proj_address`, all five individual site tags, their original `project_*` spellings and `client_address`. Change/clear the site, prepare again, and repeat as an assigned teammate and an unassigned user. | Compact/original site values agree and use the saved project location only; missing/cleared parts remain blank without mailing-address fallback. Preparation uses the latest authorized project; unassigned users cannot read or update it. Existing generated Docs are unchanged. | Not run |
+
 ### Compact built-in tags — December 5, 2026
 
 Development checks passed: TypeScript, production build, 30 document/source

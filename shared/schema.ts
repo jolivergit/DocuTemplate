@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { pgTable, text, varchar, timestamp, integer, serial, numeric, uniqueIndex, index, boolean, jsonb } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
+import { projectSiteAddressShape } from "./project-site-address";
 
 // Users table for Google OAuth authentication
 export const users = pgTable("users", {
@@ -269,6 +270,11 @@ export const leads = pgTable("leads", {
   potentialFee: numeric("potential_fee", { precision: 12, scale: 2 }),
   status: text("status").notNull().default("Lead"),
   generalTimeline: text("general_timeline"),
+  siteAddressLine1: text("site_address_line_1"),
+  siteAddressLine2: text("site_address_line_2"),
+  siteCity: text("site_city"),
+  siteState: text("site_state"),
+  siteZip: text("site_zip"),
   setupComplete: boolean("setup_complete").notNull().default(false),
   setupVersion: integer("setup_version").notNull().default(1),
   teamVersion: integer("team_version").notNull().default(1),
@@ -294,6 +300,7 @@ export const insertLeadSchema = createInsertSchema(leads).omit({
   probability: z.enum(LEAD_PROBABILITIES).default("LOW"),
   status: z.enum(LEAD_STATUSES).default("Lead"),
   generalTimeline: z.string().trim().max(500).nullable().optional(),
+  ...projectSiteAddressShape,
   squareFootage: z.string().optional().nullable(),
   potentialFee: z.string().optional().nullable(),
 });

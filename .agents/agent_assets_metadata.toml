@@ -10,14 +10,14 @@ title = "greyscale architectural skyscraper"
 id = "H9oEKYYh2GsG9leI-VsWK"
 uri = "file://docs/studio-pm-user-guide.html"
 type = "html"
-title = "Updated template tag guide"
-description = "Complete compact built-in tag reference, original-name equivalents, examples and custom-field collision rules."
+title = "Updated guide with project-site address tags"
+description = "Includes inline site-address instructions and all six compact site-address tags, separate from client mailing-address tags."
 logical_id = "1e2cfb88-3e64-47d4-b584-3fef0df3baad"
-content_hash = "sha256:f078f28549191141e19a8fa0558e111d0fab8c6736dde689640691dd7efdaef6"
-size = 118109
-mtime_ms = 1796498049866
-storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:276dae68-32a0-426a-a0fe-f788497b5a17/1e2cfb88-3e64-47d4-b584-3fef0df3baad/31d89259-3480-4b91-811b-515597f09b40"
-storage_version_token = "1796498132130220"
+content_hash = "sha256:7c0909c696d64bf271615f4d66bc7197a0eb2a5415638ca87f4cc3d8eac67f55"
+size = 120230
+mtime_ms = 1796500507019
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:276dae68-32a0-426a-a0fe-f788497b5a17/1e2cfb88-3e64-47d4-b584-3fef0df3baad/122469db-ef08-4581-9458-a1fcf8aed6ed"
+storage_version_token = "1796500525440981"
 content_type = "text/html"
 
 [[outputs]]

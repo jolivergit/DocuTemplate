@@ -165,6 +165,42 @@ test("inline setup and project roles preserve firm and assigned-project boundari
       assert.notEqual(completed.body.projectName, "Must rollback");
       assert.equal((await api("admin", "PATCH", `${base}/setup`, { version: completed.body.setupVersion, generalTimeline: null })).body.generalTimeline, null);
     });
+    await t.test("site addresses persist independently, reject stale/invalid/unauthorized writes and clear only explicitly", async () => {
+      const before = (await api("admin", "GET", base)).body;
+      const site = { siteAddressLine1: " 412 Jobsite St ", siteAddressLine2: " Suite 200 ",
+        siteCity: " Washington ", siteState: " DC ", siteZip: " 02003 " };
+      for (const name of Object.keys(site)) assert.equal(before[name], null);
+      const saved = await api("admin", "PATCH", `${base}/setup`, { version: before.setupVersion, ...site });
+      assert.equal(saved.status, 200);
+      for (const [name, value] of Object.entries(site)) assert.equal(saved.body[name], value.trim());
+      assert.deepEqual(saved.body.companies, before.companies);
+      assert.equal(saved.body.projectName, before.projectName);
+      assert.equal(saved.body.description, before.description);
+      assert.equal(saved.body.status, before.status);
+      assert.equal(saved.body.generalTimeline, before.generalTimeline);
+      assert.equal((await api("admin", "PATCH", `${base}/setup`, { version: before.setupVersion, siteCity: "Stale write" })).status, 409);
+      assert.equal((await api("admin", "PATCH", `${base}/setup`, { version: saved.body.setupVersion, siteZip: 20003 })).status, 400);
+      assert.equal((await api("admin", "PATCH", `${base}/setup`, { version: saved.body.setupVersion, siteAddressLine1: "x".repeat(501) })).status, 400);
+      for (const actor of ["unassigned", "foreign"]) {
+        const denied = await api(actor, "PATCH", `${base}/setup`, { version: saved.body.setupVersion, siteCity: "Wrong project" },
+          actor === "foreign" ? foreignFirm : firm);
+        assert([403, 404].includes(denied.status), actor);
+      }
+      const metadata = await api("admin", "PATCH", `${base}/setup`, { version: saved.body.setupVersion, description: before.description });
+      assert.equal(metadata.status, 200);
+      for (const [name, value] of Object.entries(site)) assert.equal(metadata.body[name], value.trim());
+      const cleared = await api("admin", "PATCH", `${base}/setup`, {
+        version: metadata.body.setupVersion, siteAddressLine2: "  ", siteCity: null,
+      });
+      assert.equal(cleared.status, 200);
+      assert.equal(cleared.body.siteAddressLine2, null); assert.equal(cleared.body.siteCity, null);
+      assert.equal(cleared.body.siteAddressLine1, "412 Jobsite St");
+      assert.equal(cleared.body.siteZip, "02003");
+      const reread = (await api("admin", "GET", base)).body;
+      assert.equal(reread.siteAddressLine1, "412 Jobsite St");
+      assert.equal(reread.siteCity, null);
+      assert.deepEqual(reread.companies, before.companies);
+    });
     await t.test("last admin protection applies to team, old access endpoint and firm removal; owner recovers legacy", async () => {
       team = await teamFor(id);
       const oneAdmin = await api("second", "PUT", `${base}/team`, { version: team.version, members: [row("admin", ["Project Admin"]), row("second", ["Designer"])] });

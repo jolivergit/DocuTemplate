@@ -106,6 +106,13 @@ Project documents use **Continue to document** or **Prepare document**, with a `
 - **profiles** — Personal document contact and legacy firm data. The API merges workspace-level firm details with personal contactName/contactTitle. Saving syncs the acting user's Doc Builder field values.
 - **workspaces**, **workspaceMembers**, **workspaceInvitations**, **projectAssignments** — Studio firm data, Owner/Member membership, hashed expiring invitations, and assigned-project access. Projects/companies/contacts carry workspace ownership while retaining original creator IDs.
 - **leads** — Project opportunities (serial PK for project numbers)
+  Optional `siteAddressLine1`, `siteAddressLine2`, `siteCity`, `siteState`, `siteZip`
+  describe the job location independently of company/contact mailing addresses.
+  The inline identity editor saves them through the existing versioned setup
+  path. Compact `proj_address` / `proj_addr1` / `proj_addr2` / `proj_city` /
+  `proj_state` / `proj_zip` and original `project_*` tags expose the site only,
+  with no address fallback or personal-bank writes. Development gained nullable
+  text columns without backfill; no production schema was changed.
 - **leadCompanies** — Project company entries with free-form roles, optional company/contact links and company/address snapshots
 - **contacts** — Standalone address book entries (fullName, nullable firstName/lastName, title, phone, mobilePhone, email, companyName, notes). Independent from projects; shown in Contacts page alongside project-derived contacts. `shared/contact-names.ts` composes and preserves names; proposal source fields include the structured parts and both phones.
   The reusable `client/src/components/contact-form.tsx` edits them inline and embeds creation in company/project pickers. Embedded mode uses a div wrapper to avoid nested HTML forms. The Contacts page keeps its editor in the scroll region independently of filtering and uses the exit guard's optional `recordLabel` for contact-specific warnings.

@@ -49,6 +49,18 @@ footer { border-top:1px solid #ddd; margin-top:44px; padding-top:16px; color:#66
 <p>Practice scenarios and a blank acceptance-test record</p>
 <p>Reviewed December 5, 2026 · UAT results have not been filled in</p>
 <p>Use this alongside the Studio PM User Guide. UAT means user acceptance testing: you try real workflows and decide whether the app meets your needs. These are instructions and expected outcomes, not a report that the scenarios passed.</p>
+<h3 id="project-site-addresses-december-5-2026">Project-site addresses — December 5, 2026</h3>
+<p>Development verification: 34 document/source/validation checks and 10 project-setup</p>
+<p>checks passed, including real API persistence/reload, explicit clears, unrelated</p>
+<p>metadata preservation, stale-version rejection and foreign/unassigned access</p>
+<p>denial. Source tests compare all six compact site tags with the saved project</p>
+<p>address and keep client mailing addresses independent. The five nullable columns</p>
+<p>were added to development only, without backfilling existing projects. No live</p>
+<p>Google document was generated and the signed-in UI was not browser-tested.</p>
+<p>TypeScript and the production build passed. A static render of the actual Project</p>
+<p>Details component with fictional data confirmed the site inputs, saved values,</p>
+<p>inline Save/Cancel controls and absence of an editor dialog.</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">ID</th><th scope="col">Practice check</th><th scope="col">Expected outcome</th><th scope="col">Result</th></tr></thead><tbody><tr><td>G20</td><td>Give a practice client a mailing address. Open a project with no site address, then fill all site parts inline in Project Details and Save details. Reload, edit and Cancel.</td><td>Site starts blank, saves and reloads independently; Cancel restores saved values. Company/contact addresses and other details stay unchanged. It is optional for project creation/setup completion.</td><td>Not run</td></tr><tr><td>G21</td><td>Prepare a proposal with <code>proj_address</code>, all five individual site tags, their original <code>project_*</code> spellings and <code>client_address</code>. Change/clear the site, prepare again, and repeat as an assigned teammate and an unassigned user.</td><td>Compact/original site values agree and use the saved project location only; missing/cleared parts remain blank without mailing-address fallback. Preparation uses the latest authorized project; unassigned users cannot read or update it. Existing generated Docs are unchanged.</td><td>Not run</td></tr></tbody></table></div>
 <h3 id="compact-built-in-tags-december-5-2026">Compact built-in tags — December 5, 2026</h3>
 <p>Development checks passed: TypeScript, production build, 30 document/source</p>
 <p>checks and 33 Google-permission/generation checks. Mocked Google requests</p>

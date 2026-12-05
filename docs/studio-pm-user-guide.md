@@ -236,6 +236,23 @@ Change the status in **Project details → Project basics**, then **Save details
 
 **Important:** Manually changing a project to Active Project is not the same as signing its proposal. Invoices still need a signed Standard proposal.
 
+### Save the project-site address
+
+Open the project, expand **Project Details**, then open its identity/details editor.
+Under **Project site address**, enter the street, suite/floor or second line, city,
+state and ZIP. Use the same **Save details** / **Cancel** controls as the rest of the
+project details.
+
+This is optional and identifies **where the work takes place**, not where the
+client receives mail. Existing projects start blank. Saving or changing company
+addresses does not populate or replace it; leaving it blank does not substitute
+the client's address. Clearing a saved part and saving removes that part.
+
+For a proposal overview, use `{{proj_address}}` for the complete site address.
+Use `{{client_address}}` only when you mean the Client company's mailing address.
+After editing, choose **Prepare document** again to load the saved values. Existing
+Google Docs are not rewritten when you change the project.
+
 ### Use the project workspace
 
 The project is one page, in this order:
@@ -702,6 +719,9 @@ M {{ch_mobile}}
 |---|---|
 | `proj_id`, `proj_name`, `proj_desc`, `proj_status` | `project_id`, `project_name`, `project_description`, `project_status` |
 | `proj_area`, `proj_time` | Project square footage and general timeline; `project_square_footage`, `project_timeline` / `project_general_timeline` |
+| `proj_address` | Complete project-site address, independent of company/contact mailing addresses; `project_address` |
+| `proj_addr1`, `proj_addr2` | Site street address and suite/floor or second line; `project_address_line_1`, `project_address_line_2` |
+| `proj_city`, `proj_state`, `proj_zip` | Site city, state and ZIP; `project_city`, `project_state`, `project_zip` |
 | `proj_probability`, `proj_fee` | Opportunity probability and potential fee; `project_probability`, `project_potential_fee` |
 | `proj_created`, `proj_updated` | `project_created_date`, `project_updated_date` |
 | `prop_id`, `prop_name`, `prop_desc`, `prop_type`, `prop_status` | `proposal_id`, `proposal_name`, `proposal_description`, `proposal_type`, `proposal_status` |
@@ -821,6 +841,8 @@ Only referenced/mapped fields are inserted; making a value available does not au
 | `{{project_description}}` | Project description |
 | `{{project_status}}` | Current project status |
 | `{{project_square_footage}}` | Saved square footage, without an added unit |
+| `{{project_address}}` | Complete saved project-site address; never falls back to a company/contact address |
+| `{{project_address_line_1}}`, `{{project_address_line_2}}`, `{{project_city}}`, `{{project_state}}`, `{{project_zip}}` | Individual project-site parts; each stays blank when not saved |
 | `{{project_general_timeline}}`, `{{project_timeline}}` | The same optional general project timeline |
 | `{{project_id}}` | Project identifier |
 | `{{project_probability}}` | Pipeline probability: LOW, MEDIUM or HIGH |

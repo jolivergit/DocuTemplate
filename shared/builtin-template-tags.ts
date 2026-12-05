@@ -9,6 +9,8 @@ export const BUILTIN_TABLE_TAGS: Readonly<Record<string, string>> = {
 export const BUILTIN_TAG_NAMES: Readonly<Record<string, string>> = {
   project_id: "proj_id", project_name: "proj_name", project_description: "proj_desc",
   project_status: "proj_status", project_square_footage: "proj_area",
+  project_address: "proj_address", project_address_line_1: "proj_addr1", project_address_line_2: "proj_addr2",
+  project_city: "proj_city", project_state: "proj_state", project_zip: "proj_zip",
   project_timeline: "proj_time", project_general_timeline: "proj_time",
   project_probability: "proj_probability", project_potential_fee: "proj_fee",
   project_created_date: "proj_created", project_updated_date: "proj_updated",

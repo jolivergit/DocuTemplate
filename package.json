@@ -11,7 +11,7 @@
     "test:google": "tsx --test server/google-permissions.test.ts server/services/google-documents.test.ts client/src/lib/queryClient.test.ts client/src/lib/google-picker-lifecycle.test.ts",
     "test:workspaces": "tsx --test server/workspaces.test.ts",
     "test:project-work": "tsx --test server/project-work.test.ts",
-    "test:project-documents": "tsx --test server/services/project-document-generation.test.ts shared/proposal-template-fields.test.ts shared/contact-names.test.ts shared/builtin-template-tags.test.ts client/src/lib/builtin-field-aliases.test.ts client/src/lib/proposal-source-fields.test.ts",
+    "test:project-documents": "tsx --test server/services/project-document-generation.test.ts shared/proposal-template-fields.test.ts shared/project-site-address.test.ts shared/contact-names.test.ts shared/builtin-template-tags.test.ts client/src/lib/builtin-field-aliases.test.ts client/src/lib/proposal-source-fields.test.ts",
     "test:project-setup": "tsx --test server/project-setup.test.ts",
     "test:project-log": "tsx --test server/project-log.test.ts",
     "test:project-page": "tsx --test server/project-page.test.ts client/src/lib/work-motion-summary.test.ts client/src/lib/date-only.test.ts client/src/lib/phase-section-summary.test.ts",
