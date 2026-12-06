@@ -5,3 +5,4 @@
 - [Template tag ownership](template-tag-ownership.md) — shorten built-in data tags only; preserve custom fields, content tags and legacy spellings.
 - [Project-site address semantics](project-site-address.md) — job locations are optional project data, never inferred from company mailing addresses.
 - [Proposal scope ownership](proposal-scope-content.md) — library standards, project defaults and proposal wording are independent copies; issued commitments do not follow edits.
+- [Proposal table reference](proposal-table-layout.md) — match the grouped Fees header and separate Total/Lump Sum Fee layout; omit screenshot highlights.

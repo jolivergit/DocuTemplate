@@ -1,6 +1,7 @@
 import { Readable } from "stream";
 import type { docs_v1, drive_v3 } from "googleapis";
 import { buildScheduleTable } from "./proposal-schedule-table";
+import { scheduleStructureRequests, scheduleTextRequests, type ScheduleCellText } from "./proposal-schedule-format";
 
 export type PhaseRow = { phaseId?: string; phase: string; timeline?: string | null; consultant: string; feeType: string; amount: string | null };
 
@@ -255,7 +256,8 @@ export async function insertPhaseTable(
   docId: string,
   tagToFind: string,
   phasesData: PhaseRow[],
-  layout: "fees" | "schedule" = "fees"
+  layout: "fees" | "schedule" = "fees",
+  overallTimeline?: string
 ): Promise<void> {
   const docSnap = await docs.documents.get({ documentId: docId });
   const docSnapContent = docSnap.data.body?.content || [];
@@ -281,9 +283,12 @@ export async function insertPhaseTable(
     }
   }
 
-  if (!tagLocation) return;
+  if (!tagLocation) {
+    if (layout === "schedule") throw new Error("Place the schedule tag in its own paragraph outside an existing table.");
+    return;
+  }
 
-  const tableCellTexts: string[][] = layout === "schedule" ? buildScheduleTable(phasesData) : [
+  const tableCellTexts: string[][] = layout === "schedule" ? buildScheduleTable(phasesData, overallTimeline) : [
     ['Phase', 'Consultant', 'Fee Type', 'Amount'],
     ...phasesData.map(d => [
       [d.phase, d.timeline ? `(${d.timeline})` : ''].filter(Boolean).join(' '),
@@ -317,30 +322,52 @@ export async function insertPhaseTable(
     },
   });
 
+  if (layout === "schedule") {
+    const style = docSnap.data.documentStyle;
+    const width = (style?.pageSize?.width?.magnitude || 612)
+      - (style?.marginLeft?.magnitude ?? 72) - (style?.marginRight?.magnitude ?? 72);
+    // Docs inserts a newline before the table, so its start is insertion index + 1.
+    await docs.documents.batchUpdate({ documentId: docId, requestBody: {
+      requests: scheduleStructureRequests(tagLocation.startIndex + 1, numTableRows, numTableCols, width),
+    } });
+  }
+
   const tableDoc = await docs.documents.get({ documentId: docId });
   const tableDocContent = tableDoc.data.body?.content || [];
 
-  const cellInsertions: { index: number; text: string }[] = [];
+  const cellInsertions: ScheduleCellText[] = [];
+  let foundTable = false;
   for (const element of tableDocContent) {
     if (element.table) {
       const rows = element.table.tableRows || [];
-      if (rows.length === numTableRows && (rows[0]?.tableCells?.length || 0) === numTableCols) {
+      if (layout === "schedule" ? element.startIndex === tagLocation.startIndex + 1
+        : rows.length === numTableRows && (rows[0]?.tableCells?.length || 0) === numTableCols) {
+        foundTable = true;
+        const occupied = new Set<string>();
         for (let rowIdx = 0; rowIdx < rows.length; rowIdx++) {
           const cells = rows[rowIdx].tableCells || [];
-          for (let colIdx = 0; colIdx < cells.length; colIdx++) {
-            const cellContent = cells[colIdx].content || [];
-            if (cellContent.length > 0 && cellContent[0].startIndex !== undefined) {
+          let colIdx = 0;
+          for (const cell of cells) {
+            while (occupied.has(`${rowIdx}:${colIdx}`)) colIdx++;
+            const colSpan = cell.tableCellStyle?.columnSpan || 1, rowSpan = cell.tableCellStyle?.rowSpan || 1;
+            for (let r = 0; r < rowSpan; r++) for (let c = 0; c < colSpan; c++) occupied.add(`${rowIdx + r}:${colIdx + c}`);
+            const cellContent = cell.content || [];
+            if (cellContent.length > 0 && cellContent[0].startIndex != null) {
               const text = (tableCellTexts[rowIdx] || [])[colIdx] || '';
               if (text) {
-                cellInsertions.push({ index: (cellContent[0].startIndex as number) + 1, text });
+                const paragraphStart = cellContent[0].paragraph?.elements?.[0]?.startIndex;
+                const index = layout === "schedule" && paragraphStart != null ? paragraphStart : cellContent[0].startIndex + 1;
+                cellInsertions.push({ index, text, row: rowIdx, column: colIdx });
               }
             }
+            colIdx += colSpan;
           }
         }
         break;
       }
     }
   }
+  if (layout === "schedule" && !foundTable) throw new Error("Could not locate the inserted schedule table.");
 
   cellInsertions.sort((a, b) => b.index - a.index);
   if (cellInsertions.length > 0) {
@@ -352,6 +379,9 @@ export async function insertPhaseTable(
         })),
       },
     });
+    if (layout === "schedule") await docs.documents.batchUpdate({ documentId: docId, requestBody: {
+      requests: scheduleTextRequests(cellInsertions, numTableRows),
+    } });
   }
 }
 

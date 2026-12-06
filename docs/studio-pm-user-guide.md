@@ -814,11 +814,14 @@ project before loading the template. This is a field tag, not a Content Library
 passage and not `<<proposal_scope>>`. The original spelling
 `{{proposal_schedule_table}}` also works.
 
-The generated table has one row per selected phase, its exact saved duration,
-one column per included consultant/fee-line name, and a fixed-fee total column.
-The final row totals fixed fees per consultant and across the proposal. Duplicate
+The generated table follows the proposal reference layout: **Process Phase** on
+the left, a merged **Fees** heading over consultant subcolumns, and **Duration**
+on the right. Each selected phase has one row. **Total** shows each consultant's
+fixed fees; **Lump Sum Fee** spans the consultant columns underneath. Duplicate
 fee lines for a consultant in a phase are combined. Same-name phases remain
-separate when prepared from the project.
+separate when prepared from the project. Headers and totals are bold, numeric
+and duration cells are centered, borders are light grey, and backgrounds are
+white with no text highlights.
 
 - Consultant headings come from the proposal's fee-line names, not hardcoded
   "Interior Design" or "MEP & FP" headings.
@@ -827,8 +830,13 @@ separate when prepared from the project.
 - An absent consultant fee is a dash. An entered fixed fee with no amount makes
   the affected totals **Incomplete**, not a misleading partial total. Zero is
   displayed as `$0`. Cents and credits are retained.
-- Missing phase timelines say **Not specified**. Durations are never added;
-  the final duration cell says **Not summed** because phases may overlap.
+- Missing phase timelines say **Not specified**. The bottom duration cell spans
+  both total rows and shows the project's saved **General timeline** exactly.
+  For example, save `29–33 weeks` there to reproduce the reference's overall
+  duration. If absent, it says **Not specified**. Durations are never added
+  because phases may overlap.
+- For hourly proposals the footer is labeled **Total (fixed fees)** and **Fixed
+  Fee Subtotal**, not a misleading lump-sum price; hourly fees are flagged.
 - Only selected phases are included. An explicitly empty selection clears the
   marker. Issued proposal phase/fee snapshots remain authoritative.
 - Existing `{{fees_table}}` / `{{proposal_phases_table}}` templates and consultant
@@ -963,7 +971,7 @@ Put table placeholders **directly in the Google Docs template body**, not inside
 | Compact tag | Original tag / result |
 |---|---|
 | `{{fees_table}}` | `{{proposal_phases_table}}`; selected phase/timeline/consultant/fee table |
-| `{{schedule_table}}` | `{{proposal_schedule_table}}`; one row per selected phase, consultant columns, durations and fixed-fee totals |
+| `{{schedule_table}}` | `{{proposal_schedule_table}}`; grouped Fees header, consultant subcolumns, phase durations, Total and Lump Sum Fee rows |
 | `{{as_table}}` | `{{additional_services_table}}`; Additional Services description/amount table |
 | `{{cons_table}}` | `{{consultant_phases_table}}`; selected consultant's phase/fee table, in consultant-contract generation only |
 | `{{cons_name}}`, `{{cons_total}}` | `{{consultant_name}}`, `{{consultant_total}}`; consultant name and fixed-fee total, in consultant contracts only |

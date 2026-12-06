@@ -10,11 +10,12 @@ const cents = (value: string | null): number | null => {
 };
 
 /** Financial totals contain fixed amounts only; timeline strings are never summed. */
-export function buildScheduleTable(lines: PhaseRow[]): string[][] {
+export function buildScheduleTable(lines: PhaseRow[], overallTimeline?: string): string[][] {
   lines = lines.map(line => ({
     ...line, consultant: line.consultant || (line.feeType ? "Unassigned consultant" : ""),
   }));
   const consultants = Array.from(new Set(lines.map(line => line.consultant).filter(Boolean)));
+  if (!consultants.length) consultants.push("Fees");
   const phases = new Map<string, PhaseRow[]>();
   for (const line of lines) {
     // New proposal sources provide identity so same-name phases remain distinct.
@@ -37,18 +38,23 @@ export function buildScheduleTable(lines: PhaseRow[]): string[][] {
     ].join("\n");
   };
   const rows = Array.from(phases.values(), entries => [
-    entries[0].phase, entries[0].timeline || "Not specified",
+    entries[0].phase,
     ...consultants.map(name => feeCell(entries.filter(line => line.consultant === name))),
-    fixedTotal(entries),
+    entries[0].timeline || "Not specified",
   ]);
+  const hasHourly = lines.some(line => line.feeType === "Hourly");
   return [
-    ["Phase", "Duration", ...consultants, "Fixed fees"],
+    ["Process Phase", "Fees", ...consultants.slice(1).map(() => ""), "Duration"],
+    ["", ...consultants, ""],
     ...rows,
-    ["Fixed-fee totals", "Not summed",
+    [hasHourly ? "Total (fixed fees)" : "Total",
       ...consultants.map(name => {
         const entries = lines.filter(line => line.consultant === name);
         return `${fixedTotal(entries)}${entries.some(line => line.feeType === "Hourly") ? "\n+ hourly fees" : ""}`;
       }),
-      `${fixedTotal(lines)}${lines.some(line => line.feeType === "Hourly") ? "\n+ hourly fees" : ""}`],
+      overallTimeline?.trim() || "Not specified"],
+    [hasHourly ? "Fixed Fee Subtotal" : "Lump Sum Fee",
+      `${fixedTotal(lines)}${hasHourly ? "\n+ hourly fees" : ""}`,
+      ...consultants.slice(1).map(() => ""), ""],
   ];
 }

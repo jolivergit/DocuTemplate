@@ -488,11 +488,14 @@ We agree to provide design services for the following phases:
 <p>project before loading the template. This is a field tag, not a Content Library</p>
 <p>passage and not <code>&lt;&lt;proposal_scope&gt;&gt;</code>. The original spelling</p>
 <p><code>{{proposal_schedule_table}}</code> also works.</p>
-<p>The generated table has one row per selected phase, its exact saved duration,</p>
-<p>one column per included consultant/fee-line name, and a fixed-fee total column.</p>
-<p>The final row totals fixed fees per consultant and across the proposal. Duplicate</p>
+<p>The generated table follows the proposal reference layout: <strong>Process Phase</strong> on</p>
+<p>the left, a merged <strong>Fees</strong> heading over consultant subcolumns, and <strong>Duration</strong></p>
+<p>on the right. Each selected phase has one row. <strong>Total</strong> shows each consultant&#x27;s</p>
+<p>fixed fees; <strong>Lump Sum Fee</strong> spans the consultant columns underneath. Duplicate</p>
 <p>fee lines for a consultant in a phase are combined. Same-name phases remain</p>
-<p>separate when prepared from the project.</p>
+<p>separate when prepared from the project. Headers and totals are bold, numeric</p>
+<p>and duration cells are centered, borders are light grey, and backgrounds are</p>
+<p>white with no text highlights.</p>
 <ul><li>Consultant headings come from the proposal&#x27;s fee-line names, not hardcoded</li></ul>
 <p>  &quot;Interior Design&quot; or &quot;MEP &amp; FP&quot; headings.</p>
 <ul><li>Hourly rates appear as rates and are excluded from fixed totals; totals flag</li></ul>
@@ -500,8 +503,13 @@ We agree to provide design services for the following phases:
 <ul><li>An absent consultant fee is a dash. An entered fixed fee with no amount makes</li></ul>
 <p>  the affected totals <strong>Incomplete</strong>, not a misleading partial total. Zero is</p>
 <p>  displayed as <code>$0</code>. Cents and credits are retained.</p>
-<ul><li>Missing phase timelines say <strong>Not specified</strong>. Durations are never added;</li></ul>
-<p>  the final duration cell says <strong>Not summed</strong> because phases may overlap.</p>
+<ul><li>Missing phase timelines say <strong>Not specified</strong>. The bottom duration cell spans</li></ul>
+<p>  both total rows and shows the project&#x27;s saved <strong>General timeline</strong> exactly.</p>
+<p>  For example, save <code>29–33 weeks</code> there to reproduce the reference&#x27;s overall</p>
+<p>  duration. If absent, it says <strong>Not specified</strong>. Durations are never added</p>
+<p>  because phases may overlap.</p>
+<ul><li>For hourly proposals the footer is labeled <strong>Total (fixed fees)</strong> and **Fixed</li></ul>
+<p>  Fee Subtotal**, not a misleading lump-sum price; hourly fees are flagged.</p>
 <ul><li>Only selected phases are included. An explicitly empty selection clears the</li></ul>
 <p>  marker. Issued proposal phase/fee snapshots remain authoritative.</p>
 <ul><li>Existing <code>{{fees_table}}</code> / <code>{{proposal_phases_table}}</code> templates and consultant</li></ul>
@@ -548,7 +556,7 @@ M {{ch_mobile}}</code></pre>
 <p>Team ordering, assigned-only scope and email visibility are unchanged. Additional Services uses its own items, not Standard phase fees.</p>
 <h4 id="generated-tables-and-consultant-contracts">Generated tables and consultant contracts</h4>
 <p>Put table placeholders <strong>directly in the Google Docs template body</strong>, not inside a saved content passage.</p>
-<div class="table-wrap"><table><thead><tr><th scope="col">Compact tag</th><th scope="col">Original tag / result</th></tr></thead><tbody><tr><td><code>{{fees_table}}</code></td><td><code>{{proposal_phases_table}}</code>; selected phase/timeline/consultant/fee table</td></tr><tr><td><code>{{schedule_table}}</code></td><td><code>{{proposal_schedule_table}}</code>; one row per selected phase, consultant columns, durations and fixed-fee totals</td></tr><tr><td><code>{{as_table}}</code></td><td><code>{{additional_services_table}}</code>; Additional Services description/amount table</td></tr><tr><td><code>{{cons_table}}</code></td><td><code>{{consultant_phases_table}}</code>; selected consultant&#x27;s phase/fee table, in consultant-contract generation only</td></tr><tr><td><code>{{cons_name}}</code>, <code>{{cons_total}}</code></td><td><code>{{consultant_name}}</code>, <code>{{consultant_total}}</code>; consultant name and fixed-fee total, in consultant contracts only</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Compact tag</th><th scope="col">Original tag / result</th></tr></thead><tbody><tr><td><code>{{fees_table}}</code></td><td><code>{{proposal_phases_table}}</code>; selected phase/timeline/consultant/fee table</td></tr><tr><td><code>{{schedule_table}}</code></td><td><code>{{proposal_schedule_table}}</code>; grouped Fees header, consultant subcolumns, phase durations, Total and Lump Sum Fee rows</td></tr><tr><td><code>{{as_table}}</code></td><td><code>{{additional_services_table}}</code>; Additional Services description/amount table</td></tr><tr><td><code>{{cons_table}}</code></td><td><code>{{consultant_phases_table}}</code>; selected consultant&#x27;s phase/fee table, in consultant-contract generation only</td></tr><tr><td><code>{{cons_name}}</code>, <code>{{cons_total}}</code></td><td><code>{{consultant_name}}</code>, <code>{{consultant_total}}</code>; consultant name and fixed-fee total, in consultant contracts only</td></tr></tbody></table></div>
 <p>Consultant contracts also accept <code>prop_name</code>, <code>prop_date</code> and the compact firm tags for the fields that flow supplies. <strong>In that separate contract flow, <code>prop_date</code> retains the original contract meaning: proposal signed date</strong>, not the Standard proposal-preparation date described above.</p>
 <h4 id="invoice-templates">Invoice templates</h4>
 <p>Use <strong>Generate Doc</strong> on the invoice for current invoice/firm values. Generation no longer clears or writes the personal field bank. The new and original names map to the same local preparation values. Standalone Doc Builder can also show read-only compact aliases for existing firm/legacy-invoice bank values; those reflect the saved bank value, not a freshly loaded invoice. Personal/custom rows are still editable under their original names.</p>

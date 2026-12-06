@@ -377,7 +377,10 @@ export async function generateDocument(
 
   if (hasPhaseTable && phasesData.length > 0) {
     for (const tag of phaseTableTags) await insertPhaseTable(docs, newDocId, `{{${tag}}}`, phasesData);
-    for (const tag of scheduleTableTags) await insertPhaseTable(docs, newDocId, `{{${tag}}}`, phasesData, "schedule");
+    const timelineName = ["project_general_timeline", "project_timeline", "proj_time"].find(name => fieldValueLookup.has(name));
+    if (scheduleTableTags.length && timelineName) usedFields.add(timelineName);
+    for (const tag of scheduleTableTags) await insertPhaseTable(docs, newDocId, `{{${tag}}}`, phasesData, "schedule",
+      timelineName ? fieldValueLookup.get(timelineName) : undefined);
   }
 
   if (hasAsTable && additionalServicesData.length > 0) {

@@ -7,6 +7,7 @@ import { PROPOSAL_SOURCE_FIELD_PREFIX } from "@shared/proposal-template-fields";
 import { storage } from "../storage";
 import { withBuiltinAliases } from "@shared/builtin-template-tags";
 import { buildScheduleTable } from "./proposal-schedule-table";
+import { scheduleStructureRequests, scheduleTextRequests } from "./proposal-schedule-format";
 
 test("explicit empty project scope clears its table placeholder without reading old personal table data", async () => {
   const readField = storage.getFieldValueByName;
@@ -72,12 +73,14 @@ test("schedule layout groups phases and totals the example's consultant fees wit
     { phaseId: `${index}`, phase: phase!, timeline, consultant: "Interior Design", feeType: "Fixed", amount: design },
     ...(engineering ? [{ phaseId: `${index}`, phase: phase!, timeline, consultant: "MEP & FP", feeType: "Fixed", amount: engineering }] : []),
   ]);
-  const grid = buildScheduleTable(rows);
-  assert.deepEqual(grid[0], ["Phase", "Duration", "Interior Design", "MEP & FP", "Fixed fees"]);
-  assert.equal(grid.length, 7);
-  assert.deepEqual(grid[3], ["Documentation", "4 weeks", "$8,000", "$8,000", "$16,000"]);
-  assert.deepEqual(grid.at(-1), ["Fixed-fee totals", "Not summed", "$19,000", "$12,250", "$31,250"]);
-  assert.equal(grid[1][3], "—", "an absent consultant fee is not a missing fixed amount");
+  const grid = buildScheduleTable(rows, "29–33 weeks");
+  assert.deepEqual(grid[0], ["Process Phase", "Fees", "", "Duration"]);
+  assert.deepEqual(grid[1], ["", "Interior Design", "MEP & FP", ""]);
+  assert.equal(grid.length, 9);
+  assert.deepEqual(grid[4], ["Documentation", "$8,000", "$8,000", "4 weeks"]);
+  assert.deepEqual(grid.at(-2), ["Total", "$19,000", "$12,250", "29–33 weeks"]);
+  assert.deepEqual(grid.at(-1), ["Lump Sum Fee", "$31,250", "", ""]);
+  assert.equal(grid[2][2], "—", "an absent consultant fee is not a missing fixed amount");
 });
 
 test("schedule keeps missing amounts incomplete and hourly rates outside fixed totals", () => {
@@ -89,10 +92,12 @@ test("schedule keeps missing amounts incomplete and hourly rates outside fixed t
     { phase: "Site visits", consultant: "Studio", feeType: "Hourly", amount: null },
     { phase: "No fees", consultant: "", feeType: "", amount: null },
   ]);
-  assert.deepEqual(grid[1], ["Design", "Not specified", "$100.25\n$150/hour", "Incomplete", "Incomplete"]);
-  assert.deepEqual(grid[2], ["Site visits", "Not specified", "Hourly (rate not specified)", "—", "—"]);
-  assert.equal(grid.at(-1)!.at(-1), "Incomplete\n+ hourly fees");
-  assert.equal(grid[3][0], "No fees");
+  assert.deepEqual(grid[2], ["Design", "$100.25\n$150/hour", "Incomplete", "Not specified"]);
+  assert.deepEqual(grid[3], ["Site visits", "Hourly (rate not specified)", "—", "Not specified"]);
+  assert.equal(grid.at(-1)![1], "Incomplete\n+ hourly fees");
+  assert.equal(grid.at(-1)![0], "Fixed Fee Subtotal");
+  assert.equal(grid.at(-2)!.at(-1), "Not specified", "no arithmetic-based overall duration");
+  assert.equal(grid[4][0], "No fees");
 });
 
 test("same-name phases retain identity, cents, zero and credits in the schedule", () => {
@@ -102,43 +107,85 @@ test("same-name phases retain identity, cents, zero and credits in the schedule"
     { phaseId: "b", phase: "Review", consultant: "Studio", feeType: "Fixed", amount: "-0.30" },
     { phaseId: "c", phase: "Other", consultant: "", feeType: "Fixed", amount: "0" },
   ]);
-  assert.equal(grid.length, 5);
-  assert.equal(grid[1][2], "$0.30");
-  assert.equal(grid[2][2], "-$0.30");
-  assert.equal(grid.at(-1)!.at(-1), "$0");
-  assert(grid[0].includes("Unassigned consultant"));
+  assert.equal(grid.length, 7);
+  assert.equal(grid[2][1], "$0.30");
+  assert.equal(grid[3][1], "-$0.30");
+  assert.equal(grid.at(-1)![1], "$0");
+  assert(grid[1].includes("Unassigned consultant"));
 });
 
 test("schedule table aliases render consultant columns, retain evidence and never use personal scope", async () => {
-  for (const tag of ["schedule_table", "proposal_schedule_table"]) {
+  for (const [tag, count] of [["schedule_table", 2], ["proposal_schedule_table", 1]] as const) {
     const requests: any[] = [];
     let dimensions = { rows: 0, columns: 0 };
+    const merges: any[] = [];
     const docs = { documents: {
       batchUpdate: async ({ requestBody }: any) => {
         requests.push(...requestBody.requests);
         for (const request of requestBody.requests) if (request.insertTable) dimensions = request.insertTable;
+        for (const request of requestBody.requests) if (request.mergeTableCells) merges.push(request.mergeTableCells.tableRange);
         return { data: {} };
       },
       get: async () => ({ data: { body: { content: [
         { paragraph: { elements: [{ startIndex: 1, textRun: { content: `{{${tag}}}` } }] } },
-        { table: { tableRows: Array.from({ length: dimensions.rows }, (_, row) => ({
-          tableCells: Array.from({ length: dimensions.columns }, (_, col) => ({
-            content: [{ startIndex: 100 + row * 100 + col * 3 }],
-          })),
+        { startIndex: 2, table: { tableRows: Array.from({ length: dimensions.rows }, (_, row) => ({
+          tableCells: Array.from({ length: dimensions.columns }, (_, col) => {
+            const covering = merges.find(range => {
+              const head = range.tableCellLocation;
+              return row >= head.rowIndex && row < head.rowIndex + range.rowSpan &&
+                col >= head.columnIndex && col < head.columnIndex + range.columnSpan;
+            });
+            if (covering && (row !== covering.tableCellLocation.rowIndex || col !== covering.tableCellLocation.columnIndex)) return [];
+            return [{
+              tableCellStyle: { rowSpan: covering?.rowSpan || 1, columnSpan: covering?.columnSpan || 1 },
+              content: [{ startIndex: 100 + row * 100 + col * 3 }],
+            }];
+          }).flat(),
         })) } },
       ] } } }),
     } } as unknown as docs_v1.Docs;
     const drive = { files: { copy: async () => ({ data: { id: "schedule-copy" } }) } } as unknown as drive_v3.Drive;
-    const rows = [{ phaseId: "a", phase: "Planning", timeline: "2 weeks", consultant: "Studio", feeType: "Fixed", amount: "900" }];
+    const rows = [{ phaseId: "a", phase: "Planning", timeline: "2 weeks", consultant: "Studio", feeType: "Fixed", amount: "900" },
+      ...(count === 2 ? [{ phaseId: "a", phase: "Planning", timeline: "2 weeks", consultant: "Engineer", feeType: "Fixed", amount: "200" }] : [])];
     const result = await generateDocument("sample", { templateId: "original", templateName: "Example", outputName: "Example", sectionOrder: [],
       tagMappings: [{ tagName: tag, tagType: "field", fieldValueId: `${PROPOSAL_SOURCE_FIELD_PREFIX}${tag}`, customContent: null, snippetId: null }],
-    }, docs, drive, { [tag]: "", _proposal_phases_json: JSON.stringify(rows) });
-    assert.deepEqual({ rows: dimensions.rows, columns: dimensions.columns }, { rows: 3, columns: 4 });
-    assert(requests.some(request => request.insertText?.text === "Fixed-fee totals"));
+    }, docs, drive, { [tag]: "", _proposal_phases_json: JSON.stringify(rows), project_general_timeline: "9 weeks total" });
+    assert.deepEqual({ rows: dimensions.rows, columns: dimensions.columns }, { rows: 5, columns: count + 2 });
+    assert.equal(merges.length, count === 2 ? 5 : 3);
+    assert(requests.some(request => request.insertText?.text === "Lump Sum Fee"));
+    assert(requests.some(request => request.insertText?.text === "9 weeks total"));
     assert(requests.some(request => request.insertText?.text === "$900"));
+    assert.deepEqual(requests.flatMap(request => request.insertText ? [request.insertText.text] : []).sort(),
+      buildScheduleTable(rows, "9 weeks total").flat().filter(Boolean).sort(), "populate only the correct merged head cells");
     assert.deepEqual(result.inputs.phases, rows);
+    assert.equal(result.inputs.fields.project_general_timeline, "9 weeks total");
     assert(!requests.some(request => request.replaceAllText?.containsText.text === `{{${tag}}}`));
   }
+});
+
+test("schedule formatting matches grouped headers and merged footer without highlights", () => {
+  for (const consultants of [1, 2, 4]) {
+    const columns = consultants + 2;
+    const requests = scheduleStructureRequests(42, 9, columns, 468);
+    const ranges = requests.flatMap(request => request.mergeTableCells ? [request.mergeTableCells.tableRange!] : []);
+    assert(ranges.some(range => range.tableCellLocation!.rowIndex === 0 && range.rowSpan === 2 && range.tableCellLocation!.columnIndex === 0));
+    assert(ranges.some(range => range.tableCellLocation!.rowIndex === 7 && range.rowSpan === 2 && range.tableCellLocation!.columnIndex === columns - 1));
+    if (consultants > 1) {
+      assert(ranges.some(range => range.tableCellLocation!.rowIndex === 0 && range.columnSpan === consultants));
+      assert(ranges.some(range => range.tableCellLocation!.rowIndex === 8 && range.columnSpan === consultants));
+    }
+    const widths = requests.flatMap(request => request.updateTableColumnProperties ? [request.updateTableColumnProperties.tableColumnProperties!.width!.magnitude!] : []);
+    assert(Math.abs(widths.reduce((sum, width) => sum + width, 0) - 468) < 0.001);
+  }
+  const styles = scheduleTextRequests([
+    { index: 20, row: 0, column: 0, text: "Process Phase" },
+    { index: 30, row: 2, column: 1, text: "$900" },
+    { index: 40, row: 8, column: 1, text: "$31,250" },
+  ], 9);
+  const text = styles.flatMap(request => request.updateTextStyle ? [request.updateTextStyle] : []);
+  assert.deepEqual(text.map(style => style.textStyle!.bold), [true, false, true]);
+  assert.equal(text[1].range!.startIndex, 43, "later styling accounts for earlier inserted text");
+  assert(text.every(style => style.fields!.includes("backgroundColor") && !style.textStyle!.backgroundColor), "reset any inherited highlight");
 });
 
 test("schedule requires Standard source before copy, while custom same-name fields remain ordinary", async () => {

@@ -50,14 +50,21 @@ footer { border-top:1px solid #ddd; margin-top:44px; padding-top:16px; color:#66
 <p>Reviewed December 6, 2026 · UAT results have not been filled in</p>
 <p>Use this alongside the Studio PM User Guide. UAT means user acceptance testing: you try real workflows and decide whether the app meets your needs. These are instructions and expected outcomes, not a report that the scenarios passed.</p>
 <h3 id="schedule-and-consultant-fees-december-6-2026">Schedule and consultant fees — December 6, 2026</h3>
-<p>Development verification: type check and production build passed. The Google</p>
-<p>service/client suite (38 checks), proposal document/source suite (34), and</p>
-<p>proposal scope suite (11) passed: 83 total. Five new checks cover sample totals</p>
+<p>Development verification: the original schedule addition passed type check and</p>
+<p>production build, the Google service/client suite (38 checks), proposal</p>
+<p>document/source suite (34), and proposal scope suite (11): 83 total.</p>
+<p>Those checks cover sample totals</p>
 <p>($19,000 + $12,250 = $31,250), missing/zero/decimal/credit amounts, hourly</p>
 <p>exclusions, same-name phase identity, both schedule aliases, input evidence,</p>
 <p>empty selections and custom-field compatibility. Google calls were mocked.</p>
 <p>No live Google layout or signed-in generation journey was verified.</p>
-<div class="table-wrap"><table><thead><tr><th scope="col">ID</th><th scope="col">Action</th><th scope="col">Expected result</th><th scope="col">Result</th></tr></thead><tbody><tr><td>G30</td><td>Put <code>{{schedule_table}}</code> on its own paragraph outside any table. Prepare a Draft Standard proposal with multiple consultant fee lines and generate.</td><td>One phase row with exact saved duration, dynamic consultant columns, fixed row totals and a fixed-total footer. No manually maintained duplicate fees.</td><td>Not run</td></tr><tr><td>G31</td><td>Mix fixed and hourly lines; include a zero amount and a blank fixed amount.</td><td>Zero is <code>$0</code>, hourly rates stay out of fixed totals and are called out separately, affected incomplete fixed totals are labeled Incomplete. Durations are not summed.</td><td>Not run</td></tr><tr><td>G32</td><td>Select only some phases, including two with identical names. Repeat with an explicitly empty selection.</td><td>Only selected phase identities appear in order; same-name phases remain separate. Empty selection clears the marker, with no personal-bank fallback.</td><td>Not run</td></tr><tr><td>G33</td><td>Use an existing <code>{{fees_table}}</code> template, then the new <code>{{proposal_schedule_table}}</code> alias.</td><td>Existing fee/contract layouts remain unchanged; the new alias generates the schedule matrix.</td><td>Not run</td></tr></tbody></table></div>
+<p>Reference-layout revision: type check and server build passed; 84 relevant</p>
+<p>checks passed (39 Google/client, 34 document/source and 11 scope checks).</p>
+<p>Coverage includes one- and two-consultant merged-table population, grouped</p>
+<p>headers, vertical duration merges, merged lump-sum cells, bold/reset-highlight</p>
+<p>format requests, width allocation and saved overall-timeline evidence. Live</p>
+<p>Google appearance remains unverified.</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">ID</th><th scope="col">Action</th><th scope="col">Expected result</th><th scope="col">Result</th></tr></thead><tbody><tr><td>G30</td><td>Put <code>{{schedule_table}}</code> on its own paragraph outside any table. Prepare a Draft Standard proposal with multiple consultant fee lines and generate.</td><td>Process Phase at left; merged Fees over consultant subheadings; Duration at right. One row per phase, Total and merged Lump Sum Fee rows. Overall duration spans both footer rows and uses the saved General timeline. Bold headers/totals, light borders, no highlights.</td><td>Not run</td></tr><tr><td>G31</td><td>Mix fixed and hourly lines; include a zero amount and a blank fixed amount.</td><td>Zero is <code>$0</code>, hourly rates stay out of fixed totals and are called out separately, affected incomplete fixed totals are labeled Incomplete. Durations are not summed.</td><td>Not run</td></tr><tr><td>G32</td><td>Select only some phases, including two with identical names. Repeat with an explicitly empty selection.</td><td>Only selected phase identities appear in order; same-name phases remain separate. Empty selection clears the marker, with no personal-bank fallback.</td><td>Not run</td></tr><tr><td>G33</td><td>Use an existing <code>{{fees_table}}</code> template, then the new <code>{{proposal_schedule_table}}</code> alias.</td><td>Existing fee/contract layouts remain unchanged; the new alias generates the schedule matrix.</td><td>Not run</td></tr></tbody></table></div>
 <h3 id="reusable-proposal-scope-december-6-2026">Reusable proposal scope — December 6, 2026</h3>
 <p>Development verification: 11 new scope checks plus 34 document/source checks,</p>
 <p>33 Google-service checks and 18 project-work checks passed (96 total).</p>

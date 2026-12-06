@@ -8,17 +8,25 @@ Use this alongside the Studio PM User Guide. UAT means user acceptance testing: 
 
 ### Schedule and consultant fees — December 6, 2026
 
-Development verification: type check and production build passed. The Google
-service/client suite (38 checks), proposal document/source suite (34), and
-proposal scope suite (11) passed: 83 total. Five new checks cover sample totals
+Development verification: the original schedule addition passed type check and
+production build, the Google service/client suite (38 checks), proposal
+document/source suite (34), and proposal scope suite (11): 83 total.
+Those checks cover sample totals
 ($19,000 + $12,250 = $31,250), missing/zero/decimal/credit amounts, hourly
 exclusions, same-name phase identity, both schedule aliases, input evidence,
 empty selections and custom-field compatibility. Google calls were mocked.
 No live Google layout or signed-in generation journey was verified.
 
+Reference-layout revision: type check and server build passed; 84 relevant
+checks passed (39 Google/client, 34 document/source and 11 scope checks).
+Coverage includes one- and two-consultant merged-table population, grouped
+headers, vertical duration merges, merged lump-sum cells, bold/reset-highlight
+format requests, width allocation and saved overall-timeline evidence. Live
+Google appearance remains unverified.
+
 | ID | Action | Expected result | Result |
 | --- | --- | --- | --- |
-| G30 | Put `{{schedule_table}}` on its own paragraph outside any table. Prepare a Draft Standard proposal with multiple consultant fee lines and generate. | One phase row with exact saved duration, dynamic consultant columns, fixed row totals and a fixed-total footer. No manually maintained duplicate fees. | Not run |
+| G30 | Put `{{schedule_table}}` on its own paragraph outside any table. Prepare a Draft Standard proposal with multiple consultant fee lines and generate. | Process Phase at left; merged Fees over consultant subheadings; Duration at right. One row per phase, Total and merged Lump Sum Fee rows. Overall duration spans both footer rows and uses the saved General timeline. Bold headers/totals, light borders, no highlights. | Not run |
 | G31 | Mix fixed and hourly lines; include a zero amount and a blank fixed amount. | Zero is `$0`, hourly rates stay out of fixed totals and are called out separately, affected incomplete fixed totals are labeled Incomplete. Durations are not summed. | Not run |
 | G32 | Select only some phases, including two with identical names. Repeat with an explicitly empty selection. | Only selected phase identities appear in order; same-name phases remain separate. Empty selection clears the marker, with no personal-bank fallback. | Not run |
 | G33 | Use an existing `{{fees_table}}` template, then the new `{{proposal_schedule_table}}` alias. | Existing fee/contract layouts remain unchanged; the new alias generates the schedule matrix. | Not run |

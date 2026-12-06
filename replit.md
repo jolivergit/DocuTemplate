@@ -27,7 +27,7 @@ Generate Google Documents from customizable templates. Templates support:
 - **Field Tags** `{{field_name}}` — Simple key-value data (firm_name → "Oliver Studios")
 - **Content Tags** `<<content_name>>` — Rich text snippets (introductions, sections)
 - **Special Tag** `{{proposal_phases_table}}` — Inserts selected phases, optional timelines, consultants and fees from `_proposal_phases_json`
-- **Special Tag** `{{schedule_table}}` / `{{proposal_schedule_table}}` — Standard proposal matrix: phase, saved duration, dynamic consultant columns and fixed-fee totals. Hourly rates are separate; missing fixed amounts make totals incomplete; durations are not summed. Existing fee/consultant contract layouts are unchanged.
+- **Special Tag** `{{schedule_table}}` / `{{proposal_schedule_table}}` — Standard proposal reference layout: Process Phase, grouped Fees/consultant subheadings, Duration, consultant Total and merged Lump Sum Fee rows. Overall duration is the saved General timeline, never a sum. Hourly rates are separate; missing fixed amounts make totals incomplete. Existing fee/consultant contract layouts are unchanged.
 - **Special Tag** `{{additional_services_table}}` — Inserts description-and-amount rows from `_additional_services_json`
 
 Standard field names auto-populated from the profile and from project document preparation:
