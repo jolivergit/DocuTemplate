@@ -45,6 +45,7 @@ for (const suffix of ["description", "amount", "amount_raw"]) catalogNames.add(`
 const details: Record<string, [string, string]> = {
   project_name: ["Project name", "The project's saved name."],
   project_description: ["Project description", "The project's saved description."],
+  project_start_date: ["Anticipated start date", "The project's current anticipated design start date, formatted MM.DD.YYYY. Not the project creation or proposal date; blank until set."],
   project_address: ["Project site address", "The complete job-site address, not the client's mailing address."],
   project_general_timeline: ["Project timeline", "The saved overall project duration; not a sum of phase durations."],
   project_timeline: ["Project timeline", "The saved overall project duration; not a sum of phase durations."],

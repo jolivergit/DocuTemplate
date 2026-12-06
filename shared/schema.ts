@@ -1,8 +1,9 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, timestamp, integer, serial, numeric, uniqueIndex, index, boolean, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, timestamp, integer, serial, numeric, uniqueIndex, index, boolean, jsonb, date } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { reimbursableEstimateSchema } from "./reimbursable-estimate";
+import { projectStartDateSchema } from "./project-start-date";
 import { projectSiteAddressShape } from "./project-site-address";
 import type { PhaseScopeCopy } from "./proposal-narrative";
 
@@ -273,6 +274,7 @@ export const leads = pgTable("leads", {
   estimatedReimbursableExpenses: numeric("estimated_reimbursable_expenses", { precision: 12, scale: 2 }),
   status: text("status").notNull().default("Lead"),
   generalTimeline: text("general_timeline"),
+  anticipatedStartDate: date("anticipated_start_date", { mode: "string" }),
   siteAddressLine1: text("site_address_line_1"),
   siteAddressLine2: text("site_address_line_2"),
   siteCity: text("site_city"),
@@ -303,6 +305,7 @@ export const insertLeadSchema = createInsertSchema(leads).omit({
   probability: z.enum(LEAD_PROBABILITIES).default("LOW"),
   status: z.enum(LEAD_STATUSES).default("Lead"),
   generalTimeline: z.string().trim().max(500).nullable().optional(),
+  anticipatedStartDate: projectStartDateSchema,
   ...projectSiteAddressShape,
   squareFootage: z.string().optional().nullable(),
   potentialFee: z.string().optional().nullable(),

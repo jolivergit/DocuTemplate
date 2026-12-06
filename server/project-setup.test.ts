@@ -225,6 +225,26 @@ test("inline setup and project roles preserve firm and assigned-project boundari
       assert.equal(cleared.body.estimatedReimbursableExpenses, null);
       assert.equal((await api("admin", "GET", base)).body.estimatedReimbursableExpenses, null);
     });
+    await t.test("anticipated start dates persist, reject invalid/stale/unauthorized writes, and clear only explicitly", async () => {
+      const before = (await api("admin", "GET", base)).body;
+      assert.equal(before.anticipatedStartDate, null);
+      const saved = await api("admin", "PATCH", `${base}/setup`, { version: before.setupVersion, anticipatedStartDate: "2026-07-29" });
+      assert.equal(saved.status, 200); assert.equal(saved.body.anticipatedStartDate, "2026-07-29");
+      assert.equal(saved.body.estimatedReimbursableExpenses, before.estimatedReimbursableExpenses);
+      assert.deepEqual(saved.body.companies, before.companies);
+      assert.equal((await api("admin", "PATCH", `${base}/setup`, { version: before.setupVersion, anticipatedStartDate: null })).status, 409);
+      for (const value of ["2026-02-29", "2026-02-30", "07.29.2026", "2026-07-29T00:00:00Z", 20260729])
+        assert.equal((await api("admin", "PATCH", `${base}/setup`, { version: saved.body.setupVersion, anticipatedStartDate: value })).status, 400);
+      for (const actor of ["unassigned", "foreign"])
+        assert([403, 404].includes((await api(actor, "PATCH", `${base}/setup`, {
+          version: saved.body.setupVersion, anticipatedStartDate: "2027-01-01",
+        }, actor === "foreign" ? foreignFirm : firm)).status));
+      const metadata = await api("admin", "PATCH", `${base}/setup`, { version: saved.body.setupVersion, description: before.description });
+      assert.equal(metadata.body.anticipatedStartDate, "2026-07-29");
+      const cleared = await api("admin", "PATCH", `${base}/setup`, { version: metadata.body.setupVersion, anticipatedStartDate: " " });
+      assert.equal(cleared.status, 200); assert.equal(cleared.body.anticipatedStartDate, null);
+      assert.equal((await api("admin", "GET", base)).body.anticipatedStartDate, null);
+    });
     await t.test("last admin protection applies to team, old access endpoint and firm removal; owner recovers legacy", async () => {
       team = await teamFor(id);
       const oneAdmin = await api("second", "PUT", `${base}/team`, { version: team.version, members: [row("admin", ["Project Admin"]), row("second", ["Designer"])] });

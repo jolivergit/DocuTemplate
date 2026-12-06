@@ -1,4 +1,5 @@
 import { formatReimbursableEstimate } from "./reimbursable-estimate";
+import { formatProjectStartDate } from "./project-start-date";
 import type { LeadWithCompanies, Profile, ProposalWithPhases } from "./schema";
 import type { ProjectTeam } from "./project-setup";
 import { builtinAliasBindings, withBuiltinAliases } from "./builtin-template-tags";
@@ -70,6 +71,7 @@ export function buildProposalTemplateFields(
     probability: project.probability, potential_fee: money(project.potentialFee),
     estimated_reimbursable_expenses: formatReimbursableEstimate(project.estimatedReimbursableExpenses),
     created_date: date(project.createdAt), updated_date: date(project.updatedAt),
+    start_date: formatProjectStartDate(project.anticipatedStartDate),
   });
   put("firm_", {
     name: profile?.name, contact_name: profile?.contactName, contact_title: profile?.contactTitle,

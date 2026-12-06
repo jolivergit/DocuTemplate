@@ -206,6 +206,11 @@ No top header bar. Full-screen two-column split:
 - `id` — Serial integer (the project number)
 - `projectName`, `description`
 - `squareFootage`, `potentialFee`
+- Optional `anticipatedStartDate` is a date-only project planning value, edited
+  in Project basics. `proj_start` / `project_start_date` use the current saved
+  value in MM.DD.YYYY format, without a timezone shift or a creation/date-sent
+  fallback. It is project metadata, not a new proposal financial snapshot;
+  existing generated-document history retains the values actually used.
 - Optional `estimatedReimbursableExpenses` is a USD estimate, not a phase fee
   or an actual invoice expense. Save through the existing versioned inline
   Project basics form. Standard drafts use the current project default; scope

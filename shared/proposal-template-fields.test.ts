@@ -6,6 +6,22 @@ import { buildProposalTemplateFields, templateSlug } from "./proposal-template-f
 import { compactBuiltinTag } from "./builtin-template-tags";
 
 const now = new Date("2026-11-24T12:00:00Z");
+test("project start tags are explicit current project dates, not creation or proposal dates, and preserve custom ownership", () => {
+  const f = fixture();
+  let fields = buildProposalTemplateFields(f.proposal, f.project, f.profile, f.team, now).fields;
+  assert.equal(fields.proj_start, ""); assert.equal(fields.project_start_date, "");
+  f.project.anticipatedStartDate = "2026-07-29";
+  fields = buildProposalTemplateFields(f.proposal, f.project, f.profile, f.team, now).fields;
+  assert.equal(fields.proj_start, "07.29.2026"); assert.equal(fields.project_start_date, "07.29.2026");
+  assert.notEqual(fields.proj_start, fields.proj_created);
+  f.project.anticipatedStartDate = "2028-02-29";
+  assert.equal(buildProposalTemplateFields(f.proposal, f.project, f.profile, f.team, now).fields.proj_start, "02.29.2028");
+  const custom = buildProposalTemplateFields(f.proposal, f.project, f.profile, f.team, now, ["proj_start"]);
+  assert(!Object.hasOwn(custom.fields, "proj_start")); assert(custom.aliasConflicts?.includes("proj_start"));
+  assert.equal(custom.fields.project_start_date, "02.29.2028");
+  f.project.anticipatedStartDate = null;
+  assert.equal(buildProposalTemplateFields(f.proposal, f.project, f.profile, f.team, now).fields.proj_start, "");
+});
 test("reimbursable tags are separate estimates, preserve issued blanks, and protect custom aliases", () => {
   const f = fixture();
   const before = buildProposalTemplateFields(f.proposal, f.project, f.profile, f.team, now).fields;

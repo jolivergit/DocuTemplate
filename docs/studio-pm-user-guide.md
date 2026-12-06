@@ -253,6 +253,31 @@ Use `{{client_address}}` only when you mean the Client company's mailing address
 After editing, choose **Prepare document** again to load the saved values. Existing
 Google Docs are not rewritten when you change the project.
 
+### Set the anticipated start date
+
+Open the project → **Project details → Project basics**, choose an optional
+**Anticipated start date**, then **Save details**. This is the expected design
+start date, not the date the project record was created or the proposal was
+sent. Nothing is assumed if you leave it blank; clear the input and save to
+remove a previously entered date.
+
+In your proposal template or reusable library content, use:
+
+```text
+The anticipated start date for design work is {{proj_start}}.
+```
+
+The tag renders in `MM.DD.YYYY` format—for example, `07.29.2026`—without shifting
+the chosen day across time zones. Its longer spelling,
+`{{project_start_date}}`, works too. Both are listed under the project field
+reference in Doc Builder.
+
+The tag always reads the **current project value**, even when preparing an
+older proposal. Existing generated Google documents are not changed by a
+project edit. If unset, the tag renders blank; it does not substitute today's
+date, `proj_created` or `prop_date`. Any surrounding sentence remains in the
+document.
+
 ### Set estimated reimbursable expenses
 
 Open the project → **Project details → Project basics**. Enter an optional USD
@@ -961,6 +986,7 @@ M {{ch_mobile}}
 | `proj_probability`, `proj_fee` | Opportunity probability and potential fee; `project_probability`, `project_potential_fee` |
 | `proj_reimb` | Current project estimated reimbursable expenses; `project_estimated_reimbursable_expenses` |
 | `proj_created`, `proj_updated` | `project_created_date`, `project_updated_date` |
+| `proj_start` | Current project anticipated design start date, `MM.DD.YYYY`; `project_start_date`. Blank if unset, never inferred from record dates. |
 | `prop_id`, `prop_name`, `prop_desc`, `prop_type`, `prop_status` | `proposal_id`, `proposal_name`, `proposal_description`, `proposal_type`, `proposal_status` |
 | `prop_date` | `proposal_date`: sent date when present, otherwise today's preparation/generation date |
 | `prop_created`, `prop_updated` | Proposal-record creation/update dates; `proposal_created_date`, `proposal_updated_date` |
@@ -1088,6 +1114,7 @@ Only referenced/mapped fields are inserted; making a value available does not au
 | `{{project_potential_fee}}` | Formatted pipeline potential fee; not the approved proposal fee |
 | `{{project_estimated_reimbursable_expenses}}` | Current project expense estimate, formatted USD; blank if unset, `$0` for explicit zero |
 | `{{project_created_date}}`, `{{project_updated_date}}` | Project record dates |
+| `{{project_start_date}}` | Current project anticipated design start date, formatted `MM.DD.YYYY`; short tag `{{proj_start}}`, blank if unset |
 | `{{proposal_name}}`, `{{proposal_description}}` | Document record name and description |
 | `{{proposal_type}}`, `{{proposal_status}}` | Standard/Additional Services and the document status |
 | `{{proposal_id}}` | Document record identifier |

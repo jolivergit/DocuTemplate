@@ -16,6 +16,7 @@ export const BUILTIN_TAG_NAMES: Readonly<Record<string, string>> = {
   project_probability: "proj_probability", project_potential_fee: "proj_fee",
   project_estimated_reimbursable_expenses: "proj_reimb",
   project_created_date: "proj_created", project_updated_date: "proj_updated",
+  project_start_date: "proj_start",
   proposal_id: "prop_id", proposal_name: "prop_name", proposal_description: "prop_desc",
   proposal_type: "prop_type", proposal_status: "prop_status", proposal_date: "prop_date",
   proposal_date_sent: "prop_sent", proposal_date_signed: "prop_signed",

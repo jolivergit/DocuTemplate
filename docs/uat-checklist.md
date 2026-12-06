@@ -6,6 +6,18 @@ Reviewed December 6, 2026 · UAT results have not been filled in
 
 Use this alongside the Studio PM User Guide. UAT means user acceptance testing: you try real workflows and decide whether the app meets your needs. These are instructions and expected outcomes, not a report that the scenarios passed.
 
+### Anticipated project start date — December 6, 2026
+
+The project now has an optional date-only start value. Automated checks cover
+valid/leap/invalid dates, blank clearing, dotted formatting across time zones,
+custom-tag ownership and authorized versioned project saves. The scenarios
+below remain manual UAT, not an acceptance claim.
+
+| ID | Action | Expected result | Result |
+| --- | --- | --- | --- |
+| G40 | Open Project basics, set Anticipated start date, save and reopen. Change it, then clear and save. Try invalid dates and saving a stale form from another tab. | Date persists without changing its day. Invalid/stale writes do not replace saved data; the draft is retained. Clearing produces Not set. Other project details remain intact. | Not run |
+| G41 | Prepare a proposal template or library content using `{{proj_start}}` and `{{project_start_date}}`. Inspect Fields and generate using a test Google file. Repeat with the project value blank. | Both spellings show the current project date as MM.DD.YYYY; missing is blank, not a creation/sent/today fallback. Project edits do not rewrite previously generated Google files. Custom same-name fields retain their ownership. | Not run |
+
 ### Estimated reimbursable expenses — December 6, 2026
 
 Development checks passed for amount validation/formatting, authorized versioned

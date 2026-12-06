@@ -17,6 +17,7 @@ import { ProjectContextHeader } from "./project-context-header";
 import { phaseSectionSummary } from "@/lib/phase-section-summary";
 import { ProjectSectionHeader } from "@/components/project-section-header";
 import { formatReimbursableEstimate, reimbursableEstimateSchema } from "@shared/reimbursable-estimate";
+import { formatProjectStartDate, projectStartDateSchema } from "@shared/project-start-date";
 
 type Props = { lead: LeadWithCompanies; workDirty?: boolean; onDirtyChange?: (dirty: boolean) => void };
 type IdentityDraft = {
@@ -26,6 +27,7 @@ type IdentityDraft = {
   probability: string;
   potentialFee: string;
   estimatedReimbursableExpenses: string;
+  anticipatedStartDate: string;
   status: string;
   siteAddressLine1: string;
   siteAddressLine2: string;
@@ -40,6 +42,7 @@ const identityFrom = (lead: LeadWithCompanies): IdentityDraft => ({
   probability: lead.probability,
   potentialFee: lead.potentialFee ?? "",
   estimatedReimbursableExpenses: lead.estimatedReimbursableExpenses ?? "",
+  anticipatedStartDate: lead.anticipatedStartDate ?? "",
   status: lead.status,
   siteAddressLine1: lead.siteAddressLine1 ?? "",
   siteAddressLine2: lead.siteAddressLine2 ?? "",
@@ -78,6 +81,8 @@ export function ProjectSetup({ lead, workDirty = false, onDirtyChange }: Props) 
     mutationFn: (input: { body: IdentityDraft; version: number }) => {
       const estimate = reimbursableEstimateSchema.safeParse(input.body.estimatedReimbursableExpenses);
       if (!estimate.success) throw new Error(estimate.error.issues[0]?.message || "Enter a valid reimbursable estimate.");
+      const anticipatedStartDate = projectStartDateSchema.safeParse(input.body.anticipatedStartDate);
+      if (!anticipatedStartDate.success) throw new Error(anticipatedStartDate.error.issues[0]?.message || "Enter a valid anticipated start date.");
       return apiRequest<LeadWithCompanies>("PATCH", `/api/leads/${id}/setup`, {
         version: input.version,
         projectName: input.body.projectName.trim(),
@@ -86,6 +91,7 @@ export function ProjectSetup({ lead, workDirty = false, onDirtyChange }: Props) 
         probability: input.body.probability,
         potentialFee: input.body.potentialFee.trim() || null,
         estimatedReimbursableExpenses: estimate.data ?? null,
+        anticipatedStartDate: anticipatedStartDate.data ?? null,
         status: input.body.status,
         siteAddressLine1: input.body.siteAddressLine1.trim() || null,
         siteAddressLine2: input.body.siteAddressLine2.trim() || null,
@@ -222,7 +228,7 @@ export function ProjectSetup({ lead, workDirty = false, onDirtyChange }: Props) 
               <span className="flex items-center gap-3"><span className="grid h-9 w-9 place-items-center rounded-lg bg-primary/10 text-primary"><Layers3 className="h-4 w-4" /></span><span className="text-sm font-semibold">Project basics</span></span>
               {identityOpen ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
             </button>
-            {!identityOpen && <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1 pl-12 text-sm"><span className="font-medium">{lead.projectName}</span><span className="text-muted-foreground">{lead.status}</span><span className="text-muted-foreground">{lead.squareFootage ? `${Number(lead.squareFootage).toLocaleString()} sq ft` : "Area not set"}</span><span className="text-muted-foreground">Estimated reimbursable expenses: {formatReimbursableEstimate(lead.estimatedReimbursableExpenses) || "Not set"}</span></div>}
+            {!identityOpen && <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1 pl-12 text-sm"><span className="font-medium">{lead.projectName}</span><span className="text-muted-foreground">{lead.status}</span><span className="text-muted-foreground">{lead.squareFootage ? `${Number(lead.squareFootage).toLocaleString()} sq ft` : "Area not set"}</span><span className="text-muted-foreground">Estimated reimbursable expenses: {formatReimbursableEstimate(lead.estimatedReimbursableExpenses) || "Not set"}</span><span className="text-muted-foreground">Anticipated start date: {formatProjectStartDate(lead.anticipatedStartDate) || "Not set"}</span></div>}
             {identityOpen && <div className="mt-5 grid gap-4 sm:grid-cols-2">
               <fieldset disabled={identitySave.isPending} className="contents">
                 <label className="space-y-1.5 text-xs font-medium sm:col-span-2">Project name<Input autoComplete="off" maxLength={240} value={identity.projectName} onChange={event => setIdentity({ ...identity, projectName: event.target.value })} /></label>
@@ -232,6 +238,7 @@ export function ProjectSetup({ lead, workDirty = false, onDirtyChange }: Props) 
                 <label className="space-y-1.5 text-xs font-medium">Approx. area (sq ft)<Input inputMode="numeric" value={identity.squareFootage} onChange={event => setIdentity({ ...identity, squareFootage: event.target.value })} placeholder="Optional" /></label>
                 <label className="space-y-1.5 text-xs font-medium">Potential fee<Input inputMode="decimal" value={identity.potentialFee} onChange={event => setIdentity({ ...identity, potentialFee: event.target.value })} placeholder="Optional" /></label>
                  <label className="space-y-1.5 text-xs font-medium">Estimated reimbursable expenses<Input inputMode="decimal" value={identity.estimatedReimbursableExpenses} onChange={event => setIdentity({ ...identity, estimatedReimbursableExpenses: event.target.value })} placeholder="Optional USD amount" aria-describedby={`reimbursable-estimate-help-${id}`} /><span id={`reimbursable-estimate-help-${id}`} className="block font-normal text-muted-foreground">Separate from fixed fees; not actual expenses.</span></label>
+                 <label className="space-y-1.5 text-xs font-medium">Anticipated start date <span className="font-normal text-muted-foreground">Optional</span><Input type="date" min="0001-01-01" max="9999-12-31" value={identity.anticipatedStartDate} onChange={event => setIdentity({ ...identity, anticipatedStartDate: event.target.value })} /></label>
                 <div className="space-y-3 border-t pt-4 sm:col-span-2">
                   <p className="text-xs font-semibold">Project site address <span className="font-normal text-muted-foreground">Optional</span></p>
                   <div className="grid gap-4 sm:grid-cols-2">
