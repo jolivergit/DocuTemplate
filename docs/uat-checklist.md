@@ -6,6 +6,23 @@ Reviewed December 6, 2026 · UAT results have not been filled in
 
 Use this alongside the Studio PM User Guide. UAT means user acceptance testing: you try real workflows and decide whether the app meets your needs. These are instructions and expected outcomes, not a report that the scenarios passed.
 
+### Field sources and reference — December 6, 2026
+
+The existing Fields tab now combines actual values with read-only reference
+entries. No acceptance run is implied by this documentation.
+Development checks: all 40 document/source checks passed, including six new
+reference/ownership/search checks. Type checking and production build passed.
+The actual field-list component was visually inspected at 1100×900 and 390×844
+using synthetic props in an isolated, temporary preview. The signed-in page,
+clipboard permission interaction and complete mapping journey were not exercised
+in that preview. The preview files were removed afterward.
+
+| ID | Action | Expected result | Result |
+| --- | --- | --- | --- |
+| G34 | Open Doc Builder → Content Library → Fields before preparing a proposal. Search for project name, Contract Holder, timeline and schedule table; use All/Automatic/Custom. | Friendly names, source labels, descriptions and exact brace-wrapped tags are searchable. Reference entries show context instructions, have no edit/map action and do not create fields. | Not run |
+| G35 | Prepare a proposal, reopen Fields and inspect populated and blank project/contact fields. Select a real field to map, then copy another tag. | Loaded values and Not set are distinct from Reference. Original actual-value mapping works; copying alone never changes mappings. Generated table entries explain their output rather than claiming a fee preview. | Not run |
+| G36 | Save a personal field named proj_name, then inspect it and the automatic project_name entry. Copy with clipboard permission allowed and denied. | Personal field stays Custom and editable; automatic source remains separate/read-only. Copy includes braces and reports success only after a successful write; failure is visible. | Not run |
+
 ### Schedule and consultant fees — December 6, 2026
 
 Development verification: the original schedule addition passed type check and

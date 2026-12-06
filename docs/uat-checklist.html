@@ -49,6 +49,16 @@ footer { border-top:1px solid #ddd; margin-top:44px; padding-top:16px; color:#66
 <p>Practice scenarios and a blank acceptance-test record</p>
 <p>Reviewed December 6, 2026 · UAT results have not been filled in</p>
 <p>Use this alongside the Studio PM User Guide. UAT means user acceptance testing: you try real workflows and decide whether the app meets your needs. These are instructions and expected outcomes, not a report that the scenarios passed.</p>
+<h3 id="field-sources-and-reference-december-6-2026">Field sources and reference — December 6, 2026</h3>
+<p>The existing Fields tab now combines actual values with read-only reference</p>
+<p>entries. No acceptance run is implied by this documentation.</p>
+<p>Development checks: all 40 document/source checks passed, including six new</p>
+<p>reference/ownership/search checks. Type checking and production build passed.</p>
+<p>The actual field-list component was visually inspected at 1100×900 and 390×844</p>
+<p>using synthetic props in an isolated, temporary preview. The signed-in page,</p>
+<p>clipboard permission interaction and complete mapping journey were not exercised</p>
+<p>in that preview. The preview files were removed afterward.</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">ID</th><th scope="col">Action</th><th scope="col">Expected result</th><th scope="col">Result</th></tr></thead><tbody><tr><td>G34</td><td>Open Doc Builder → Content Library → Fields before preparing a proposal. Search for project name, Contract Holder, timeline and schedule table; use All/Automatic/Custom.</td><td>Friendly names, source labels, descriptions and exact brace-wrapped tags are searchable. Reference entries show context instructions, have no edit/map action and do not create fields.</td><td>Not run</td></tr><tr><td>G35</td><td>Prepare a proposal, reopen Fields and inspect populated and blank project/contact fields. Select a real field to map, then copy another tag.</td><td>Loaded values and Not set are distinct from Reference. Original actual-value mapping works; copying alone never changes mappings. Generated table entries explain their output rather than claiming a fee preview.</td><td>Not run</td></tr><tr><td>G36</td><td>Save a personal field named proj_name, then inspect it and the automatic project_name entry. Copy with clipboard permission allowed and denied.</td><td>Personal field stays Custom and editable; automatic source remains separate/read-only. Copy includes braces and reports success only after a successful write; failure is visible.</td><td>Not run</td></tr></tbody></table></div>
 <h3 id="schedule-and-consultant-fees-december-6-2026">Schedule and consultant fees — December 6, 2026</h3>
 <p>Development verification: the original schedule addition passed type check and</p>
 <p>production build, the Google service/client suite (38 checks), proposal</p>

@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { Plus, Search, Archive, Trash2, Settings, Variable, FileText, Edit2 } from "lucide-react";
+import { useState, useEffect, useMemo } from "react";
+import { Plus, Search, Archive, Trash2, Settings, Variable, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -34,6 +34,8 @@ import { useToast } from "@/hooks/use-toast";
 import type { ContentSnippet, Category, FieldValue, TagType } from "@shared/schema";
 import { PROPOSAL_SOURCE_FIELD_PREFIX } from "@shared/proposal-template-fields";
 import { BUILTIN_ALIAS_FIELD_PREFIX } from "@shared/builtin-template-tags";
+import { buildFieldReference } from "@/lib/field-reference";
+import { FieldReferenceList } from "@/components/field-reference-list";
 
 interface ContentLibraryProps {
   snippets: ContentSnippet[];
@@ -109,11 +111,7 @@ export function ContentLibrary({
     return matchesSearch && matchesCategory;
   });
 
-  const filteredFieldValues = fieldValues.filter(fieldValue => {
-    const matchesSearch = fieldValue.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      fieldValue.value.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesSearch;
-  });
+  const fieldReferenceRows = useMemo(() => buildFieldReference(fieldValues), [fieldValues]);
 
   const getCategoryById = (id: string | null) => {
     if (!id) return null;
@@ -334,84 +332,14 @@ export function ContentLibrary({
           </div>
         </>
       ) : (
-        <>
-          <ScrollArea className="flex-1">
-            {filteredFieldValues.length === 0 ? (
-              <div className="flex flex-col items-center justify-center h-full text-center px-6 py-12">
-                <Variable className="w-12 h-12 mb-3 text-muted-foreground" data-testid="icon-empty-fields" />
-                <p className="text-sm font-medium mb-1" data-testid="text-no-fields-title">No field values</p>
-                <p className="text-xs text-muted-foreground mb-4" data-testid="text-no-fields-description">
-                  {searchQuery 
-                    ? "Try adjusting your search" 
-                    : "Create field values to store reusable data for template tags"}
-                </p>
-                {!searchQuery && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setShowAddFieldValue(true)}
-                    data-testid="button-add-field-empty"
-                  >
-                    <Plus className="w-3 h-3" />
-                    Add Field
-                  </Button>
-                )}
-              </div>
-            ) : (
-              <div className="p-2 space-y-2">
-                {filteredFieldValues.map(fieldValue => (
-                  <div
-                    key={fieldValue.id}
-                    className="w-full rounded-lg border text-left transition-all hover-elevate p-3"
-                    data-testid={`card-field-value-${fieldValue.id}`}
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div
-                        className={`flex-1 min-w-0 ${
-                          selectedTag && selectedTagType === 'field' ? 'cursor-pointer' : 'cursor-default'
-                        }`}
-                        onClick={() => selectedTag && selectedTagType === 'field' && onFieldValueSelect(fieldValue)}
-                      >
-                        <code
-                          className="max-w-full break-all text-sm font-mono bg-muted px-2 py-0.5 rounded mb-1 inline-block"
-                          data-testid={`text-field-value-name-${fieldValue.id}`}
-                        >
-                          {fieldValue.name}
-                        </code>
-                        <p
-                          className="text-sm text-muted-foreground line-clamp-2 mt-1"
-                          data-testid={`text-field-value-value-${fieldValue.id}`}
-                        >
-                          {fieldValue.value}
-                        </p>
-                      </div>
-                      {!fieldValue.id.startsWith(PROPOSAL_SOURCE_FIELD_PREFIX) && !fieldValue.id.startsWith(BUILTIN_ALIAS_FIELD_PREFIX) && (
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-7 w-7 flex-shrink-0"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleFieldValueEdit(fieldValue);
-                          }}
-                          data-testid={`button-edit-field-value-${fieldValue.id}`}
-                        >
-                          <Edit2 className="w-4 h-4 text-muted-foreground" />
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </ScrollArea>
-
-          <div className="p-3 border-t flex-shrink-0">
-            <p className="text-xs text-muted-foreground" data-testid="text-total-fields">
-              {filteredFieldValues.length} of {fieldValues.length} fields
-            </p>
-          </div>
-        </>
+        <FieldReferenceList
+          rows={fieldReferenceRows}
+          searchQuery={searchQuery}
+          selectedTag={selectedTag}
+          selectedTagType={selectedTagType}
+          onFieldValueSelect={onFieldValueSelect}
+          onFieldValueEdit={handleFieldValueEdit}
+        />
       )}
 
       <AddContentDialog

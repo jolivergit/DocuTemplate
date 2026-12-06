@@ -671,6 +671,40 @@ Saving a library item makes it reusable; it does not mean it is assigned to the 
 
 Content can itself contain field tags, such as `{{firm_name}}`. Project-source tags listed below fill automatically inside selected content; you do not need to add a second custom tag or retype their values. Other personal/custom fields still need a mapping. Changing a saved personal library value can affect your later documents that use it, but not copies already created. The personal library is not automatically shared with your firm's team.
 
+### Find a field and understand its source
+
+Use the existing **Content Library → Fields** tab while building a template.
+Each entry shows a friendly name, the exact `{{placeholder}}`, an explanation,
+and a source label such as **From project**, **From proposal**, **From firm**,
+**From invoice**, **Generated table**, or **Custom field**.
+
+- Search by tag, meaning, source, original spelling, or loaded value.
+- Use **All / Automatic / Custom** to narrow the list.
+- **Copy tag** copies the full placeholder, including braces—not its value.
+  Clipboard errors are reported; you can also select the tag text manually.
+- Actual loaded fields show **Current value**. **Not set** means the field was
+  loaded but its saved value is blank. Generated tables show an output note,
+  not an invented monetary preview.
+- Automatic reference entries are also visible before loading a template or
+  preparing a proposal. **Reference** means there is no loaded value yet; read
+  the entry's context instructions. Reference entries can be copied but cannot
+  be selected to create a mapping or edited as if they were saved fields.
+- Starting from a project's **Prepare document** action supplies that proposal's
+  current source fields. Custom roles, additional phase numbers and
+  identity-specific phase tags appear when available in the prepared source.
+  The catalog's common role/phase examples do not guarantee those phases or
+  roles exist in every project.
+- Selecting an actual value still maps it to the selected template tag.
+  Pencil controls remain available for personal/custom saved values; automatic
+  source fields are read-only here.
+
+A personal saved field remains **Custom** even if its name resembles a built-in
+tag. Historical profile values stored in the personal field bank are still
+editable saved values; a read-only alias or prepared source is distinguished
+from that record. The reference never overwrites your field or changes a
+mapping just because you copied a tag. When a short name is already yours,
+use the original long automatic spelling shown separately.
+
 ### Put a phase timeline into reusable content
 
 For the Construction Administration passage, replace the highlighted duration with:
