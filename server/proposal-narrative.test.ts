@@ -205,6 +205,23 @@ test("scope copies remain private at source, versioned, proposal-specific and im
       assert.equal((await api("member", "GET", `/api/proposals/${proposal.id}`)).body.phases[0].scopeCopy.html, snippet.content);
     });
     const proposalScope = `/api/proposals/${proposal.id}/phases/${proposal.phases[0].id}/scope`;
+    await t.test("draft reimbursable estimates follow project defaults without changing fixed fees", async () => {
+      const before = (await api("owner", "GET", `/api/proposals/${proposal.id}/template-fields`)).body.fields;
+      let project = (await api("owner", "GET", base)).body;
+      assert.equal((await api("owner", "PATCH", `${base}/setup`, {
+        version: project.setupVersion, estimatedReimbursableExpenses: "500",
+      })).status, 200);
+      assert.equal((await api("member", "GET", `/api/proposals/${proposal.id}`)).body.estimatedReimbursableExpenses, "500.00");
+      assert.equal((await api("owner", "POST", `/api/proposals/${proposal.id}/refresh-from-project`, {})).status, 200);
+      const history = (await api("owner", "GET", `/api/proposals/${proposal.id}/history`)).body;
+      assert(history.some((event: any) => event.snapshot.estimatedReimbursableExpenses === "500.00"));
+      project = (await api("owner", "GET", base)).body;
+      await api("owner", "PATCH", `${base}/setup`, { version: project.setupVersion, estimatedReimbursableExpenses: "750" });
+      const fields = (await api("owner", "GET", `/api/proposals/${proposal.id}/template-fields`)).body.fields;
+      assert.equal(fields.prop_reimb, "$750"); assert.equal(fields.proj_reimb, "$750");
+      assert.equal(fields.prop_total, before.prop_total);
+      assert.equal((await api("owner", "PATCH", `/api/proposals/${proposal.id}`, { estimatedReimbursableExpenses: "999" })).body.estimatedReimbursableExpenses, "750.00");
+    });
     await t.test("proposal edits preserve defaults and require a current narrative version", async () => {
       const edited = await api("member", "PATCH", proposalScope, { version: 1, html: "<h2>Schematic Design</h2><p>Two reviews</p>" });
       assert.equal(edited.status, 200); proposal = edited.body;
@@ -233,6 +250,12 @@ test("scope copies remain private at source, versioned, proposal-specific and im
       assert.equal((await api("owner", "PATCH", proposalScope, { version: 3, html: "<p>change issued</p>" })).status, 409);
       assert.equal((await api("owner", "PATCH", `/api/proposals/${proposal.id}`, { status: "Draft" })).status, 400);
       const issued = (await api("owner", "GET", `/api/proposals/${proposal.id}`)).body;
+      assert.equal(issued.estimatedReimbursableExpenses, "750.00");
+      const latestProject = (await api("owner", "GET", base)).body;
+      await api("owner", "PATCH", `${base}/setup`, { version: latestProject.setupVersion, estimatedReimbursableExpenses: "900" });
+      const issuedFields = (await api("owner", "GET", `/api/proposals/${proposal.id}/template-fields`)).body.fields;
+      assert.equal(issuedFields.prop_reimb, "$750"); assert.equal(issuedFields.proj_reimb, "$900");
+      assert.equal((await api("owner", "GET", `/api/proposals/${proposal.id}`)).body.estimatedReimbursableExpenses, "750.00");
       phase = (await api("owner", "PATCH", phaseScope, { version: phase.version, html: "<p>Future project default</p>" })).body;
       assert.deepEqual((await api("owner", "GET", `/api/proposals/${proposal.id}`)).body.phases, issued.phases);
       const history = (await api("owner", "GET", `/api/proposals/${proposal.id}/history`)).body;

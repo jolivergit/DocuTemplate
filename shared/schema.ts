@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { pgTable, text, varchar, timestamp, integer, serial, numeric, uniqueIndex, index, boolean, jsonb } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
+import { reimbursableEstimateSchema } from "./reimbursable-estimate";
 import { projectSiteAddressShape } from "./project-site-address";
 import type { PhaseScopeCopy } from "./proposal-narrative";
 
@@ -269,6 +270,7 @@ export const leads = pgTable("leads", {
   squareFootage: numeric("square_footage", { precision: 10, scale: 0 }),
   probability: text("probability").notNull().default("LOW"),
   potentialFee: numeric("potential_fee", { precision: 12, scale: 2 }),
+  estimatedReimbursableExpenses: numeric("estimated_reimbursable_expenses", { precision: 12, scale: 2 }),
   status: text("status").notNull().default("Lead"),
   generalTimeline: text("general_timeline"),
   siteAddressLine1: text("site_address_line_1"),
@@ -304,6 +306,7 @@ export const insertLeadSchema = createInsertSchema(leads).omit({
   ...projectSiteAddressShape,
   squareFootage: z.string().optional().nullable(),
   potentialFee: z.string().optional().nullable(),
+  estimatedReimbursableExpenses: reimbursableEstimateSchema,
 });
 
 export type InsertLead = z.infer<typeof insertLeadSchema>;
@@ -394,6 +397,7 @@ export const proposals = pgTable("proposals", {
   description: text("description"),
   status: text("status").notNull().default("Draft"),
   proposalType: text("proposal_type").notNull().default("Standard"),
+  estimatedReimbursableExpenses: numeric("estimated_reimbursable_expenses", { precision: 12, scale: 2 }),
   docUrl: text("doc_url"),
   dateSent: timestamp("date_sent"),
   dateSigned: timestamp("date_signed"),
@@ -407,6 +411,7 @@ export const insertProposalSchema = createInsertSchema(proposals).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
+  estimatedReimbursableExpenses: true,
 }).extend({
   status: z.enum(PROPOSAL_STATUSES).optional(),
   proposalType: z.enum(PROPOSAL_TYPES).optional(),

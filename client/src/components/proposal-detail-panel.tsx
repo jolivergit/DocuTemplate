@@ -28,6 +28,7 @@ import { loadProposalDocument } from "@/components/proposal-document-helper";
 import { AdditionalServicesFormDialog } from "@/components/additional-services-form-dialog";
 import { GoogleDocsPicker, type PickedGoogleDoc } from "@/components/google-docs-picker";
 import { useGooglePickerDialog } from "@/hooks/use-google-picker-dialog";
+import { formatReimbursableEstimate } from "@shared/reimbursable-estimate";
 import {
   type ProposalWithPhases,
   type ProposalStatus,
@@ -474,10 +475,17 @@ export function ProposalDetailPanel({ proposal, leadId, projectName, onBack, onD
               <p className="text-sm text-muted-foreground mt-1">{proposal.description}</p>
             )}
           </div>
-          {grandTotal > 0 && (
+          {(grandTotal > 0 || !isAdditionalServices) && (
             <div className="text-right">
-              <p className="text-xs text-muted-foreground">Total Fee</p>
-              <p className="text-xl font-semibold" data-testid="text-proposal-total">{fmt(grandTotal.toFixed(2))}</p>
+              {grandTotal > 0 && <>
+                <p className="text-xs text-muted-foreground">Total Fee</p>
+                <p className="text-xl font-semibold" data-testid="text-proposal-total">{fmt(grandTotal.toFixed(2))}</p>
+              </>}
+              {!isAdditionalServices && <div className={grandTotal > 0 ? "mt-3 border-t pt-2" : ""}>
+                <p className="text-xs text-muted-foreground">Estimated reimbursable expenses</p>
+                <p className="text-sm font-medium">{formatReimbursableEstimate(proposal.estimatedReimbursableExpenses) || "Not set"}</p>
+                <p className="mt-1 max-w-xs text-xs text-muted-foreground">Drafts use the current project estimate; issued versions retain their recorded estimate.</p>
+              </div>}
             </div>
           )}
         </div>

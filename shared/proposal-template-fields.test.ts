@@ -6,6 +6,27 @@ import { buildProposalTemplateFields, templateSlug } from "./proposal-template-f
 import { compactBuiltinTag } from "./builtin-template-tags";
 
 const now = new Date("2026-11-24T12:00:00Z");
+test("reimbursable tags are separate estimates, preserve issued blanks, and protect custom aliases", () => {
+  const f = fixture();
+  const before = buildProposalTemplateFields(f.proposal, f.project, f.profile, f.team, now).fields;
+  f.project.estimatedReimbursableExpenses = "900.25";
+  f.proposal.estimatedReimbursableExpenses = "500.50";
+  const result = buildProposalTemplateFields(f.proposal, f.project, f.profile, f.team, now);
+  assert.equal(result.fields.prop_reimb, "$500.50"); assert.equal(result.fields.proj_reimb, "$900.25");
+  assert.equal(result.fields.proposal_estimated_reimbursable_expenses, "$500.50");
+  assert.equal(result.fields.prop_total, before.prop_total);
+  assert.equal(result.fields.prop_fixed, before.prop_fixed);
+  f.proposal.estimatedReimbursableExpenses = null;
+  assert.equal(buildProposalTemplateFields(f.proposal, f.project, f.profile, f.team, now).fields.prop_reimb, "",
+    "a legacy issued blank never falls back to the current project estimate");
+  f.proposal.estimatedReimbursableExpenses = "0";
+  assert.equal(buildProposalTemplateFields(f.proposal, f.project, f.profile, f.team, now).fields.prop_reimb, "$0");
+  const custom = buildProposalTemplateFields(f.proposal, f.project, f.profile, f.team, now, ["prop_reimb"]);
+  assert(!Object.hasOwn(custom.fields, "prop_reimb")); assert(custom.aliasConflicts?.includes("prop_reimb"));
+  assert.equal(custom.fields.proposal_estimated_reimbursable_expenses, "$0");
+  f.proposal.proposalType = "Additional Services";
+  assert.equal(buildProposalTemplateFields(f.proposal, f.project, f.profile, f.team, now).fields.prop_reimb, "");
+});
 test("project-site tags use only the site's address and never borrow the client's mailing address", () => {
   const f = fixture();
   let fields = buildProposalTemplateFields(f.proposal, f.project, f.profile, f.team, now).fields;

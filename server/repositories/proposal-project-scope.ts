@@ -25,7 +25,7 @@ export async function proposalScopeLocked(tx: Tx, proposal: Proposal) {
 export async function refreshProposalScope(tx: Tx, proposalId: string, selectedIds?: string[]) {
   const [proposal] = await tx.select().from(proposals).where(eq(proposals.id, proposalId)).for("update");
   if (!proposal) throw new AccessError("Proposal not found.", 404);
-  await lockProject(tx, proposal.leadId);
+  const project = await lockProject(tx, proposal.leadId);
   if (proposal.proposalType !== "Standard") return;
   if (await proposalScopeLocked(tx, proposal)) throw new AccessError("Issued or previously billed proposal scope is preserved. Create a new draft to use current project fees.", 409);
   await ensureWorkReady(tx, proposal.leadId);
@@ -42,6 +42,9 @@ export async function refreshProposalScope(tx: Tx, proposalId: string, selectedI
     if (!phase || (phase.archived && !old.some(p => p.projectPhaseId === id))) throw new AccessError("Choose active phases from this project.", 400);
     return phase;
   });
+  await tx.update(proposals).set({
+    estimatedReimbursableExpenses: project.estimatedReimbursableExpenses,
+  }).where(eq(proposals.id, proposalId));
   const keep = new Set(current.map(p => p.id));
   const removed = old.filter(p => !p.projectPhaseId || !keep.has(p.projectPhaseId));
   if (removed.length) await tx.delete(proposalPhases).where(inArray(proposalPhases.id, removed.map(p => p.id)));

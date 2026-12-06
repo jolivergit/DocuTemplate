@@ -68,8 +68,11 @@ async function hydrateDraft(proposal: ProposalWithPhases): Promise<ProposalWithP
   const scopeLocked = await db.transaction(tx => proposalScopeLocked(tx, proposal));
   if (proposal.proposalType !== "Standard") return { ...proposal, scopeLocked };
   if (scopeLocked) return { ...proposal, scopeLocked };
-  const current = await db.transaction(tx => readPhases(tx, proposal.leadId));
-  return { ...proposal, scopeLocked, phases: proposal.phases.map(snapshot => {
+  const { current, estimate } = await db.transaction(async tx => {
+    const [project] = await tx.select({ estimate: leads.estimatedReimbursableExpenses }).from(leads).where(eq(leads.id, proposal.leadId));
+    return { current: await readPhases(tx, proposal.leadId), estimate: project?.estimate ?? null };
+  });
+  return { ...proposal, scopeLocked, estimatedReimbursableExpenses: estimate, phases: proposal.phases.map(snapshot => {
     const shared = current.find(phase => phase.id === snapshot.projectPhaseId);
     if (!shared) return snapshot; // unresolved legacy data is kept, never guessed
     return {
@@ -209,7 +212,8 @@ export async function createProposal(
       if (targetStatus !== "Draft") await tx.update(proposals).set({ status: targetStatus }).where(eq(proposals.id, proposal.id));
     }
     await appendProposalEvent(tx, proposal.id, "created", null, targetStatus);
-    return { ...proposal, status: targetStatus, phases: phasesWithLines, additionalLineItems: savedAdditionalItems };
+    const [saved] = await tx.select().from(proposals).where(eq(proposals.id, proposal.id));
+    return { ...saved, status: targetStatus, phases: phasesWithLines, additionalLineItems: savedAdditionalItems };
   });
   return buildProposalWithPhases(created);
 }
@@ -225,7 +229,7 @@ export async function updateProposal(
   const existing = await getProposalById(userId, proposalId);
   if (!existing) return undefined;
 
-  const { leadId: _leadId, id: _id, userId: _userId, ...safeUpdates } = updates as Record<string, unknown>;
+  const { leadId: _leadId, id: _id, userId: _userId, estimatedReimbursableExpenses: _estimate, ...safeUpdates } = updates as Record<string, unknown>;
   void _leadId; void _id; void _userId;
 
   const updated = await db.transaction(async (tx) => {

@@ -206,6 +206,15 @@ No top header bar. Full-screen two-column split:
 - `id` — Serial integer (the project number)
 - `projectName`, `description`
 - `squareFootage`, `potentialFee`
+- Optional `estimatedReimbursableExpenses` is a USD estimate, not a phase fee
+  or an actual invoice expense. Save through the existing versioned inline
+  Project basics form. Standard drafts use the current project default; scope
+  refresh/issuance records it on the proposal so later project edits cannot
+  rewrite issued financial wording. No backfill for old issued records, and
+  no automatic inheritance by Additional Services. `prop_reimb` is the
+  proposal-safe formatted tag; `proj_reimb` always means the current project
+  estimate. Blank differs from explicit zero. This separation prevents a
+  budgeting allowance from becoming a charge or being counted twice.
 - `probability` — LOW | MEDIUM | HIGH
 - `status` — Lead | Proposal | Active Project | Completed | Lost
 

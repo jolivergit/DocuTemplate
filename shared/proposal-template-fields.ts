@@ -1,3 +1,4 @@
+import { formatReimbursableEstimate } from "./reimbursable-estimate";
 import type { LeadWithCompanies, Profile, ProposalWithPhases } from "./schema";
 import type { ProjectTeam } from "./project-setup";
 import { builtinAliasBindings, withBuiltinAliases } from "./builtin-template-tags";
@@ -67,6 +68,7 @@ export function buildProposalTemplateFields(
     address: formatProjectSiteAddress(project), address_line_1: project.siteAddressLine1, address_line_2: project.siteAddressLine2,
     city: project.siteCity, state: project.siteState, zip: project.siteZip,
     probability: project.probability, potential_fee: money(project.potentialFee),
+    estimated_reimbursable_expenses: formatReimbursableEstimate(project.estimatedReimbursableExpenses),
     created_date: date(project.createdAt), updated_date: date(project.updatedAt),
   });
   put("firm_", {
@@ -86,6 +88,7 @@ export function buildProposalTemplateFields(
     status: proposal.status, date: date(proposal.dateSent || now), date_sent: date(proposal.dateSent),
     date_signed: date(proposal.dateSigned), created_date: date(proposal.createdAt), updated_date: date(proposal.updatedAt),
     total: proposalTotal, fixed_total: proposal.proposalType === "Standard" ? proposalTotal : "",
+    estimated_reimbursable_expenses: proposal.proposalType === "Standard" ? formatReimbursableEstimate(proposal.estimatedReimbursableExpenses) : "",
     phase_count: phases.length, phase_names: phases.map(phase => phase.name).join(", "),
     additional_service_count: additional.length,
   });

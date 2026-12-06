@@ -49,6 +49,14 @@ footer { border-top:1px solid #ddd; margin-top:44px; padding-top:16px; color:#66
 <p>Practice scenarios and a blank acceptance-test record</p>
 <p>Reviewed December 6, 2026 · UAT results have not been filled in</p>
 <p>Use this alongside the Studio PM User Guide. UAT means user acceptance testing: you try real workflows and decide whether the app meets your needs. These are instructions and expected outcomes, not a report that the scenarios passed.</p>
+<h3 id="estimated-reimbursable-expenses-december-6-2026">Estimated reimbursable expenses — December 6, 2026</h3>
+<p>Development checks passed for amount validation/formatting, authorized versioned</p>
+<p>project saves, draft source refresh, recorded history and issued-amount</p>
+<p>preservation. Existing field ownership, document generation, scope and Google</p>
+<p>service regressions also passed: 105 checks across the document/source (43),</p>
+<p>project setup (11), proposal scope (12) and Google (39) suites. These automated</p>
+<p>results are not signed-in browser or real Google document UAT.</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">ID</th><th scope="col">Action</th><th scope="col">Expected result</th><th scope="col">Result</th></tr></thead><tbody><tr><td>G37</td><td>In Project details → Project basics, save an estimate of 500.25, reopen, then try a negative amount and a stale save from another tab. Finally save 0 and then clear it.</td><td>Amount persists with cents. Invalid/stale saves preserve the draft and do not overwrite saved data. Zero displays $0; cleared is Not set, not zero. Other project details remain unchanged.</td><td>Not run</td></tr><tr><td>G38</td><td>Use <code>Estimated Reimbursable Expenses - {{prop_reimb}}</code> in a proposal template or library content. Prepare a Draft, update the project estimate, then prepare again. Issue the proposal, change the project estimate and inspect both reimbursable tags.</td><td>Draft uses the current estimate. Issued <code>prop_reimb</code> stays recorded; <code>proj_reimb</code> shows the current project amount. An older issued blank remains blank. No extra dollar sign or cents loss.</td><td>Not run</td></tr><tr><td>G39</td><td>Compare fee/schedule totals and invoices before and after setting the estimate. Inspect an Additional Services proposal and a custom field named prop_reimb.</td><td>Estimate never increases fixed fees/Lump Sum Fee or creates actual invoice expenses. Additional Services does not inherit the base estimate. Custom field stays user-owned; the long built-in name remains available.</td><td>Not run</td></tr></tbody></table></div>
 <h3 id="field-sources-and-reference-december-6-2026">Field sources and reference — December 6, 2026</h3>
 <p>The existing Fields tab now combines actual values with read-only reference</p>
 <p>entries. No acceptance run is implied by this documentation.</p>

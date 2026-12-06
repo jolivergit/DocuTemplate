@@ -253,6 +253,40 @@ Use `{{client_address}}` only when you mean the Client company's mailing address
 After editing, choose **Prepare document** again to load the saved values. Existing
 Google Docs are not rewritten when you change the project.
 
+### Set estimated reimbursable expenses
+
+Open the project → **Project details → Project basics**. Enter an optional USD
+amount in **Estimated reimbursable expenses**, without a dollar sign or commas,
+then **Save details**. For example, enter `500` for a $500 estimate. Cents are
+supported. Leave it blank for unknown; enter `0` only when a zero estimate is
+intentional. Negative amounts are not allowed.
+
+In a Standard proposal template, use:
+
+```text
+Estimated Reimbursable Expenses - {{prop_reimb}}
+```
+
+The tag includes the dollar sign and formatting, so do not add another `$`.
+Prepare the proposal in Doc Builder to load its source values. The tag also
+works inside reusable library content. Both tags appear in the Fields reference:
+
+- `{{prop_reimb}}` — the **Standard proposal's estimate**. Draft/Revision records
+  use the current project amount; issued or financially locked records retain
+  their recorded amount. Existing issued proposals with no recorded estimate
+  remain blank, rather than borrowing today's project value.
+- `{{proj_reimb}}` — the **current project estimate**, including when preparing
+  an older proposal. Use `prop_reimb` for the proposal's financial wording.
+
+This estimate is separate from phase fees, the schedule table and Lump Sum Fee.
+It neither creates invoice expenses nor adds a charge to an invoice. Record
+actual expenses through the invoice's expense entries. Additional Services
+documents do not automatically inherit the base proposal's estimate.
+
+If the estimate is blank, the tag renders blank; any surrounding label remains
+in the Google document. Fill in the project estimate or remove the optional
+sentence from that document as appropriate.
+
 ### Use the project workspace
 
 The project is one page, in this order:
@@ -925,12 +959,14 @@ M {{ch_mobile}}
 | `proj_addr1`, `proj_addr2` | Site street address and suite/floor or second line; `project_address_line_1`, `project_address_line_2` |
 | `proj_city`, `proj_state`, `proj_zip` | Site city, state and ZIP; `project_city`, `project_state`, `project_zip` |
 | `proj_probability`, `proj_fee` | Opportunity probability and potential fee; `project_probability`, `project_potential_fee` |
+| `proj_reimb` | Current project estimated reimbursable expenses; `project_estimated_reimbursable_expenses` |
 | `proj_created`, `proj_updated` | `project_created_date`, `project_updated_date` |
 | `prop_id`, `prop_name`, `prop_desc`, `prop_type`, `prop_status` | `proposal_id`, `proposal_name`, `proposal_description`, `proposal_type`, `proposal_status` |
 | `prop_date` | `proposal_date`: sent date when present, otherwise today's preparation/generation date |
 | `prop_created`, `prop_updated` | Proposal-record creation/update dates; `proposal_created_date`, `proposal_updated_date` |
 | `prop_sent`, `prop_signed` | Actual sent/signed dates, blank if not set; `proposal_date_sent`, `proposal_date_signed` |
 | `prop_total`, `prop_fixed` | `proposal_total`, `proposal_fixed_total`; total for this record and Standard-only fixed total |
+| `prop_reimb` | Standard proposal estimated reimbursable expenses, separate from fees; `proposal_estimated_reimbursable_expenses`. Current project value while unissued; recorded amount once locked. |
 | `prop_phases`, `prop_phase_names` | Number and names of selected proposal phases; `proposal_phase_count`, `proposal_phase_names` |
 | `firm_name`, `firm_phone`, `firm_email` | Already short; unchanged |
 | `firm_contact`, `firm_title` | Personal document contact's full name/title; `firm_contact_name`, `firm_contact_title` |
@@ -1050,6 +1086,7 @@ Only referenced/mapped fields are inserted; making a value available does not au
 | `{{project_id}}` | Project identifier |
 | `{{project_probability}}` | Pipeline probability: LOW, MEDIUM or HIGH |
 | `{{project_potential_fee}}` | Formatted pipeline potential fee; not the approved proposal fee |
+| `{{project_estimated_reimbursable_expenses}}` | Current project expense estimate, formatted USD; blank if unset, `$0` for explicit zero |
 | `{{project_created_date}}`, `{{project_updated_date}}` | Project record dates |
 | `{{proposal_name}}`, `{{proposal_description}}` | Document record name and description |
 | `{{proposal_type}}`, `{{proposal_status}}` | Standard/Additional Services and the document status |
@@ -1059,6 +1096,7 @@ Only referenced/mapped fields are inserted; making a value available does not au
 | `{{proposal_created_date}}`, `{{proposal_updated_date}}` | Proposal record creation/update dates, not the Google file creation date |
 | `{{proposal_total}}` | Standard selected fixed-fee sum, or Additional Services line-item sum |
 | `{{proposal_fixed_total}}` | Standard fixed-fee sum; blank for Additional Services |
+| `{{proposal_estimated_reimbursable_expenses}}` | Standard proposal expense estimate; separate from fixed fees and actual expenses. Drafts use the project estimate; locked proposals retain their recorded value. Blank for Additional Services. |
 | `{{proposal_phase_count}}`, `{{proposal_phase_names}}` | Selected proposal phase count and comma-separated names |
 
 Amounts are formatted as US dollars, retaining cents when present. Hourly rates are **not** added to fixed-fee totals. If a fixed amount is unspecified, its total is blank rather than a misleading partial sum. These fields do not change invoices or approved scope. Proposal-template date fields use zero-padded **MM.DD.YYYY**, for example **07.29.2026**. Recorded dates are formatted in UTC so a saved date is not shifted to the previous day.

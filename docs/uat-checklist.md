@@ -6,6 +6,21 @@ Reviewed December 6, 2026 · UAT results have not been filled in
 
 Use this alongside the Studio PM User Guide. UAT means user acceptance testing: you try real workflows and decide whether the app meets your needs. These are instructions and expected outcomes, not a report that the scenarios passed.
 
+### Estimated reimbursable expenses — December 6, 2026
+
+Development checks passed for amount validation/formatting, authorized versioned
+project saves, draft source refresh, recorded history and issued-amount
+preservation. Existing field ownership, document generation, scope and Google
+service regressions also passed: 105 checks across the document/source (43),
+project setup (11), proposal scope (12) and Google (39) suites. These automated
+results are not signed-in browser or real Google document UAT.
+
+| ID | Action | Expected result | Result |
+| --- | --- | --- | --- |
+| G37 | In Project details → Project basics, save an estimate of 500.25, reopen, then try a negative amount and a stale save from another tab. Finally save 0 and then clear it. | Amount persists with cents. Invalid/stale saves preserve the draft and do not overwrite saved data. Zero displays $0; cleared is Not set, not zero. Other project details remain unchanged. | Not run |
+| G38 | Use `Estimated Reimbursable Expenses - {{prop_reimb}}` in a proposal template or library content. Prepare a Draft, update the project estimate, then prepare again. Issue the proposal, change the project estimate and inspect both reimbursable tags. | Draft uses the current estimate. Issued `prop_reimb` stays recorded; `proj_reimb` shows the current project amount. An older issued blank remains blank. No extra dollar sign or cents loss. | Not run |
+| G39 | Compare fee/schedule totals and invoices before and after setting the estimate. Inspect an Additional Services proposal and a custom field named prop_reimb. | Estimate never increases fixed fees/Lump Sum Fee or creates actual invoice expenses. Additional Services does not inherit the base estimate. Custom field stays user-owned; the long built-in name remains available. | Not run |
+
 ### Field sources and reference — December 6, 2026
 
 The existing Fields tab now combines actual values with read-only reference

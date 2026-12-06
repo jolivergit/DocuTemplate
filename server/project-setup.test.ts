@@ -201,6 +201,30 @@ test("inline setup and project roles preserve firm and assigned-project boundari
       assert.equal(reread.siteCity, null);
       assert.deepEqual(reread.companies, before.companies);
     });
+    await t.test("reimbursable estimates persist, protect versions and access, and distinguish blank from zero", async () => {
+      let lead = (await api("admin", "GET", base)).body;
+      assert.equal(lead.estimatedReimbursableExpenses, null);
+      const saved = await api("admin", "PATCH", `${base}/setup`, { version: lead.setupVersion, estimatedReimbursableExpenses: " 500.25 " });
+      assert.equal(saved.status, 200); assert.equal(saved.body.estimatedReimbursableExpenses, "500.25");
+      assert.equal(saved.body.potentialFee, lead.potentialFee);
+      assert.deepEqual(saved.body.companies, lead.companies);
+      assert.equal((await api("admin", "PATCH", `${base}/setup`, { version: lead.setupVersion, estimatedReimbursableExpenses: "200" })).status, 409);
+      for (const value of ["-1", "1.234", "NaN", "10000000000", 500]) {
+        assert.equal((await api("admin", "PATCH", `${base}/setup`, { version: saved.body.setupVersion, estimatedReimbursableExpenses: value })).status, 400);
+      }
+      for (const actor of ["unassigned", "foreign"]) {
+        assert([403, 404].includes((await api(actor, "PATCH", `${base}/setup`, {
+          version: saved.body.setupVersion, estimatedReimbursableExpenses: "999",
+        }, actor === "foreign" ? foreignFirm : firm)).status));
+      }
+      const metadata = await api("admin", "PATCH", `${base}/setup`, { version: saved.body.setupVersion, description: lead.description });
+      assert.equal(metadata.body.estimatedReimbursableExpenses, "500.25");
+      const zero = await api("admin", "PATCH", `${base}/setup`, { version: metadata.body.setupVersion, estimatedReimbursableExpenses: "0" });
+      assert.equal(zero.body.estimatedReimbursableExpenses, "0.00");
+      const cleared = await api("admin", "PATCH", `${base}/setup`, { version: zero.body.setupVersion, estimatedReimbursableExpenses: " " });
+      assert.equal(cleared.body.estimatedReimbursableExpenses, null);
+      assert.equal((await api("admin", "GET", base)).body.estimatedReimbursableExpenses, null);
+    });
     await t.test("last admin protection applies to team, old access endpoint and firm removal; owner recovers legacy", async () => {
       team = await teamFor(id);
       const oneAdmin = await api("second", "PUT", `${base}/team`, { version: team.version, members: [row("admin", ["Project Admin"]), row("second", ["Designer"])] });
