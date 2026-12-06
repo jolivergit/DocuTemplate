@@ -257,7 +257,12 @@ Google Docs are not rewritten when you change the project.
 
 Open the project → **Project details → Project basics**, choose an optional
 **Anticipated start date**, then **Save details**. This is the expected design
-start date, not the date the project record was created or the proposal was
+start date. Type `YYYY-MM-DD`, or use **Choose date** to expand the calendar
+inside the form and select a day. **Clear date** removes the draft value;
+**Save details** saves that removal. The calendar does not depend on a native
+browser date picker.
+
+This is not the date the project record was created or the proposal was
 sent. Nothing is assumed if you leave it blank; clear the input and save to
 remove a previously entered date.
 

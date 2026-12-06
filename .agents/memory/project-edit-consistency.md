@@ -93,6 +93,15 @@ still destroy local input and the draft's original concurrency baseline.
 information alongside it. Use a no-data fallback for initial loading failures;
 keep workspace revocation and authorization handling intact.
 
+Keep the project start date usable without a browser-native date picker.
+
+**Why:** The user reported that the native start-date input was not selectable
+in the preview. The underlying browser/embedding cause was not established.
+
+**How to apply:** Preserve direct date entry, explicit clearing and an
+application-rendered inline calendar. Do not replace this with a native-only
+date control; retain the existing draft and pending-save protections.
+
 Programmatic editor state changes must not count as user edits.
 
 **Why:** The rich-text editor emitted change events when editing was enabled or

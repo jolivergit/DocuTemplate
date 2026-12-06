@@ -13,9 +13,15 @@ valid/leap/invalid dates, blank clearing, dotted formatting across time zones,
 custom-tag ownership and authorized versioned project saves. The scenarios
 below remain manual UAT, not an acceptance claim.
 
+Calendar-control follow-up: four focused date checks, type checking and build
+passed. An isolated preview of the actual component with synthetic props
+confirmed opening the calendar, selecting a day, clearing, disabling controls
+during a simulated save, and closing/reopening. This did not verify the
+signed-in project's Save details flow or a live Google document.
+
 | ID | Action | Expected result | Result |
 | --- | --- | --- | --- |
-| G40 | Open Project basics, set Anticipated start date, save and reopen. Change it, then clear and save. Try invalid dates and saving a stale form from another tab. | Date persists without changing its day. Invalid/stale writes do not replace saved data; the draft is retained. Clearing produces Not set. Other project details remain intact. | Not run |
+| G40 | Open Project basics and use Choose date to select an Anticipated start date in the inline calendar, then Save details and reopen. Also type YYYY-MM-DD directly; use Clear date and save. Try invalid dates and saving a stale form from another tab. | Calendar opens in the form without a browser picker; selecting a day changes the draft, not saved data until Save details. Dates persist without changing day. Invalid/stale writes preserve the draft and saved data. Clear produces Not set. Keyboard access works; pending saves disable the control. | Not run |
 | G41 | Prepare a proposal template or library content using `{{proj_start}}` and `{{project_start_date}}`. Inspect Fields and generate using a test Google file. Repeat with the project value blank. | Both spellings show the current project date as MM.DD.YYYY; missing is blank, not a creation/sent/today fallback. Project edits do not rewrite previously generated Google files. Custom same-name fields retain their ownership. | Not run |
 
 ### Estimated reimbursable expenses — December 6, 2026

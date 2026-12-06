@@ -18,6 +18,7 @@ import { phaseSectionSummary } from "@/lib/phase-section-summary";
 import { ProjectSectionHeader } from "@/components/project-section-header";
 import { formatReimbursableEstimate, reimbursableEstimateSchema } from "@shared/reimbursable-estimate";
 import { formatProjectStartDate, projectStartDateSchema } from "@shared/project-start-date";
+import { ProjectStartDateInput } from "./project-start-date-input";
 
 type Props = { lead: LeadWithCompanies; workDirty?: boolean; onDirtyChange?: (dirty: boolean) => void };
 type IdentityDraft = {
@@ -238,7 +239,7 @@ export function ProjectSetup({ lead, workDirty = false, onDirtyChange }: Props) 
                 <label className="space-y-1.5 text-xs font-medium">Approx. area (sq ft)<Input inputMode="numeric" value={identity.squareFootage} onChange={event => setIdentity({ ...identity, squareFootage: event.target.value })} placeholder="Optional" /></label>
                 <label className="space-y-1.5 text-xs font-medium">Potential fee<Input inputMode="decimal" value={identity.potentialFee} onChange={event => setIdentity({ ...identity, potentialFee: event.target.value })} placeholder="Optional" /></label>
                  <label className="space-y-1.5 text-xs font-medium">Estimated reimbursable expenses<Input inputMode="decimal" value={identity.estimatedReimbursableExpenses} onChange={event => setIdentity({ ...identity, estimatedReimbursableExpenses: event.target.value })} placeholder="Optional USD amount" aria-describedby={`reimbursable-estimate-help-${id}`} /><span id={`reimbursable-estimate-help-${id}`} className="block font-normal text-muted-foreground">Separate from fixed fees; not actual expenses.</span></label>
-                 <label className="space-y-1.5 text-xs font-medium">Anticipated start date <span className="font-normal text-muted-foreground">Optional</span><Input type="date" min="0001-01-01" max="9999-12-31" value={identity.anticipatedStartDate} onChange={event => setIdentity({ ...identity, anticipatedStartDate: event.target.value })} /></label>
+                 <ProjectStartDateInput id={`project-start-date-${id}`} value={identity.anticipatedStartDate} onChange={value => setIdentity(current => ({ ...current, anticipatedStartDate: value }))} disabled={identitySave.isPending} />
                 <div className="space-y-3 border-t pt-4 sm:col-span-2">
                   <p className="text-xs font-semibold">Project site address <span className="font-normal text-muted-foreground">Optional</span></p>
                   <div className="grid gap-4 sm:grid-cols-2">
