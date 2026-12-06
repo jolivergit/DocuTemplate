@@ -178,6 +178,7 @@ export async function generateDocument(
   docs: docs_v1.Docs,
   drive: drive_v3.Drive,
   sourceFields?: Readonly<Record<string, string>>,
+  proposalScope?: { html: string; missingPhases: string[] },
 ): Promise<GenerateDocumentResult> {
   const { templateId, outputName, tagMappings } = request;
 
@@ -187,8 +188,14 @@ export async function generateDocument(
   const requestedFields = new Set(tagMappings.filter(mapping => mapping.tagType === "field").map(mapping => mapping.tagName));
   const usedFields = new Set(requestedFields);
   const tableBindings = new Map<string, string>();
+  const scopeBindings = new Set<string>();
+  const resolvedContent: Record<string, string> = {};
+  // Missing owned records are not the same as an authorized blank value.
+  const invalidFieldMappings = new Set<string>();
 
   for (const mapping of tagMappings) {
+    if (mapping.builtinContent && (mapping.tagType !== "content" || mapping.snippetId || mapping.customContent != null || mapping.fieldValueId))
+      throw new AccessError("Choose either proposal scope or a library/custom mapping, not both.", 400);
     if (mapping.tagType === "field") {
       let value = sourceFields?.[mapping.tagName] ?? "";
       if (mapping.fieldValueId?.startsWith(PROPOSAL_SOURCE_FIELD_PREFIX)) {
@@ -203,6 +210,7 @@ export async function generateDocument(
         const computedAlias = mapping.fieldValueId.startsWith(BUILTIN_ALIAS_FIELD_PREFIX);
         const id = computedAlias ? mapping.fieldValueId.slice(BUILTIN_ALIAS_FIELD_PREFIX.length) : mapping.fieldValueId;
         const fieldValue = await storage.getFieldValueById(userId, id);
+        if (!fieldValue) invalidFieldMappings.add(mapping.tagName);
         if (computedAlias && (!fieldValue || !isPersonalBuiltinAliasSource(fieldValue.name))) {
           throw new AccessError("This built-in field is no longer available. Reload the document fields.", 400);
         }
@@ -214,15 +222,23 @@ export async function generateDocument(
         value = htmlToPlainText(mapping.customContent);
       } else if (mapping.snippetId) {
         const snippet = await storage.getContentSnippetById(userId, mapping.snippetId);
+        if (!snippet) invalidFieldMappings.add(mapping.tagName);
         if (snippet) value = htmlToPlainText(snippet.content);
       } else if (sourceFields && Object.hasOwn(sourceFields, mapping.tagName)) {
         const table = canonicalTableTag(mapping.tagName);
         if (table) tableBindings.set(mapping.tagName, table);
+      } else {
+        invalidFieldMappings.add(mapping.tagName);
       }
       fieldValueLookup.set(mapping.tagName, value);
     } else if (mapping.tagType === "content") {
       let htmlContent = "";
-      if (mapping.customContent) {
+      if (mapping.builtinContent === "proposal_scope") {
+        if (!proposalScope) throw new AccessError("Proposal scope requires a prepared Standard proposal.", 400);
+        if (proposalScope.missingPhases.length) throw new AccessError(`Add scope wording or choose no narrative for: ${proposalScope.missingPhases.join(", ")}.`, 400);
+        htmlContent = proposalScope.html;
+        scopeBindings.add(mapping.tagName);
+      } else if (mapping.customContent) {
         htmlContent = mapping.customContent;
       } else if (mapping.snippetId) {
         const snippet = await storage.getContentSnippetById(userId, mapping.snippetId);
@@ -232,6 +248,23 @@ export async function generateDocument(
         }
       }
       contentValueLookup.set(mapping.tagName, htmlContent);
+    }
+  }
+
+  // Preserve validity through nested field references before text resolution
+  // replaces an unavailable dependency with its legacy empty-string fallback.
+  const dependencies = Array.from(fieldValueLookup, ([name, value]) => ({
+    name, names: Array.from(value.matchAll(/\{\{([^}]+)\}\}/g), match => match[1].trim()),
+  }));
+  let validityChanged = true;
+  while (validityChanged) {
+    validityChanged = false;
+    for (const field of dependencies) {
+      if (!invalidFieldMappings.has(field.name) && field.names.some(name =>
+        !fieldValueLookup.has(name) || invalidFieldMappings.has(name))) {
+        invalidFieldMappings.add(field.name);
+        validityChanged = true;
+      }
     }
   }
 
@@ -254,6 +287,17 @@ export async function generateDocument(
       }
     }
     iterations++;
+  }
+
+  // A scope commitment must never be generated with an unresolved/ambiguous
+  // field. Validate after explicit mappings and nested values, before Google copy.
+  for (const name of Array.from(scopeBindings)) {
+    const html = contentValueLookup.get(name)!;
+    for (const match of Array.from(html.matchAll(/\{\{([^}]+)\}\}/g))) {
+      const field = match[1].trim();
+      if (!fieldValueLookup.has(field) || invalidFieldMappings.has(field) || /\{\{[^}]+\}\}/.test(fieldValueLookup.get(field)!))
+        throw new AccessError(`Scope field "${field}" needs a valid mapping. Review the document fields before generating.`, 400);
+    }
   }
 
   // Legacy reserved spellings retain their historical behavior. Compact table
@@ -341,7 +385,15 @@ export async function generateDocument(
   }
 
   for (const [tagName, htmlContent] of Array.from(contentValueLookup.entries())) {
-    if (!htmlContent) continue;
+    if (!htmlContent) {
+      if (scopeBindings.has(tagName)) {
+        resolvedContent[tagName] = "";
+        await docs.documents.batchUpdate({ documentId: newDocId, requestBody: { requests: [{
+          replaceAllText: { containsText: { text: `<<${tagName}>>`, matchCase: true }, replaceText: "" },
+        }] } });
+      }
+      continue;
+    }
 
     const tagSyntax = `<<${tagName}>>`;
 
@@ -368,6 +420,7 @@ export async function generateDocument(
       const headingNum = sectionHeaderLevel.replace("H", "");
       processedHtml = `<h${headingNum}>${resolveHtml(escapeHtml(sectionHeaderText))}</h${headingNum}>${resolvedHtml || ""}`;
     }
+    resolvedContent[tagName] = processedHtml;
 
     if (hasRichFormatting(processedHtml)) {
       const docResponse = await docs.documents.get({ documentId: newDocId });
@@ -440,6 +493,7 @@ export async function generateDocument(
     documentId: newDocId, documentUrl,
     inputs: {
       fields: Object.fromEntries(Array.from(fieldValueLookup).filter(([name]) => usedFields.has(name))), content: Object.fromEntries(contentValueLookup),
+      resolvedContent,
       phases: phasesData, additionalServices: additionalServicesData,
       tagMappings: request.tagMappings, sectionOrder: request.sectionOrder,
     },

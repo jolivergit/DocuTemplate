@@ -10,14 +10,14 @@ title = "greyscale architectural skyscraper"
 id = "H9oEKYYh2GsG9leI-VsWK"
 uri = "file://docs/studio-pm-user-guide.html"
 type = "html"
-title = "Updated guide with project-site address tags"
-description = "Includes inline site-address instructions and all six compact site-address tags, separate from client mailing-address tags."
+title = "User guide: reusable proposal scope"
+description = "Library setup, phase and proposal wording, exact timeline tags, explicit proposal_scope binding, and historical protections."
 logical_id = "1e2cfb88-3e64-47d4-b584-3fef0df3baad"
-content_hash = "sha256:7c0909c696d64bf271615f4d66bc7197a0eb2a5415638ca87f4cc3d8eac67f55"
-size = 120230
-mtime_ms = 1796500507019
-storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:276dae68-32a0-426a-a0fe-f788497b5a17/1e2cfb88-3e64-47d4-b584-3fef0df3baad/122469db-ef08-4581-9458-a1fcf8aed6ed"
-storage_version_token = "1796500525440981"
+content_hash = "sha256:b386f91814c925d46936a3c4ad252facc67b1d15bf447435a2420678408d5246"
+size = 127356
+mtime_ms = 1796564107190
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:276dae68-32a0-426a-a0fe-f788497b5a17/1e2cfb88-3e64-47d4-b584-3fef0df3baad/e9892b2f-902a-40df-9ec6-a5a3b772bbe8"
+storage_version_token = "1796564152915209"
 content_type = "text/html"
 
 [[outputs]]

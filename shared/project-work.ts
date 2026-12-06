@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { PhaseScopeCopy } from "./proposal-narrative";
 
 export const TASK_STATUSES = ["To do", "In progress", "Blocked", "Done"] as const;
 export const TASK_PRIORITIES = ["Low", "Normal", "High", "Urgent"] as const;
@@ -40,6 +41,7 @@ export type FeeInput = z.infer<typeof feeInput>;
 export interface WorkPhase {
   id: string; name: string; timeline: string | null; sortOrder: number;
   archived: boolean; version: number;
+  scopeCopy?: PhaseScopeCopy | null;
   feeLines: (FeeInput & { id: string; sortOrder: number })[];
 }
 export interface WorkTask extends TaskInput {

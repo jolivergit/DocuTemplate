@@ -2,6 +2,7 @@ import type { LeadWithCompanies, Profile, ProposalWithPhases } from "./schema";
 import type { ProjectTeam } from "./project-setup";
 import { builtinAliasBindings, withBuiltinAliases } from "./builtin-template-tags";
 import { formatProjectSiteAddress } from "./project-site-address";
+import { assembleProposalScope } from "./proposal-narrative";
 
 export const PROPOSAL_SOURCE_FIELD_PREFIX = "proposal-source:";
 export interface ProposalTemplateFields {
@@ -9,6 +10,7 @@ export interface ProposalTemplateFields {
   projectId: number;
   fields: Record<string, string>;
   aliasConflicts?: string[];
+  scope?: { html: string; missingPhases: string[] };
 }
 
 /** Friendly aliases are omitted when normalization makes them ambiguous. */
@@ -155,6 +157,7 @@ export function buildProposalTemplateFields(
   }
   const protectedSet = new Set(protectedNames);
   return { proposalId: proposal.id, projectId: project.id,
+    scope: proposal.proposalType === "Standard" ? assembleProposalScope(phases) : undefined,
     fields: withBuiltinAliases(fields, protectedNames),
     aliasConflicts: Object.keys(builtinAliasBindings(fields)).filter(name => protectedSet.has(name)),
   };

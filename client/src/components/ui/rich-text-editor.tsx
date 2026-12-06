@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Placeholder from "@tiptap/extension-placeholder";
@@ -43,6 +44,7 @@ interface RichTextEditorProps {
   onChange: (content: string) => void;
   placeholder?: string;
   className?: string;
+  disabled?: boolean;
   "data-testid"?: string;
 }
 
@@ -51,6 +53,7 @@ export function RichTextEditor({
   onChange,
   placeholder = "Enter content...",
   className,
+  disabled = false,
   "data-testid": testId,
 }: RichTextEditorProps) {
   const editor = useEditor({
@@ -71,6 +74,7 @@ export function RichTextEditor({
       }),
     ],
     content,
+    editable: !disabled,
     editorProps: {
       attributes: {
         class:
@@ -81,6 +85,11 @@ export function RichTextEditor({
       onChange(editor.getHTML());
     },
   });
+  useEffect(() => {
+    // TipTap emits an update by default even when only editability changes.
+    // That must not manufacture a draft or unset an explicit no-narrative state.
+    editor?.setEditable(!disabled, false);
+  }, [editor, disabled]);
 
   const setOrderedListStyle = (style: OrderedListStyle) => {
     if (!editor) return;
@@ -123,6 +132,7 @@ export function RichTextEditor({
             editor.isActive("bold") && "bg-muted"
           )}
           onClick={() => editor.chain().focus().toggleBold().run()}
+          disabled={disabled}
           data-testid={testId ? `${testId}-bold` : undefined}
         >
           <Bold className="h-4 w-4" />
@@ -136,6 +146,7 @@ export function RichTextEditor({
             editor.isActive("italic") && "bg-muted"
           )}
           onClick={() => editor.chain().focus().toggleItalic().run()}
+          disabled={disabled}
           data-testid={testId ? `${testId}-italic` : undefined}
         >
           <Italic className="h-4 w-4" />
@@ -150,6 +161,7 @@ export function RichTextEditor({
             editor.isActive("bulletList") && "bg-muted"
           )}
           onClick={() => editor.chain().focus().toggleBulletList().run()}
+          disabled={disabled}
           data-testid={testId ? `${testId}-bullet-list` : undefined}
         >
           <List className="h-4 w-4" />
@@ -164,6 +176,7 @@ export function RichTextEditor({
                 "h-8 gap-1 px-2",
                 editor.isActive("orderedList") && "bg-muted"
               )}
+              disabled={disabled}
               data-testid={testId ? `${testId}-ordered-list` : undefined}
             >
               <ListOrdered className="h-4 w-4" />
@@ -174,6 +187,7 @@ export function RichTextEditor({
             {LIST_STYLES.map((style) => (
               <DropdownMenuItem
                 key={style.value}
+                disabled={disabled}
                 onClick={() => setOrderedListStyle(style.value)}
                 className={cn(
                   "flex items-center justify-between gap-4",

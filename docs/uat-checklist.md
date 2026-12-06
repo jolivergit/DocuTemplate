@@ -2,9 +2,43 @@
 
 Practice scenarios and a blank acceptance-test record
 
-Reviewed December 5, 2026 · UAT results have not been filled in
+Reviewed December 6, 2026 · UAT results have not been filled in
 
 Use this alongside the Studio PM User Guide. UAT means user acceptance testing: you try real workflows and decide whether the app meets your needs. These are instructions and expected outcomes, not a report that the scenarios passed.
+
+### Reusable proposal scope — December 6, 2026
+
+Development verification: 11 new scope checks plus 34 document/source checks,
+33 Google-service checks and 18 project-work checks passed (96 total).
+These include real API persistence, selected phase order, private-library and
+project access boundaries, sanitized copies, source edits/deletion, proposal-only
+changes, explicit refresh, missing versus omitted narrative, version conflicts,
+issued locks, historical snapshots and idempotent generated-version recording.
+Google calls in service tests were mocked; no live Google Doc was created.
+Deleted/unavailable personal-field or snippet references used inside built-in
+scope are rejected before Google copy, including nested dependencies. Authorized
+blank source timelines and explicitly blank owned fields remain valid.
+
+A browser pass exercised the actual project/proposal scope editors in an isolated
+synthetic-data harness, not the signed-in app. It confirmed failed-save draft
+preservation, retry, independent copies, explicit refresh, read-only controls and
+a usable 390px layout. It found a programmatic editor-update issue; the fix was
+confirmed with a targeted continuation covering pristine copies, attribution,
+no-narrative saves and resumed typing. The temporary harness was removed.
+The complete signed-in project/Doc Builder journey, actual Google formatting and
+user acceptance remain unverified. New nullable scope-copy columns and proposal
+wording versions were added to development only, without content backfill.
+
+| ID | Practice check | Expected outcome | Result |
+| --- | --- | --- | --- |
+| G22 | Save one formatted library passage per phase, including a supported timeline tag. Copy it into a project phase, adjust the project wording and save. | Heading/list formatting and embedded tags remain. Source title is shown. Library text is unchanged by project edits. | Not run |
+| G23 | Create a Standard proposal selecting only two of several project phases. Customize one proposal passage and then use the general project refresh. | Only selected passages appear, in selected order. The customized passage survives the general refresh. New selections use project defaults. | Not run |
+| G24 | Explicitly refresh one proposal section after changing its project default. Cancel replacement once, then confirm. | Cancel keeps the prior wording. Confirm replaces only that section; other proposal passages and fees are unaffected. | Not run |
+| G25 | Put `<<proposal_scope>>` in a practice Google template. Prepare the proposal and explicitly choose **Use Proposal scope**. Include a custom field within a passage. | Known source fields fill automatically. Custom field can be mapped. Headings, paragraphs and lists render once, in order. The fee table remains separate. | Not run |
+| G26 | Try the built-in scope with a missing passage, an unknown embedded field, an intentionally omitted passage and an all-omitted selection. Also map ordinary custom content to a tag named `proposal_scope`. | Missing/unmapped content blocks Google copy. Explicit omission succeeds; empty scope clears its marker. Ordinary custom content is never silently replaced by built-in scope. | Not run |
+| G27 | Edit/delete a library source after copying; have another assigned collaborator review the project and proposal. Try an unassigned user and another firm's user. | Saved copies survive source changes/deletion. Collaborator can use project copies but cannot browse the author's private library. Unauthorized users are denied. | Not run |
+| G28 | Open the same phase/proposal wording in two sessions, save in one and attempt a stale save in the other. Test failed saves, leaving while saving, and cancelled navigation with a draft. | No stale overwrite. Draft is preserved on error. Reload requires explicit discard; pending saves prevent leaving. | Not run |
+| G29 | Issue a practice proposal, change its project defaults, and inspect history/generated versions. Retry saving a generated link after an interrupted record save. | Issued wording stays read-only and unchanged. Version evidence retains the wording/values used. Retrying neither duplicates the Google document nor replaces a newer link. | Not run |
 
 ### Project-site addresses — December 5, 2026
 

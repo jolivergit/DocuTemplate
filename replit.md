@@ -52,6 +52,20 @@ such as `construction_administration_timeline` are supported. Ambiguous/reserved
 aliases are not guessed. Hourly rates never contribute to fixed totals; missing
 fixed amounts yield blank totals. Issued/billed snapshots remain authoritative.
 Only actually used field values are retained in generation-input evidence.
+Standard proposal narrative is a copied, sanitized rich-text payload per project
+phase and per selected proposal phase, not a live private-library reference.
+Project scope uses the phase version; proposal wording uses `scopeVersion`.
+Normal financial refresh retains narrative copies; explicit per-section refresh
+replaces them. Issued scope uses the existing scope-lock boundary. The explicit
+content mapping `builtinContent: "proposal_scope"` inserts ordered saved wording
+through the existing rich-text pipeline; naming a user tag `proposal_scope` alone
+never binds it. Missing narrative (unless explicitly omitted) or unresolved
+embedded scope fields blocks Google copy. Generation evidence includes resolved
+content. New nullable JSON copies and proposal wording versions were added only
+to development; existing content was not matched/backfilled. The existing
+post-merge schema push applies additive dev schema changes. Regression command:
+`npm run test:proposal-scope`. See the user guide's **Assemble Scope of Services
+from selected phases** section.
 Compact built-in spellings are centralized in `shared/builtin-template-tags.ts`
 and added as read-time aliases, never persisted as renamed user fields. Existing
 names remain supported. Source preparation/generation omits new aliases that

@@ -4,4 +4,5 @@ dist
 server/public
 vite.config.ts.*
 *.tar.gz
+/generated-artifacts/
 /client/public/_document-uat/

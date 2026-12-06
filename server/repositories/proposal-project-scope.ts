@@ -55,6 +55,7 @@ export async function refreshProposalScope(tx: Tx, proposalId: string, selectedI
     } else {
       const [row] = await tx.insert(proposalPhases).values({
         proposalId, projectPhaseId: source.id, name: source.name, timeline: source.timeline, sortOrder,
+        scopeCopy: source.scopeCopy || null,
       }).returning();
       phaseId = row.id;
     }

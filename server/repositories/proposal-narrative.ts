@@ -1,0 +1,67 @@
+import { and, eq, sql } from "drizzle-orm";
+import { db } from "../db";
+import { contentSnippets, projectPhases, proposalPhases, proposals } from "@shared/schema";
+import { scopeEditSchema, type PhaseScopeCopy } from "@shared/proposal-narrative";
+import { lockProject, readPhases } from "./project-work";
+import { proposalScopeLocked } from "./proposal-project-scope";
+import { appendProposalEvent } from "./project-documents";
+import { AccessError, context } from "../workspace-context";
+import { sanitizeScopeHtml } from "../services/scope-content";
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+type Edit = ReturnType<typeof scopeEditSchema.parse>;
+async function editedCopy(tx: Tx, input: Edit, previous: PhaseScopeCopy | null): Promise<PhaseScopeCopy> {
+  if (input.snippetId) {
+    const [snippet] = await tx.select().from(contentSnippets).where(and(
+      eq(contentSnippets.id, input.snippetId), eq(contentSnippets.userId, context().userId),
+    ));
+    if (!snippet) throw new AccessError("Choose content from your own library.", 404);
+    return { html: sanitizeScopeHtml(snippet.content), noNarrative: false,
+      sourceTitle: snippet.title, sourceSnippetId: snippet.id, copiedAt: new Date().toISOString() };
+  }
+  if (input.noNarrative) return { html: "", noNarrative: true };
+  return { ...previous, html: sanitizeScopeHtml(input.html ?? previous?.html ?? ""), noNarrative: false };
+}
+
+export async function saveProjectPhaseScope(leadId: number, phaseId: string, raw: unknown) {
+  const input = scopeEditSchema.parse(raw);
+  if (input.refreshFromProject) throw new AccessError("Choose a library passage or edit this phase's wording.", 400);
+  return db.transaction(async tx => {
+    await lockProject(tx, leadId);
+    const [phase] = await tx.select().from(projectPhases).where(and(eq(projectPhases.id, phaseId), eq(projectPhases.leadId, leadId))).for("update");
+    if (!phase) throw new AccessError("Phase not found.", 404);
+    if (phase.version !== input.version) throw new AccessError("This phase changed. Reload before saving your wording again.", 409);
+    const scopeCopy = await editedCopy(tx, input, phase.scopeCopy);
+    await tx.update(projectPhases).set({ scopeCopy, version: sql`${projectPhases.version}+1` }).where(eq(projectPhases.id, phase.id));
+    return (await readPhases(tx, leadId)).find(p => p.id === phase.id)!;
+  });
+}
+
+export async function saveProposalPhaseScope(proposalId: string, phaseId: string, raw: unknown) {
+  const input = scopeEditSchema.parse(raw);
+  if (input.snippetId) throw new AccessError("Choose library defaults on the project phase; edit this proposal's copy here.", 400);
+  return db.transaction(async tx => {
+    const [record] = await tx.select().from(proposals).where(eq(proposals.id, proposalId));
+    if (!record) throw new AccessError("Document not found.", 404);
+    await lockProject(tx, record.leadId);
+    const [proposal] = await tx.select().from(proposals).where(eq(proposals.id, proposalId)).for("update");
+    if (proposal.proposalType !== "Standard" || await proposalScopeLocked(tx, proposal))
+      throw new AccessError("Issued scope is preserved. Create a new draft to change the wording.", 409);
+    const [phase] = await tx.select().from(proposalPhases).where(and(
+      eq(proposalPhases.proposalId, proposalId), eq(proposalPhases.id, phaseId),
+    )).for("update");
+    if (!phase) throw new AccessError("This phase is no longer selected. Reload the proposal.", 404);
+    if (phase.scopeVersion !== input.version) throw new AccessError("This scope wording changed. Reload before saving your edits again.", 409);
+    let scopeCopy: PhaseScopeCopy | null;
+    if (input.refreshFromProject) {
+      const [source] = phase.projectPhaseId ? await tx.select().from(projectPhases).where(and(
+        eq(projectPhases.id, phase.projectPhaseId), eq(projectPhases.leadId, proposal.leadId),
+      )) : [];
+      if (!source) throw new AccessError("This proposal phase has no linked project phase.", 409);
+      scopeCopy = source.scopeCopy;
+    } else scopeCopy = await editedCopy(tx, input, phase.scopeCopy);
+    await tx.update(proposalPhases).set({ scopeCopy, scopeVersion: sql`${proposalPhases.scopeVersion}+1` }).where(eq(proposalPhases.id, phase.id));
+    await tx.update(proposals).set({ updatedAt: sql`CURRENT_TIMESTAMP` }).where(eq(proposals.id, proposal.id));
+    await appendProposalEvent(tx, proposalId, "scope_updated");
+  });
+}

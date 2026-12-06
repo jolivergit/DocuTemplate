@@ -16,8 +16,20 @@ import { getProposalHistory, recordGeneratedProposalDocument } from "../reposito
 import { generatedProposalDocumentSchema } from "@shared/project-documents";
 import { AccessError } from "../workspace-context";
 import { getProposalTemplateFields } from "../services/proposal-template-fields";
+import { saveProposalPhaseScope } from "../repositories/proposal-narrative";
 
 export function registerProposalRoutes(app: Express): void {
+  app.patch("/api/proposals/:id/phases/:phaseId/scope", requireAuth, async (req, res) => {
+    try {
+      z.string().uuid().parse(req.params.id);
+      z.string().uuid().parse(req.params.phaseId);
+      await saveProposalPhaseScope(req.params.id, req.params.phaseId, req.body);
+      res.json(await storage.getProposalById((req.user as User).id, req.params.id));
+    } catch (error) {
+      res.status(error instanceof AccessError ? error.status : error instanceof z.ZodError ? 400 : 500)
+        .json({ error: error instanceof AccessError ? error.message : error instanceof z.ZodError ? error.issues[0]?.message : "Scope wording could not be saved." });
+    }
+  });
   app.get("/api/proposals/:id/template-fields", requireAuth, async (req, res) => {
     try {
       const userId = (req.user as User).id;

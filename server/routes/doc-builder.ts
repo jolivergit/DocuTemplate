@@ -102,7 +102,7 @@ export function registerDocBuilderRoutes(app: Express): void {
           const source = proposal ? await getProposalTemplateFields(userId, proposal) : null;
           if (MOCK_MODE) return { documentId: MOCK_DOC_ID, documentUrl: `https://docs.google.com/document/d/${MOCK_DOC_ID}/edit`, inputs: { mock: true } };
           const { docs, drive } = await getGoogleClient(userId);
-          return generateDocument(userId, validated, docs, drive, source?.fields);
+          return generateDocument(userId, validated, docs, drive, source?.fields, source?.scope);
         },
         record: (id, input) => recordGeneratedProposalDocument(userId, id, input),
       });

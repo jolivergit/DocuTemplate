@@ -396,6 +396,92 @@ Timeline: {{ph_ca_time}} duration (estimated)</code></pre>
 <ol><li>Save <strong>6 weeks</strong> (or <strong>8–10 weeks</strong>) as that project&#x27;s Construction Administration phase timeline.</li><li>Save the passage with the placeholder above in <strong>Content Library → Content</strong>.</li><li>From the project, create a Proposal including that phase, then choose <strong>Continue to document</strong>. For an existing draft, use <strong>Documents → Review → Prepare document</strong>.</li><li>Load the Google Docs template and assign this saved passage to its content tag, for example <code>&lt;&lt;construction_administration&gt;&gt;</code>.</li><li>Generate and inspect the new copy. The result is <strong>Timeline: 6 weeks duration (estimated)</strong>.</li></ol>
 <p>Do <strong>not</strong> create a personal field with the weeks or use <strong>Add Custom Field</strong> for this recognized project tag. It reads the selected phase&#x27;s saved timeline. The existing spellings <code>{{construction_administration_timeline}}</code> and <code>{{phase_construction_administration_timeline}}</code> also work. Use one spelling consistently.</p>
 <p>The timeline is copied exactly: it is not converted into a number or calculated from dates. Do not leave another “weeks” outside the placeholder when the saved timeline already includes it. A blank timeline produces a blank value, not an invented estimate.</p>
+<h3 id="assemble-scope-of-services-from-selected-phases">Assemble Scope of Services from selected phases</h3>
+<p>For Standard proposals, you can maintain standard phase wording in the Content</p>
+<p>Library, customize it for a project, and then adjust an individual proposal</p>
+<p>without changing the original passage.</p>
+<p><strong>Prepare your library</strong></p>
+<ol><li>In <strong>Content Library → Content</strong>, save one passage for each phase. Suggested</li></ol>
+<p>   titles are <strong>Scope — Planning</strong>, <strong>Scope — Schematic Design</strong>, **Scope — Design</p>
+<p>   Development<strong>, </strong>Scope — Documentation<strong>, </strong>Scope — Furniture Specification**,</p>
+<p>   <strong>Scope — Permit Submission</strong>, and <strong>Scope — Construction Administration</strong>.</p>
+<p>   An optional <strong>Proposal Scope</strong> category keeps them together; titles do not</p>
+<p>   automatically associate content with phases.</p>
+<ol><li>Include the phase heading once, its optional timeline line, standard services,</li></ol>
+<p>   meetings, deliverables and assumptions. The assembled section does not add</p>
+<p>   another phase heading.</p>
+<ol><li>Use existing field tags inside the passage. For example:</li></ol>
+<pre><code>Schematic Design
+Timeline: {{ph_sd_time}}
+
+The Designer will prepare the proposed design for review.
+
+Meetings:
+One design review meeting.
+
+Deliverable: Floor Plan &amp; Ceiling Plan</code></pre>
+<p>For this example, save the complete desired duration on the project phase,</p>
+<p>such as <strong>2 weeks, including client review and sign-off</strong>. Do not hardcode a</p>
+<p>second “weeks” beside the placeholder. Supported timeline tags for uniquely</p>
+<p>named phases are:</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">Exact project phase name</th><th scope="col">Timeline field</th></tr></thead><tbody><tr><td>Planning</td><td><code>{{ph_planning_time}}</code></td></tr><tr><td>Schematic Design</td><td><code>{{ph_sd_time}}</code></td></tr><tr><td>Design Development</td><td><code>{{ph_dd_time}}</code></td></tr><tr><td>Documentation</td><td><code>{{ph_docs_time}}</code></td></tr><tr><td>Furniture Specification</td><td><code>{{ph_furniture_specification_time}}</code></td></tr><tr><td>Permit Submission</td><td><code>{{ph_permit_submission_time}}</code></td></tr><tr><td>Construction Administration</td><td><code>{{ph_ca_time}}</code></td></tr></tbody></table></div>
+<p>Names must match the actual phases. For example, <strong>Bid/Permit</strong> uses</p>
+<p><code>{{ph_bp_time}}</code>; it is not the same name as <strong>Permit Submission</strong>. Numbered</p>
+<p>fields follow proposal order, so prefer a unique named field for a reusable</p>
+<p>phase passage. Do not invent shortened names for custom phases. Keep each tag</p>
+<p>unbroken when formatting it.</p>
+<p><strong>Connect the project and proposal</strong></p>
+<ol><li>Open the project&#x27;s <strong>Phases</strong> section. Under a phase&#x27;s <strong>Scope wording</strong>,</li></ol>
+<p>   choose <strong>Copy from content library</strong>, or enter wording directly.</p>
+<ol><li>Selecting a library passage saves a project copy. Confirm before replacing</li></ol>
+<p>   existing wording. Review the copy and use <strong>Save wording</strong> for local changes.</p>
+<p>   This does not edit the library. To adopt a later library revision, explicitly</p>
+<p>   select that passage again and confirm replacement.</p>
+<ol><li>Create a Standard proposal and select its phases. The proposal receives a</li></ol>
+<p>   separate copy of each selected phase&#x27;s saved wording, in proposal order.</p>
+<ol><li>In the proposal&#x27;s inline review, expand <strong>Edit proposal wording</strong> for a phase.</li></ol>
+<p>   Change meeting counts, project-specific commitments or deliverables and click</p>
+<p>   <strong>Save wording</strong>. These changes belong only to that proposal.</p>
+<ol><li><strong>Refresh this section</strong> explicitly replaces one proposal passage with its</li></ol>
+<p>   current project copy, after confirmation when replacing wording. The general</p>
+<p>   <strong>Refresh from project</strong> action retains existing proposal-specific passages;</p>
+<p>   newly selected phases receive their project defaults.</p>
+<p>If a phase deliberately needs no written section, select **This phase</p>
+<p>intentionally has no narrative** and save. That is different from leaving</p>
+<p>required wording missing. A missing timeline is allowed; it is never guessed.</p>
+<p>Errors and version conflicts preserve drafts. Use **Reload saved (discard</p>
+<p>draft)** only when you intend to discard the local edits and load the saved copy.</p>
+<p><strong>Place the assembled section in your Google Docs template</strong></p>
+<p>Keep the general heading and introduction in the template, followed by:</p>
+<pre><code>Scope of Services
+We agree to provide design services for the following phases:
+
+&lt;&lt;proposal_scope&gt;&gt;</code></pre>
+<p>Prepare the proposal, load the template, and click <strong>Use Proposal scope</strong> on that</p>
+<p>content tag. <strong>This binding is explicit, not automatic.</strong> An existing library or</p>
+<p>custom mapping named <code>proposal_scope</code> keeps its original meaning until you</p>
+<p>deliberately choose the built-in scope. You may bind the built-in scope to a</p>
+<p>differently named content tag too. Review <strong>Proposal scope preview</strong> and any</p>
+<p>missing-narrative warnings.</p>
+<p>Project-source <code>{{field_tags}}</code> resolve automatically inside the assembled</p>
+<p>passages. Map personal/custom fields when needed. Generation through the scope</p>
+<p>binding stops before creating a Google copy if a selected phase lacks wording</p>
+<p>(unless explicitly marked no narrative), or if an embedded field has no valid</p>
+<p>mapping. An intentionally empty assembled section clears the content marker.</p>
+<p>The fee table remains separate: <code>{{fees_table}}</code> does not insert narrative scope.</p>
+<p><strong>Permissions and historical wording</strong></p>
+<ul><li>You can select only passages from your own library. Selecting one intentionally</li></ul>
+<p>  copies its text into the project, where authorized project collaborators can</p>
+<p>  use it. It does not share your library or grant access to other passages.</p>
+<ul><li>Editing or deleting a library item does not change its saved project/proposal</li></ul>
+<p>  copies. Project changes do not silently replace existing proposal wording.</p>
+<ul><li>Once issued, proposal wording is read-only. Create an updated draft for new</li></ul>
+<p>  wording. Generation history retains the actual assembled content and resolved</p>
+<p>  field values for that generated version; recording retries do not generate</p>
+<p>  another document or replace a newer recorded link.</p>
+<ul><li>Changes made directly in Google Docs are not synchronized back into the</li></ul>
+<p>  proposal. Additional Services and consultant contracts do not use this</p>
+<p>  Standard-proposal scope binding.</p>
 <h3 id="compact-built-in-tags-recommended-for-new-templates">Compact built-in tags — recommended for new templates</h3>
 <p>Built-in data tags now have shorter spellings. <strong>All existing long spellings still work</strong>, including inside saved content. Nothing renames your templates, saved passages, content insertion tags such as <code>&lt;&lt;ca_scope&gt;&gt;</code>, or personal/custom field names. You can use old and new spellings in one document.</p>
 <p>The names below are case-sensitive and go inside <code>{{double_braces}}</code>. Project, proposal, company/contact, phase and team values require starting from the project&#x27;s document record. They are not copied into your personal field bank. Dates, missing values, permissions and financial calculations are exactly the same as the corresponding long tag; shortening a name does not create a new source.</p>

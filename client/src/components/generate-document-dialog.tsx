@@ -28,6 +28,8 @@ import { z } from "zod";
 import type { ParsedTemplate, TagMapping } from "@shared/schema";
 import type { GeneratedProposalDocument } from "@shared/project-documents";
 
+type GenerateTagMapping = TagMapping & { builtinContent?: "proposal_scope" };
+
 const formSchema = z.object({
   outputName: z.string().min(1, "Document name is required"),
 });
@@ -43,7 +45,7 @@ interface GenerateDocumentDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   template: ParsedTemplate;
-  tagMappings: TagMapping[];
+  tagMappings: GenerateTagMapping[];
   sectionOrder: string[];
   returnContext?: ReturnContext | null;
   sourceReady?: boolean;

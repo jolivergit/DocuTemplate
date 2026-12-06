@@ -47,8 +47,29 @@ footer { border-top:1px solid #ddd; margin-top:44px; padding-top:16px; color:#66
 <button type="button" onclick="window.print()">Print / Save as PDF</button></div>
 <main><h1 id="studio-pm-uat-checklist">Studio PM UAT Checklist</h1>
 <p>Practice scenarios and a blank acceptance-test record</p>
-<p>Reviewed December 5, 2026 · UAT results have not been filled in</p>
+<p>Reviewed December 6, 2026 · UAT results have not been filled in</p>
 <p>Use this alongside the Studio PM User Guide. UAT means user acceptance testing: you try real workflows and decide whether the app meets your needs. These are instructions and expected outcomes, not a report that the scenarios passed.</p>
+<h3 id="reusable-proposal-scope-december-6-2026">Reusable proposal scope — December 6, 2026</h3>
+<p>Development verification: 11 new scope checks plus 34 document/source checks,</p>
+<p>33 Google-service checks and 18 project-work checks passed (96 total).</p>
+<p>These include real API persistence, selected phase order, private-library and</p>
+<p>project access boundaries, sanitized copies, source edits/deletion, proposal-only</p>
+<p>changes, explicit refresh, missing versus omitted narrative, version conflicts,</p>
+<p>issued locks, historical snapshots and idempotent generated-version recording.</p>
+<p>Google calls in service tests were mocked; no live Google Doc was created.</p>
+<p>Deleted/unavailable personal-field or snippet references used inside built-in</p>
+<p>scope are rejected before Google copy, including nested dependencies. Authorized</p>
+<p>blank source timelines and explicitly blank owned fields remain valid.</p>
+<p>A browser pass exercised the actual project/proposal scope editors in an isolated</p>
+<p>synthetic-data harness, not the signed-in app. It confirmed failed-save draft</p>
+<p>preservation, retry, independent copies, explicit refresh, read-only controls and</p>
+<p>a usable 390px layout. It found a programmatic editor-update issue; the fix was</p>
+<p>confirmed with a targeted continuation covering pristine copies, attribution,</p>
+<p>no-narrative saves and resumed typing. The temporary harness was removed.</p>
+<p>The complete signed-in project/Doc Builder journey, actual Google formatting and</p>
+<p>user acceptance remain unverified. New nullable scope-copy columns and proposal</p>
+<p>wording versions were added to development only, without content backfill.</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">ID</th><th scope="col">Practice check</th><th scope="col">Expected outcome</th><th scope="col">Result</th></tr></thead><tbody><tr><td>G22</td><td>Save one formatted library passage per phase, including a supported timeline tag. Copy it into a project phase, adjust the project wording and save.</td><td>Heading/list formatting and embedded tags remain. Source title is shown. Library text is unchanged by project edits.</td><td>Not run</td></tr><tr><td>G23</td><td>Create a Standard proposal selecting only two of several project phases. Customize one proposal passage and then use the general project refresh.</td><td>Only selected passages appear, in selected order. The customized passage survives the general refresh. New selections use project defaults.</td><td>Not run</td></tr><tr><td>G24</td><td>Explicitly refresh one proposal section after changing its project default. Cancel replacement once, then confirm.</td><td>Cancel keeps the prior wording. Confirm replaces only that section; other proposal passages and fees are unaffected.</td><td>Not run</td></tr><tr><td>G25</td><td>Put <code>&lt;&lt;proposal_scope&gt;&gt;</code> in a practice Google template. Prepare the proposal and explicitly choose <strong>Use Proposal scope</strong>. Include a custom field within a passage.</td><td>Known source fields fill automatically. Custom field can be mapped. Headings, paragraphs and lists render once, in order. The fee table remains separate.</td><td>Not run</td></tr><tr><td>G26</td><td>Try the built-in scope with a missing passage, an unknown embedded field, an intentionally omitted passage and an all-omitted selection. Also map ordinary custom content to a tag named <code>proposal_scope</code>.</td><td>Missing/unmapped content blocks Google copy. Explicit omission succeeds; empty scope clears its marker. Ordinary custom content is never silently replaced by built-in scope.</td><td>Not run</td></tr><tr><td>G27</td><td>Edit/delete a library source after copying; have another assigned collaborator review the project and proposal. Try an unassigned user and another firm&#x27;s user.</td><td>Saved copies survive source changes/deletion. Collaborator can use project copies but cannot browse the author&#x27;s private library. Unauthorized users are denied.</td><td>Not run</td></tr><tr><td>G28</td><td>Open the same phase/proposal wording in two sessions, save in one and attempt a stale save in the other. Test failed saves, leaving while saving, and cancelled navigation with a draft.</td><td>No stale overwrite. Draft is preserved on error. Reload requires explicit discard; pending saves prevent leaving.</td><td>Not run</td></tr><tr><td>G29</td><td>Issue a practice proposal, change its project defaults, and inspect history/generated versions. Retry saving a generated link after an interrupted record save.</td><td>Issued wording stays read-only and unchanged. Version evidence retains the wording/values used. Retrying neither duplicates the Google document nor replaces a newer link.</td><td>Not run</td></tr></tbody></table></div>
 <h3 id="project-site-addresses-december-5-2026">Project-site addresses — December 5, 2026</h3>
 <p>Development verification: 34 document/source/validation checks and 10 project-setup</p>
 <p>checks passed, including real API persistence/reload, explicit clears, unrelated</p>
@@ -313,5 +334,5 @@ footer { border-top:1px solid #ddd; margin-top:44px; padding-top:16px; color:#66
 <p>Do not include passwords, Google tokens, API keys, invitation links, sensitive client content or request URLs containing credentials. A filename-only thumbnail problem and an actual file-access failure should be reported separately.</p>
 <div class="table-wrap"><table><thead><tr><th scope="col">Acceptance summary</th><th scope="col">Fill in</th></tr></thead><tbody><tr><td>Passed / failed / blocked / not run</td><td></td></tr><tr><td>Blocking issues and scenario IDs</td><td></td></tr><tr><td>Live Google cases completed with real test accounts</td><td></td></tr><tr><td>Tester decision and date</td><td></td></tr><tr><td>Owner acceptance and date, if approved</td><td></td></tr></tbody></table></div>
 <p>Keep these results as the UAT record. No result is implied by the checklist, a successful build, earlier automated tests or this documentation review.</p>
-<footer>Studio PM UAT Checklist · Reviewed December 5, 2026</footer>
+<footer>Studio PM UAT Checklist · Reviewed December 6, 2026</footer>
 </main></body></html>

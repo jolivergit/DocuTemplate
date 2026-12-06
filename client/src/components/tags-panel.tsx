@@ -44,6 +44,9 @@ interface TagsPanelProps {
   onFieldValueEdit?: (fieldValueId: string) => void;
   onSectionHeaderSet?: (tagName: string, tagType: TagType, header: string, level: string) => void;
   onAddCustomField?: (fieldName: string) => void;
+  proposalContext?: boolean;
+  proposalScope?: { html: string; missingPhases: string[] };
+  onSelectBuiltinScope?: (tagName: string) => void;
 }
 
 interface TagItemProps {
@@ -62,6 +65,9 @@ interface TagItemProps {
   onCustomContentSet: (tagName: string, tagType: TagType, content: string) => void;
   onFieldValueEdit?: (fieldValueId: string) => void;
   onSectionHeaderSet?: (tagName: string, tagType: TagType, header: string, level: string) => void;
+  proposalContext?: boolean;
+  isBuiltinScope?: boolean;
+  onSelectBuiltinScope?: (tagName: string) => void;
 }
 
 function TagItem({
@@ -80,6 +86,9 @@ function TagItem({
   onCustomContentSet,
   onFieldValueEdit,
   onSectionHeaderSet,
+  proposalContext = false,
+  isBuiltinScope = false,
+  onSelectBuiltinScope,
 }: TagItemProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [editContent, setEditContent] = useState(mappedContent || "");
@@ -177,6 +186,7 @@ function TagItem({
                   {snippetTitle}
                 </Badge>
               )}
+              {isBuiltinScope && <Badge variant="secondary" className="text-xs">Proposal scope</Badge>}
               {fieldValueInfo && (
                 <Badge variant="outline" className="text-xs" data-testid={`badge-field-${testIdSuffix}`}>
                   <Variable className="w-2.5 h-2.5 mr-1" />
@@ -231,7 +241,7 @@ function TagItem({
 
         {isMapped && !fieldValueInfo && (
           <div className="flex items-center gap-1 flex-shrink-0">
-            <Button
+            {!isBuiltinScope && <Button
               variant="ghost"
               size="icon"
               className="h-7 w-7"
@@ -239,7 +249,7 @@ function TagItem({
               data-testid={`button-edit-${testIdSuffix}`}
             >
               <Edit2 className="w-3 h-3" />
-            </Button>
+            </Button>}
             <Button
               variant="ghost"
               size="icon"
@@ -286,6 +296,21 @@ function TagItem({
           </div>
         )}
       </div>
+      {proposalContext && tagType === "content" && onSelectBuiltinScope && (
+        <div className="mt-3 border-t pt-2" onClick={event => event.stopPropagation()}>
+          <Button
+            type="button"
+            size="sm"
+            variant={isBuiltinScope ? "secondary" : "outline"}
+            className="h-7 text-xs"
+            onClick={() => onSelectBuiltinScope(tagName)}
+            data-testid={`button-map-proposal-scope-${testIdSuffix}`}
+          >
+            {isBuiltinScope ? "Bound to Proposal scope" : "Use Proposal scope"}
+          </Button>
+          <p className="mt-1 text-[11px] text-muted-foreground">Explicit binding only; existing content choices are not replaced automatically.</p>
+        </div>
+      )}
     </div>
   );
 }
@@ -308,6 +333,9 @@ interface SectionGroupProps {
   onCustomContentSet: (tagName: string, tagType: TagType, content: string) => void;
   onFieldValueEdit?: (fieldValueId: string) => void;
   onSectionHeaderSet?: (tagName: string, tagType: TagType, header: string, level: string) => void;
+  proposalContext?: boolean;
+  proposalScope?: { html: string; missingPhases: string[] };
+  onSelectBuiltinScope?: (tagName: string) => void;
   level?: number;
   isDraggable?: boolean;
 }
@@ -328,6 +356,9 @@ function SectionGroup({
   onCustomContentSet,
   onFieldValueEdit,
   onSectionHeaderSet,
+  proposalContext,
+  proposalScope,
+  onSelectBuiltinScope,
   level = 0,
   isDraggable = false,
 }: SectionGroupProps) {
@@ -427,6 +458,7 @@ function SectionGroup({
             const tagKey = `${tag.name}:${tag.tagType}`;
             const globalCount = globalTagCounts.get(tagKey) || 1;
             const mapping = tagMappings.get(tagKey);
+            const isBuiltinScope = (mapping as (TagMapping & { builtinContent?: string }) | undefined)?.builtinContent === "proposal_scope";
             const snippet = mapping?.snippetId ? getSnippetById(mapping.snippetId) : null;
             const fieldValue = mapping?.fieldValueId ? getFieldValueById(mapping.fieldValueId) : null;
             
@@ -441,6 +473,7 @@ function SectionGroup({
             } else if (mapping?.customContent) {
               mappedContent = mapping.customContent;
             }
+            if (isBuiltinScope) mappedContent = proposalScope?.html ?? "";
             
             return (
               <TagItem
@@ -450,7 +483,7 @@ function SectionGroup({
                 isSelected={selectedTag === tag.name && selectedTagType === tag.tagType}
                 isMapped={!!mapping}
                 mappedContent={mappedContent}
-                snippetTitle={snippet?.title || null}
+                snippetTitle={isBuiltinScope ? null : snippet?.title || null}
                 fieldValueInfo={fieldValueInfo}
                 occurrenceCount={globalCount}
                 sectionHeader={mapping?.sectionHeader}
@@ -460,6 +493,9 @@ function SectionGroup({
                 onCustomContentSet={onCustomContentSet}
                 onFieldValueEdit={onFieldValueEdit}
                 onSectionHeaderSet={onSectionHeaderSet}
+                proposalContext={proposalContext}
+                isBuiltinScope={isBuiltinScope}
+                onSelectBuiltinScope={onSelectBuiltinScope}
               />
             );
           })}
@@ -484,6 +520,9 @@ function SectionGroup({
               onCustomContentSet={onCustomContentSet}
               onFieldValueEdit={onFieldValueEdit}
               onSectionHeaderSet={onSectionHeaderSet}
+              proposalContext={proposalContext}
+              proposalScope={proposalScope}
+              onSelectBuiltinScope={onSelectBuiltinScope}
               level={level + 1}
             />
           ))}
@@ -508,6 +547,9 @@ export function TagsPanel({
   onFieldValueEdit,
   onSectionHeaderSet,
   onAddCustomField,
+  proposalContext = false,
+  proposalScope,
+  onSelectBuiltinScope,
 }: TagsPanelProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState<"document" | "fields">("document");
@@ -683,6 +725,16 @@ export function TagsPanel({
       {activeTab === "document" ? (
         <ScrollArea className="flex-1">
           <div className="pl-2 pr-4 py-2 space-y-1">
+            {proposalContext && proposalScope && (
+              <section className="mb-3 rounded-md border bg-muted/20 p-3" aria-label="Assembled proposal scope preview">
+                <h3 className="text-xs font-semibold">Proposal scope preview</h3>
+                {proposalScope.missingPhases.length > 0 && <div role="alert" className="mt-2 rounded border border-amber-500/30 bg-amber-50/60 p-2 text-xs text-amber-900 dark:bg-amber-950/20 dark:text-amber-100">
+                  Missing narrative for: {proposalScope.missingPhases.join(", ")}
+                </div>}
+                {proposalScope.html ? <RichTextDisplay content={proposalScope.html} className="mt-2 max-h-48 overflow-auto text-xs" /> :
+                  proposalScope.missingPhases.length === 0 ? <p className="mt-2 text-xs text-muted-foreground">No assembled scope content is available.</p> : null}
+              </section>
+            )}
             {orderedSections.length === 0 ? (
               <div className="text-center py-8 px-4">
                 <p className="text-sm text-muted-foreground" data-testid="text-no-sections">
@@ -719,6 +771,9 @@ export function TagsPanel({
                       onCustomContentSet={onCustomContentSet}
                       onFieldValueEdit={onFieldValueEdit}
                       onSectionHeaderSet={onSectionHeaderSet}
+                      proposalContext={proposalContext}
+                      proposalScope={proposalScope}
+                      onSelectBuiltinScope={onSelectBuiltinScope}
                       level={0}
                       isDraggable={true}
                     />

@@ -92,3 +92,14 @@ still destroy local input and the draft's original concurrency baseline.
 **How to apply:** Render from available cached data and show refresh/retry
 information alongside it. Use a no-data fallback for initial loading failures;
 keep workspace revocation and authorization handling intact.
+
+Programmatic editor state changes must not count as user edits.
+
+**Why:** The rich-text editor emitted change events when editing was enabled or
+disabled, manufacturing dirty drafts and clearing an explicitly chosen
+no-narrative state during saves.
+
+**How to apply:** Suppress update events when changing editability or loading a
+saved copy. Only actual content edits should set dirty state or change a user's
+explicit omission choice. Check untouched editors and no-narrative saves as
+well as ordinary typing when changing editor lifecycle behavior.

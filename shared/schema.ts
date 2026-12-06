@@ -3,6 +3,7 @@ import { pgTable, text, varchar, timestamp, integer, serial, numeric, uniqueInde
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { projectSiteAddressShape } from "./project-site-address";
+import type { PhaseScopeCopy } from "./proposal-narrative";
 
 // Users table for Google OAuth authentication
 export const users = pgTable("users", {
@@ -442,6 +443,8 @@ export const proposalPhases = pgTable("proposal_phases", {
   sortOrder: integer("sort_order").notNull().default(0),
   projectPhaseId: varchar("project_phase_id").references(() => projectPhases.id, { onDelete: "set null" }),
   timeline: text("timeline"),
+  scopeCopy: jsonb("scope_copy").$type<PhaseScopeCopy>(),
+  scopeVersion: integer("scope_version").notNull().default(1),
 }, (t) => ({
   proposalIdIdx: index("proposal_phases_proposal_id_idx").on(t.proposalId),
 }));
@@ -586,6 +589,7 @@ export const projectPhases = pgTable("project_phases", {
   leadId: integer("lead_id").notNull().references(() => leads.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
   timeline: text("timeline"),
+  scopeCopy: jsonb("scope_copy").$type<PhaseScopeCopy>(),
   sortOrder: integer("sort_order").notNull().default(0),
   archived: boolean("archived").notNull().default(false),
   version: integer("version").notNull().default(1),
@@ -774,6 +778,7 @@ export interface TagMapping {
   fieldValueId: string | null;
   sectionHeader?: string | null;
   sectionHeaderLevel?: string | null;
+  builtinContent?: "proposal_scope";
 }
 
 export interface GenerateDocumentRequest {
@@ -797,6 +802,7 @@ export const generateDocumentRequestSchema = z.object({
     fieldValueId: z.string().nullable(),
     sectionHeader: z.string().nullable().optional(),
     sectionHeaderLevel: z.string().nullable().optional(),
+    builtinContent: z.literal("proposal_scope").optional(),
   })),
   sectionOrder: z.array(z.string()),
 });

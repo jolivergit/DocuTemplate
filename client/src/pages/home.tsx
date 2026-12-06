@@ -42,12 +42,13 @@ export default function Home() {
     enabled: returnContext?.type === "proposal",
     retry: false,
   });
-  const activeSourceFields = returnContext?.type === "proposal" &&
+  const activeProposalFields = returnContext?.type === "proposal" &&
     !sourceError &&
     !sourceFieldsError &&
     sourceFieldsResponse?.proposalId === returnContext.id
-    ? sourceFieldsResponse.fields
+    ? sourceFieldsResponse
     : null;
+  const activeSourceFields = activeProposalFields?.fields ?? null;
   const sourceFieldValues = useMemo<FieldValue[]>(() => {
     return proposalSourceValues(activeSourceFields);
   }, [activeSourceFields]);
@@ -112,6 +113,10 @@ export default function Home() {
     setSelectedTagType(null);
     setCustomFieldTags([]);
   };
+  const canBindProposalScope = returnContext?.type === "proposal" && activeProposalFields?.scope !== undefined;
+  const hasProposalScopeBinding = Array.from(tagMappings.values()).some(mapping =>
+    (mapping as TagMapping & { builtinContent?: string }).builtinContent === "proposal_scope"
+  );
 
   const handleAddCustomField = (fieldName: string) => {
     const existsInTemplate = selectedTemplate?.allTags.some(
@@ -124,7 +129,12 @@ export default function Home() {
 
   const getEnhancedTemplate = (): ParsedTemplate | null => {
     if (!selectedTemplate) return null;
-    const customTags = customFieldTags.map(name => ({
+    const scopeMarkup = canBindProposalScope && hasProposalScopeBinding ? activeProposalFields?.scope?.html ?? "" : "";
+    const scopeFieldNames = Array.from(scopeMarkup.matchAll(/\{\{\s*([^{}]+?)\s*\}\}/g), match => match[1].trim())
+      .filter(Boolean);
+    const customNames = Array.from(new Set([...customFieldTags, ...scopeFieldNames]))
+      .filter(name => !selectedTemplate.allTags.some(tag => tag.name === name && tag.tagType === "field"));
+    const customTags = customNames.map(name => ({
       type: 'custom',
       name,
       tagType: 'field' as TagType,
@@ -160,6 +170,24 @@ export default function Home() {
       customContent: null,
       fieldValueId: null,
     });
+    setTagMappings(newMappings);
+    setSelectedTag(null);
+    setSelectedTagType(null);
+  };
+
+  const handleBuiltinScopeSelect = (tagName: string) => {
+    if (returnContext?.type !== "proposal" || !canBindProposalScope) return;
+    const newMappings = new Map(tagMappings);
+    newMappings.set(makeTagKey(tagName, "content"), {
+      tagName,
+      tagType: "content",
+      snippetId: null,
+      customContent: null,
+      fieldValueId: null,
+      builtinContent: "proposal_scope",
+      sectionHeader: null,
+      sectionHeaderLevel: null,
+    } as TagMapping);
     setTagMappings(newMappings);
     setSelectedTag(null);
     setSelectedTagType(null);
@@ -345,6 +373,9 @@ export default function Home() {
                       onFieldValueEdit={handleFieldValueEdit}
                       onSectionHeaderSet={handleSectionHeaderSet}
                       onAddCustomField={handleAddCustomField}
+                      proposalContext={canBindProposalScope}
+                      proposalScope={activeProposalFields?.scope}
+                      onSelectBuiltinScope={handleBuiltinScopeSelect}
                     />
                   ) : (
                     <div className="h-full flex items-center justify-center p-6">
@@ -415,6 +446,9 @@ export default function Home() {
                   onFieldValueEdit={handleFieldValueEdit}
                   onSectionHeaderSet={handleSectionHeaderSet}
                   onAddCustomField={handleAddCustomField}
+                  proposalContext={canBindProposalScope}
+                  proposalScope={activeProposalFields?.scope}
+                  onSelectBuiltinScope={handleBuiltinScopeSelect}
                 />
               ) : (
                 <div className="h-full flex items-center justify-center p-6">

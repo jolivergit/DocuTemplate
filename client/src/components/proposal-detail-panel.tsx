@@ -21,6 +21,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useWorkspace } from "@/lib/workspace";
 import { formatCurrencyFlexOrDash } from "@/lib/utils";
 import { ProposalFormDialog } from "@/components/proposal-form-dialog";
+import { ProposalPhaseScopeEditor } from "@/components/proposal-phase-scope-editor";
 import { focusProjectControl } from "@/lib/project-focus";
 import { scopeRefreshIds } from "@shared/proposal-scope";
 import { loadProposalDocument } from "@/components/proposal-document-helper";
@@ -251,6 +252,15 @@ export function ProposalDetailPanel({ proposal, leadId, projectName, onBack, onD
   const [editorNotice, setEditorNotice] = useState("");
   const [contractPending, setContractPending] = useState(false);
   const [scopeError, setScopeError] = useState("");
+  const [scopeDraftIds, setScopeDraftIds] = useState<Set<string>>(new Set());
+  const [scopePendingIds, setScopePendingIds] = useState<Set<string>>(new Set());
+  const scopeDraft = scopeDraftIds.size > 0;
+  const scopePending = scopePendingIds.size > 0;
+  const parentDirtyRef = useRef(onDirtyChange);
+  parentDirtyRef.current = onDirtyChange;
+  useEffect(() => {
+    parentDirtyRef.current?.(editorDirty || scopeDraft || scopePending);
+  }, [editorDirty, scopeDraftIds, scopePendingIds]);
   const { data: history = [], isLoading: historyLoading, isError: historyError, refetch: refetchHistory } = useQuery<ProposalDocumentEvent[]>({
     queryKey: ["/api/proposals", proposal.id, "history"],
   });
@@ -339,6 +349,8 @@ export function ProposalDetailPanel({ proposal, leadId, projectName, onBack, onD
   });
 
   const handleLoadToDocBuilder = async () => {
+    if (scopePending) return;
+    if (scopeDraft && !window.confirm("Prepare this proposal and discard unsaved scope wording?")) return;
     if (guardedDirty && !window.confirm("Load this proposal to Doc Builder and leave the current project edits? Unsaved changes will be discarded.")) return;
     setIsLoadingDocBuilder(true);
     try {
@@ -355,7 +367,7 @@ export function ProposalDetailPanel({ proposal, leadId, projectName, onBack, onD
   };
 
   const isAdditionalServices = proposal.proposalType === "Additional Services";
-  const busy = proposalSaving || isLoadingDocBuilder || contractPending || signMutation.isPending ||
+  const busy = proposalSaving || isLoadingDocBuilder || contractPending || scopePending || signMutation.isPending ||
     declineMutation.isPending || refreshScopeMutation.isPending || deleteMutation.isPending;
   useEffect(() => {
     onBusyChange?.(busy);
@@ -370,6 +382,7 @@ export function ProposalDetailPanel({ proposal, leadId, projectName, onBack, onD
     : proposal.phases.reduce((sum, ph) => sum + phaseTotal(ph), 0);
   const isActionable = proposal.status !== "Signed" && proposal.status !== "Declined";
   const startProposalEdit = () => {
+    if (scopePending || scopeDraft) { setEditorNotice("Save or cancel proposal wording before editing proposal details."); return; }
     if (guardedDirty && !editorDirty) { setEditorNotice("Finish or cancel the open project edit before editing this proposal."); return; }
     if (contractDialogConsultant) { setEditorNotice("Close the consultant contract editor before editing proposal details."); return; }
     setEditorNotice("");
@@ -392,9 +405,9 @@ export function ProposalDetailPanel({ proposal, leadId, projectName, onBack, onD
     <div className="space-y-4">
       {/* Header */}
       <div className="flex items-center justify-between gap-3 flex-wrap">
-          <Button variant="ghost" size="sm" disabled={proposalSaving || signMutation.isPending || declineMutation.isPending || refreshScopeMutation.isPending || deleteMutation.isPending || contractPending} onClick={() => {
+          <Button variant="ghost" size="sm" disabled={proposalSaving || scopePending || signMutation.isPending || declineMutation.isPending || refreshScopeMutation.isPending || deleteMutation.isPending || contractPending} onClick={() => {
             if (queryClient.isMutating({ mutationKey: ["project-proposal-save", leadId] })) return;
-            if (editorDirty && !window.confirm("Discard this proposal editor and return to the record list?")) return;
+            if ((editorDirty || scopeDraft) && !window.confirm("Discard unsaved proposal changes and return to the record list?")) return;
             setEditorDirty(false);
             onDirtyChange?.(false);
             onBack();
@@ -407,7 +420,7 @@ export function ProposalDetailPanel({ proposal, leadId, projectName, onBack, onD
             variant="outline"
             size="sm"
             onClick={handleLoadToDocBuilder}
-            disabled={proposalSaving || isLoadingDocBuilder || signMutation.isPending || declineMutation.isPending || refreshScopeMutation.isPending || deleteMutation.isPending || contractPending}
+            disabled={proposalSaving || isLoadingDocBuilder || scopePending || signMutation.isPending || declineMutation.isPending || refreshScopeMutation.isPending || deleteMutation.isPending || contractPending}
             data-testid="button-load-proposal-to-doc-builder"
           >
             <FileText className="w-4 h-4" />
@@ -418,7 +431,7 @@ export function ProposalDetailPanel({ proposal, leadId, projectName, onBack, onD
               variant="outline"
               size="sm"
             onClick={() => { if (projectWorkError) void refetchProjectWork(); else refreshScopeMutation.mutate(); }}
-            disabled={showEdit || refreshScopeMutation.isPending || isProjectWorkLoading || !!projectWork?.needsReconciliation}
+            disabled={showEdit || scopePending || scopeDraft || refreshScopeMutation.isPending || isProjectWorkLoading || !!projectWork?.needsReconciliation}
               data-testid="button-refresh-project-scope"
             >
               <RotateCw className="mr-1.5 h-4 w-4" />
@@ -429,11 +442,11 @@ export function ProposalDetailPanel({ proposal, leadId, projectName, onBack, onD
                   : "Create updated draft"}
             </Button>
           )}
-          <Button variant="outline" size="sm" disabled={showEdit || signMutation.isPending || declineMutation.isPending || refreshScopeMutation.isPending || deleteMutation.isPending || contractPending} onClick={startProposalEdit} data-testid="button-edit-proposal">
+          <Button variant="outline" size="sm" disabled={showEdit || scopePending || scopeDraft || signMutation.isPending || declineMutation.isPending || refreshScopeMutation.isPending || deleteMutation.isPending || contractPending} onClick={startProposalEdit} data-testid="button-edit-proposal">
             <Edit className="w-4 h-4" />
             Edit
           </Button>
-          {isOwner && <Button variant="outline" size="sm" onClick={() => setShowDeleteConfirm(true)} data-testid="button-delete-proposal">
+          {isOwner && <Button variant="outline" size="sm" disabled={scopePending || scopeDraft} onClick={() => setShowDeleteConfirm(true)} data-testid="button-delete-proposal">
             <Trash2 className="w-4 h-4 text-destructive" />
           </Button>}
         </div>
@@ -506,7 +519,7 @@ export function ProposalDetailPanel({ proposal, leadId, projectName, onBack, onD
               size="sm"
               variant="outline"
               onClick={() => setShowSignConfirm(true)}
-              disabled={showEdit || signMutation.isPending}
+              disabled={showEdit || scopePending || scopeDraft || signMutation.isPending}
               data-testid="button-sign-proposal"
             >
               <Check className="w-3.5 h-3.5" />
@@ -516,7 +529,7 @@ export function ProposalDetailPanel({ proposal, leadId, projectName, onBack, onD
               size="sm"
               variant="outline"
               onClick={() => declineMutation.mutate()}
-              disabled={showEdit || declineMutation.isPending}
+              disabled={showEdit || scopePending || scopeDraft || declineMutation.isPending}
               data-testid="button-decline-proposal"
               className="text-destructive border-destructive/30"
             >
@@ -526,6 +539,39 @@ export function ProposalDetailPanel({ proposal, leadId, projectName, onBack, onD
           </div>
         )}
       </div>
+
+      {!isAdditionalServices && (
+        <section className="overflow-hidden rounded-md border bg-card" aria-labelledby={`proposal-scope-heading-${proposal.id}`}>
+          <div className="border-b px-4 py-3">
+            <h3 id={`proposal-scope-heading-${proposal.id}`} className="text-sm font-semibold">Scope of Services wording</h3>
+            <p className="mt-1 text-xs text-muted-foreground">Proposal copies stay independent from project defaults. Refresh a section only when you choose to replace it.</p>
+          </div>
+          {proposal.phases.length ? proposal.phases.map(phase => (
+            <ProposalPhaseScopeEditor
+              key={phase.id}
+              proposalId={proposal.id}
+              leadId={leadId}
+              phase={phase}
+              locked={!canRefreshScope}
+              disabled={showEdit || contractPending || proposalSaving}
+              onDirtyChange={(phaseId, dirty) => {
+                setScopeDraftIds(current => {
+                  const next = new Set(current);
+                  if (dirty) next.add(phaseId); else next.delete(phaseId);
+                  return next;
+                });
+              }}
+              onPendingChange={(phaseId, pending) => {
+                setScopePendingIds(current => {
+                  const next = new Set(current);
+                  if (pending) next.add(phaseId); else next.delete(phaseId);
+                  return next;
+                });
+              }}
+            />
+          )) : <p className="px-4 py-4 text-sm text-muted-foreground">No standard proposal phases have been selected.</p>}
+        </section>
+      )}
 
       {/* Fee breakdown — Standard proposals */}
       {!isAdditionalServices && proposal.phases.length > 0 && (
@@ -666,7 +712,7 @@ export function ProposalDetailPanel({ proposal, leadId, projectName, onBack, onD
           leadId={leadId}
           existing={proposal}
           inline
-          onDirtyChange={dirty => { setEditorDirty(dirty); onDirtyChange?.(dirty); }}
+          onDirtyChange={dirty => { setEditorDirty(dirty); onDirtyChange?.(dirty || scopeDraft || scopePending); }}
         />
       ) : (
         <ProposalFormDialog
@@ -676,7 +722,7 @@ export function ProposalDetailPanel({ proposal, leadId, projectName, onBack, onD
           existing={proposal}
           onSaved={() => setScopeError("")}
           inline
-          onDirtyChange={dirty => { setEditorDirty(dirty); onDirtyChange?.(dirty); }}
+          onDirtyChange={dirty => { setEditorDirty(dirty); onDirtyChange?.(dirty || scopeDraft || scopePending); }}
         />
       )}
 
@@ -689,7 +735,7 @@ export function ProposalDetailPanel({ proposal, leadId, projectName, onBack, onD
           onGenerated={() => {
             queryClient.invalidateQueries({ queryKey: ["/api/proposals", proposal.id, "consultant-contracts"] });
           }}
-          onDirtyChange={dirty => { setEditorDirty(dirty); onDirtyChange?.(dirty); }}
+          onDirtyChange={dirty => { setEditorDirty(dirty); onDirtyChange?.(dirty || scopeDraft || scopePending); }}
           onPendingChange={setContractPending}
         />
       )}
@@ -706,6 +752,7 @@ export function ProposalDetailPanel({ proposal, leadId, projectName, onBack, onD
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => deleteMutation.mutate()}
+              disabled={scopePending || scopeDraft}
               className="bg-destructive text-destructive-foreground"
               data-testid="button-confirm-delete-proposal"
             >

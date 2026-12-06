@@ -11,6 +11,7 @@ import type { LeadWithCompanies } from "@shared/schema";
 import { PHASE_TYPES, CONSULTANTS } from "@shared/schema";
 import { ScopeChoice } from "./scope-choice";
 import type { FeeInput, WorkPhase, ProjectWork } from "@shared/project-work";
+import { PhaseScopeEditor } from "./phase-scope-editor";
 
 const workKey = (id: number) => ["/api/leads", id, "work"];
 const leadKey = (id: number) => ["/api/leads", id];
@@ -45,10 +46,14 @@ export function PhaseTimelineEditor({
   const [reconcileChoice, setReconcileChoice] = useState<string | null>(null);
   const [reloading, setReloading] = useState(false);
   const [reloadError, setReloadError] = useState("");
+  const [scopeDraftIds, setScopeDraftIds] = useState<Set<string>>(new Set());
+  const [scopePendingIds, setScopePendingIds] = useState<Set<string>>(new Set());
+  const scopeDraft = scopeDraftIds.size > 0;
+  const scopePending = scopePendingIds.size > 0;
   const timelineDirty = timeline !== timelineBase.value;
   const sorted = [...phases].sort((a, b) => a.sortOrder - b.sortOrder);
-  const hasPhaseDraft = adding || Object.keys(editing).length > 0;
-  const hasDraft = timelineDirty || hasPhaseDraft || !!newPhase.name || !!newPhase.timeline || newPhase.feeLines.length > 0;
+  const hasPhaseDraft = adding || Object.keys(editing).length > 0 || scopeDraft;
+  const hasDraft = timelineDirty || hasPhaseDraft || scopePending || !!newPhase.name || !!newPhase.timeline || newPhase.feeLines.length > 0;
   const dirtyCallback = useRef(onDirtyChange);
   dirtyCallback.current = onDirtyChange;
   useEffect(() => { dirtyCallback.current?.(hasDraft); }, [hasDraft]);
@@ -119,7 +124,7 @@ export function PhaseTimelineEditor({
   });
 
   const isPhaseMutationPending = phaseCreate.isPending || phasePatch.isPending || reorder.isPending || reconcile.isPending;
-  const locked = disabled || reloading || saveTimeline.isPending || isPhaseMutationPending;
+  const locked = disabled || reloading || saveTimeline.isPending || isPhaseMutationPending || scopePending;
   const hasConflict = statusIsConflict(saveTimeline.error) || statusIsConflict(phasePatch.error) || statusIsConflict(reorder.error);
   const fixedFeeTotal = (phase: WorkPhase) => {
     const fixedLines = phase.feeLines.filter(row => row.feeType === "Fixed");
@@ -175,18 +180,18 @@ export function PhaseTimelineEditor({
   return <section aria-labelledby={showHeading ? `phase-heading-${leadId}` : undefined} aria-label={showHeading ? undefined : "Phase fees and timeline"}>
     <div className={`flex flex-wrap items-center gap-2 ${showHeading ? "justify-between" : "justify-end"}`}>
       {showHeading && <h2 id={`phase-heading-${leadId}`} className="text-base font-semibold">Phases, fees & timeline</h2>}
-      <Button variant="outline" size="sm" onClick={() => setAdding(true)} disabled={locked || adding || hasPhaseDraft || isPhaseMutationPending || workLoading || workError}><Plus className="mr-1.5 h-4 w-4" />Add phase</Button>
+       <Button variant="outline" size="sm" onClick={() => setAdding(true)} disabled={locked || adding || hasPhaseDraft || isPhaseMutationPending || workLoading || workError}><Plus className="mr-1.5 h-4 w-4" />Add phase</Button>
     </div>
     {workLoading && <div className="mt-4 space-y-2" aria-label="Loading phases"><Skeleton className="h-16 w-full rounded-lg" /><Skeleton className="h-16 w-full rounded-lg" /></div>}
     {workError && <div role="alert" className="mt-4 rounded-lg border border-destructive/30 bg-destructive/5 p-4"><p className="text-sm font-medium">Project phases could not load.</p><p className="mt-1 text-xs text-muted-foreground">Your existing scope is still saved. Retry before making phase changes.</p><Button className="mt-3" size="sm" variant="outline" disabled={locked} onClick={onRetryWork}>Retry</Button></div>}
-    {work?.needsReconciliation && <section className="mt-4 rounded-lg border border-amber-500/40 bg-amber-50/60 p-4 dark:bg-amber-950/20"><div className="flex gap-3"><AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" /><div className="min-w-0 flex-1"><h3 className="font-semibold">Choose the existing proposal scope</h3><p className="mt-1 text-sm text-muted-foreground">Older proposals contain different phase and fee inputs. Select one source to establish the shared project structure, or intentionally start empty.</p><div className="mt-4 grid gap-3 md:grid-cols-2">{work.legacySources.map(source => <button key={source.id} type="button" disabled={locked || reconcile.isPending} onClick={() => setReconcileChoice(source.id)} className={`rounded-md border bg-background p-3 text-left disabled:cursor-not-allowed disabled:opacity-60 ${reconcileChoice === source.id ? "border-primary ring-1 ring-primary" : ""}`}><span className="flex items-center justify-between gap-3 font-medium">{source.name}<span className="text-xs text-muted-foreground">{source.status}</span></span><div className="mt-2 space-y-1">{source.phases.map((phase, index) => <div key={`${phase.name}-${index}`} className="flex justify-between gap-3 text-xs text-muted-foreground"><span>{phase.name}</span><span>{formatCurrencyOrDash(phase.total)}</span></div>)}</div></button>)}</div><div className="mt-3 flex flex-wrap gap-2"><Button size="sm" disabled={locked || !reconcileChoice || reconcile.isPending} onClick={() => reconcile.mutate(reconcileChoice)}>{reconcile.isPending ? "Applying…" : "Use selected source"}</Button><Button size="sm" variant="outline" disabled={locked || reconcile.isPending} onClick={() => reconcile.mutate(null)}>Start with an empty project</Button></div></div></div></section>}
+     {work?.needsReconciliation && <section className="mt-4 rounded-lg border border-amber-500/40 bg-amber-50/60 p-4 dark:bg-amber-950/20"><div className="flex gap-3"><AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" /><div className="min-w-0 flex-1"><h3 className="font-semibold">Choose the existing proposal scope</h3><p className="mt-1 text-sm text-muted-foreground">Older proposals contain different phase and fee inputs. Select one source to establish the shared project structure, or intentionally start empty.</p><div className="mt-4 grid gap-3 md:grid-cols-2">{work.legacySources.map(source => <button key={source.id} type="button" disabled={locked || hasPhaseDraft || reconcile.isPending} onClick={() => setReconcileChoice(source.id)} className={`rounded-md border bg-background p-3 text-left disabled:cursor-not-allowed disabled:opacity-60 ${reconcileChoice === source.id ? "border-primary ring-1 ring-primary" : ""}`}><span className="flex items-center justify-between gap-3 font-medium">{source.name}<span className="text-xs text-muted-foreground">{source.status}</span></span><div className="mt-2 space-y-1">{source.phases.map((phase, index) => <div key={`${phase.name}-${index}`} className="flex justify-between gap-3 text-xs text-muted-foreground"><span>{phase.name}</span><span>{formatCurrencyOrDash(phase.total)}</span></div>)}</div></button>)}</div><div className="mt-3 flex flex-wrap gap-2"><Button size="sm" disabled={locked || hasPhaseDraft || !reconcileChoice || reconcile.isPending} onClick={() => reconcile.mutate(reconcileChoice)}>{reconcile.isPending ? "Applying…" : "Use selected source"}</Button><Button size="sm" variant="outline" disabled={locked || hasPhaseDraft || reconcile.isPending} onClick={() => reconcile.mutate(null)}>Start with an empty project</Button></div></div></div></section>}
     <div className="mt-2 flex flex-wrap items-center gap-2">
         <label htmlFor={`general-timeline-${leadId}`} className="shrink-0 text-xs font-medium">General timeline</label>
-        <Input id={`general-timeline-${leadId}`} className="h-8 min-w-[180px] flex-1" disabled={locked || saveTimeline.isPending} maxLength={500} value={timeline} onChange={event => setTimeline(event.target.value)} placeholder="Optional" />
-         {timelineDirty && <div className="flex gap-1"><Button variant="ghost" size="sm" disabled={locked || saveTimeline.isPending} onClick={cancelTimeline}>Cancel</Button><Button size="sm" disabled={locked || saveTimeline.isPending} onClick={() => saveTimeline.mutate({ version: timelineBase.version, value: timeline })}>{saveTimeline.isPending ? "Saving…" : "Save timeline"}</Button></div>}
+        <Input id={`general-timeline-${leadId}`} className="h-8 min-w-[180px] flex-1" disabled={locked || hasPhaseDraft || saveTimeline.isPending} maxLength={500} value={timeline} onChange={event => setTimeline(event.target.value)} placeholder="Optional" />
+         {timelineDirty && <div className="flex gap-1"><Button variant="ghost" size="sm" disabled={locked || hasPhaseDraft || saveTimeline.isPending} onClick={cancelTimeline}>Cancel</Button><Button size="sm" disabled={locked || hasPhaseDraft || saveTimeline.isPending} onClick={() => saveTimeline.mutate({ version: timelineBase.version, value: timeline })}>{saveTimeline.isPending ? "Saving…" : "Save timeline"}</Button></div>}
       </div>
     {notice && <p role="alert" className="mt-3 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive">{notice}</p>}
-    {hasConflict && <div className="mt-3 flex flex-wrap items-center gap-2 rounded-md border border-amber-500/30 bg-amber-50/50 p-3 text-xs dark:bg-amber-950/20"><span className="mr-auto">The project scope changed elsewhere. Your draft is preserved.</span><Button size="sm" variant="outline" disabled={locked || isPhaseMutationPending || saveTimeline.isPending} onClick={() => void reloadLatest()}>{reloading ? "Loading…" : "Reload latest"}</Button><Button size="sm" variant="ghost" disabled={locked || isPhaseMutationPending || saveTimeline.isPending} onClick={() => void reloadLatest()}>Discard draft & reload</Button></div>}
+     {hasConflict && <div className="mt-3 flex flex-wrap items-center gap-2 rounded-md border border-amber-500/30 bg-amber-50/50 p-3 text-xs dark:bg-amber-950/20"><span className="mr-auto">The project scope changed elsewhere. Your draft is preserved.</span><Button size="sm" variant="outline" disabled={locked || hasPhaseDraft || isPhaseMutationPending || saveTimeline.isPending} onClick={() => void reloadLatest()}>{reloading ? "Loading…" : "Reload latest"}</Button><Button size="sm" variant="ghost" disabled={locked || hasPhaseDraft || isPhaseMutationPending || saveTimeline.isPending} onClick={() => void reloadLatest()}>Discard draft & reload</Button></div>}
     {reloadError && <p role="alert" className="mt-2 text-xs text-destructive">{reloadError}</p>}
     {adding && <div className="mt-2 rounded-md border bg-background p-3">
       <h3 className="text-sm font-semibold">New phase</h3>
@@ -230,6 +235,21 @@ export function PhaseTimelineEditor({
               <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={phase.archived ? `Restore ${phase.name}` : `Archive ${phase.name}`} disabled={locked || hasPhaseDraft || isPhaseMutationPending} onClick={() => phasePatch.mutate({ phaseId: phase.id, version: phase.version, body: { archived: !phase.archived } })}>{phase.archived ? <ArchiveRestore className="h-4 w-4" /> : <Archive className="h-4 w-4" />}</Button>
             </div>
           </div>}
+           <PhaseScopeEditor
+             leadId={leadId}
+             phase={phase}
+             disabled={disabled || reloading || isPhaseMutationPending || scopePending || saveTimeline.isPending || timelineDirty || adding || (!!draft && !scopeDraft) || (scopeDraft && !scopeDraftIds.has(phase.id))}
+             onDirtyChange={(phaseId, dirty) => setScopeDraftIds(current => {
+               const next = new Set(current);
+               if (dirty) next.add(phaseId); else next.delete(phaseId);
+               return next;
+             })}
+             onPendingChange={(phaseId, pending) => setScopePendingIds(current => {
+               const next = new Set(current);
+               if (pending) next.add(phaseId); else next.delete(phaseId);
+               return next;
+             })}
+           />
         </article>;
       })}</div>}
   </section>;

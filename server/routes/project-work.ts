@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireAuth } from "../auth";
 import { AccessError } from "../workspace-context";
 import * as work from "../repositories/project-work";
+import { saveProjectPhaseScope } from "../repositories/proposal-narrative";
 
 const run = (handler: (req: Request, res: Response, leadId: number) => Promise<unknown>) =>
   async (req: Request, res: Response) => {
@@ -31,6 +32,7 @@ export function registerProjectWorkRoutes(app: Express) {
     res.json(await work.reorderPhases(leadId, phases));
   }));
   app.patch(`${base}/phases/:id`, requireAuth, run(async (req, res, leadId) => res.json(await work.savePhase(leadId, req.params.id, req.body))));
+  app.patch(`${base}/phases/:id/scope`, requireAuth, run(async (req, res, leadId) => res.json(await saveProjectPhaseScope(leadId, req.params.id, req.body))));
   app.post(`${base}/tasks`, requireAuth, run(async (req, res, leadId) => res.status(201).json(await work.saveTask(leadId, undefined, req.body))));
   app.patch(`${base}/tasks/:id`, requireAuth, run(async (req, res, leadId) => res.json(await work.saveTask(leadId, req.params.id, req.body))));
   app.get(`${base}/tasks/:id/notes`, requireAuth, run(async (req, res, leadId) => res.json(await work.taskNotes(leadId, req.params.id))));
