@@ -6,12 +6,14 @@ import { importHtmlContent } from "./google-docs";
 import { PROPOSAL_SOURCE_FIELD_PREFIX } from "@shared/proposal-template-fields";
 import { storage } from "../storage";
 import { withBuiltinAliases } from "@shared/builtin-template-tags";
+import { buildScheduleTable } from "./proposal-schedule-table";
 
 test("explicit empty project scope clears its table placeholder without reading old personal table data", async () => {
   const readField = storage.getFieldValueByName;
   storage.getFieldValueByName = async () => assert.fail("must not read old personal table data");
   try {
     for (const [tag, data] of [["proposal_phases_table", "_proposal_phases_json"], ["fees_table", "_proposal_phases_json"],
+      ["proposal_schedule_table", "_proposal_phases_json"], ["schedule_table", "_proposal_phases_json"],
       ["additional_services_table", "_additional_services_json"], ["as_table", "_additional_services_json"]]) {
       const requests: any[] = [];
       const docs = { documents: { batchUpdate: async ({ requestBody }: any) => { requests.push(...requestBody.requests); return { data: {} }; } } } as unknown as docs_v1.Docs;
@@ -57,6 +59,104 @@ test("nonempty compact and legacy table tags insert the same rows instead of sca
     assert(requests.some(request => request.insertText?.text === expected), tag);
     assert(!requests.some(request => request.replaceAllText?.containsText.text === `{{${tag}}}`), tag);
   }
+});
+
+test("schedule layout groups phases and totals the example's consultant fees without summing durations", () => {
+  const rows = [
+    ["Planning", "2 weeks", "900", null],
+    ["Design Development", "3 weeks", "3000", null],
+    ["Documentation", "4 weeks", "8000", "8000"],
+    ["Permit Submission", "8–12 weeks (est.)", "1400", null],
+    ["Construction Administration", "12 weeks (est.)", "5700", "4250"],
+  ].flatMap(([phase, timeline, design, engineering], index) => [
+    { phaseId: `${index}`, phase: phase!, timeline, consultant: "Interior Design", feeType: "Fixed", amount: design },
+    ...(engineering ? [{ phaseId: `${index}`, phase: phase!, timeline, consultant: "MEP & FP", feeType: "Fixed", amount: engineering }] : []),
+  ]);
+  const grid = buildScheduleTable(rows);
+  assert.deepEqual(grid[0], ["Phase", "Duration", "Interior Design", "MEP & FP", "Fixed fees"]);
+  assert.equal(grid.length, 7);
+  assert.deepEqual(grid[3], ["Documentation", "4 weeks", "$8,000", "$8,000", "$16,000"]);
+  assert.deepEqual(grid.at(-1), ["Fixed-fee totals", "Not summed", "$19,000", "$12,250", "$31,250"]);
+  assert.equal(grid[1][3], "—", "an absent consultant fee is not a missing fixed amount");
+});
+
+test("schedule keeps missing amounts incomplete and hourly rates outside fixed totals", () => {
+  const grid = buildScheduleTable([
+    { phase: "Design", consultant: "Studio", timeline: null, feeType: "Fixed", amount: "100.25" },
+    { phase: "Design", consultant: "Studio", feeType: "Fixed", amount: "0" },
+    { phase: "Design", consultant: "Studio", feeType: "Hourly", amount: "150" },
+    { phase: "Design", consultant: "Engineer", feeType: "Fixed", amount: null },
+    { phase: "Site visits", consultant: "Studio", feeType: "Hourly", amount: null },
+    { phase: "No fees", consultant: "", feeType: "", amount: null },
+  ]);
+  assert.deepEqual(grid[1], ["Design", "Not specified", "$100.25\n$150/hour", "Incomplete", "Incomplete"]);
+  assert.deepEqual(grid[2], ["Site visits", "Not specified", "Hourly (rate not specified)", "—", "—"]);
+  assert.equal(grid.at(-1)!.at(-1), "Incomplete\n+ hourly fees");
+  assert.equal(grid[3][0], "No fees");
+});
+
+test("same-name phases retain identity, cents, zero and credits in the schedule", () => {
+  const grid = buildScheduleTable([
+    { phaseId: "a", phase: "Review", consultant: "Studio", feeType: "Fixed", amount: "0.10" },
+    { phaseId: "a", phase: "Review", consultant: "Studio", feeType: "Fixed", amount: "0.20" },
+    { phaseId: "b", phase: "Review", consultant: "Studio", feeType: "Fixed", amount: "-0.30" },
+    { phaseId: "c", phase: "Other", consultant: "", feeType: "Fixed", amount: "0" },
+  ]);
+  assert.equal(grid.length, 5);
+  assert.equal(grid[1][2], "$0.30");
+  assert.equal(grid[2][2], "-$0.30");
+  assert.equal(grid.at(-1)!.at(-1), "$0");
+  assert(grid[0].includes("Unassigned consultant"));
+});
+
+test("schedule table aliases render consultant columns, retain evidence and never use personal scope", async () => {
+  for (const tag of ["schedule_table", "proposal_schedule_table"]) {
+    const requests: any[] = [];
+    let dimensions = { rows: 0, columns: 0 };
+    const docs = { documents: {
+      batchUpdate: async ({ requestBody }: any) => {
+        requests.push(...requestBody.requests);
+        for (const request of requestBody.requests) if (request.insertTable) dimensions = request.insertTable;
+        return { data: {} };
+      },
+      get: async () => ({ data: { body: { content: [
+        { paragraph: { elements: [{ startIndex: 1, textRun: { content: `{{${tag}}}` } }] } },
+        { table: { tableRows: Array.from({ length: dimensions.rows }, (_, row) => ({
+          tableCells: Array.from({ length: dimensions.columns }, (_, col) => ({
+            content: [{ startIndex: 100 + row * 100 + col * 3 }],
+          })),
+        })) } },
+      ] } } }),
+    } } as unknown as docs_v1.Docs;
+    const drive = { files: { copy: async () => ({ data: { id: "schedule-copy" } }) } } as unknown as drive_v3.Drive;
+    const rows = [{ phaseId: "a", phase: "Planning", timeline: "2 weeks", consultant: "Studio", feeType: "Fixed", amount: "900" }];
+    const result = await generateDocument("sample", { templateId: "original", templateName: "Example", outputName: "Example", sectionOrder: [],
+      tagMappings: [{ tagName: tag, tagType: "field", fieldValueId: `${PROPOSAL_SOURCE_FIELD_PREFIX}${tag}`, customContent: null, snippetId: null }],
+    }, docs, drive, { [tag]: "", _proposal_phases_json: JSON.stringify(rows) });
+    assert.deepEqual({ rows: dimensions.rows, columns: dimensions.columns }, { rows: 3, columns: 4 });
+    assert(requests.some(request => request.insertText?.text === "Fixed-fee totals"));
+    assert(requests.some(request => request.insertText?.text === "$900"));
+    assert.deepEqual(result.inputs.phases, rows);
+    assert(!requests.some(request => request.replaceAllText?.containsText.text === `{{${tag}}}`));
+  }
+});
+
+test("schedule requires Standard source before copy, while custom same-name fields remain ordinary", async () => {
+  let copies = 0;
+  const requests: any[] = [];
+  const docs = { documents: { batchUpdate: async ({ requestBody }: any) => {
+    requests.push(...requestBody.requests); return { data: {} };
+  } } } as unknown as docs_v1.Docs;
+  const drive = { files: { copy: async () => { copies++; return { data: { id: "copy" } }; } } } as unknown as drive_v3.Drive;
+  const request = { templateId: "original", templateName: "Example", outputName: "Example", sectionOrder: [],
+    tagMappings: [{ tagName: "schedule_table", tagType: "field" as const, fieldValueId: `${PROPOSAL_SOURCE_FIELD_PREFIX}schedule_table`, customContent: null, snippetId: null }],
+  };
+  await assert.rejects(() => generateDocument("sample", request, docs, drive, { schedule_table: "" }), /prepared Standard proposal/);
+  assert.equal(copies, 0);
+  await generateDocument("sample", { ...request, tagMappings: [{ ...request.tagMappings[0], fieldValueId: null, customContent: "My custom schedule" }] }, docs, drive, {});
+  assert.equal(copies, 1);
+  assert(requests.some(request => request.replaceAllText?.replaceText === "My custom schedule"));
+  assert(!requests.some(request => request.insertTable));
 });
 
 test("compact scalar fields resolve in template and reusable content; user overrides and blank values survive", async () => {

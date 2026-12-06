@@ -6,6 +6,23 @@ Reviewed December 6, 2026 · UAT results have not been filled in
 
 Use this alongside the Studio PM User Guide. UAT means user acceptance testing: you try real workflows and decide whether the app meets your needs. These are instructions and expected outcomes, not a report that the scenarios passed.
 
+### Schedule and consultant fees — December 6, 2026
+
+Development verification: type check and production build passed. The Google
+service/client suite (38 checks), proposal document/source suite (34), and
+proposal scope suite (11) passed: 83 total. Five new checks cover sample totals
+($19,000 + $12,250 = $31,250), missing/zero/decimal/credit amounts, hourly
+exclusions, same-name phase identity, both schedule aliases, input evidence,
+empty selections and custom-field compatibility. Google calls were mocked.
+No live Google layout or signed-in generation journey was verified.
+
+| ID | Action | Expected result | Result |
+| --- | --- | --- | --- |
+| G30 | Put `{{schedule_table}}` on its own paragraph outside any table. Prepare a Draft Standard proposal with multiple consultant fee lines and generate. | One phase row with exact saved duration, dynamic consultant columns, fixed row totals and a fixed-total footer. No manually maintained duplicate fees. | Not run |
+| G31 | Mix fixed and hourly lines; include a zero amount and a blank fixed amount. | Zero is `$0`, hourly rates stay out of fixed totals and are called out separately, affected incomplete fixed totals are labeled Incomplete. Durations are not summed. | Not run |
+| G32 | Select only some phases, including two with identical names. Repeat with an explicitly empty selection. | Only selected phase identities appear in order; same-name phases remain separate. Empty selection clears the marker, with no personal-bank fallback. | Not run |
+| G33 | Use an existing `{{fees_table}}` template, then the new `{{proposal_schedule_table}}` alias. | Existing fee/contract layouts remain unchanged; the new alias generates the schedule matrix. | Not run |
+
 ### Reusable proposal scope — December 6, 2026
 
 Development verification: 11 new scope checks plus 34 document/source checks,

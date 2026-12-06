@@ -5,7 +5,8 @@ import { canonicalTableTag, compactBuiltinTag } from "@shared/builtin-template-t
 export function proposalSourceValues(fields: Record<string, string> | null, now = new Date()): FieldValue[] {
   return Object.entries(fields || {}).filter(([name]) => !name.startsWith("_")).map(([name, value]) => ({
     id: `${PROPOSAL_SOURCE_FIELD_PREFIX}${name}`, name,
-    value: canonicalTableTag(name) === "proposal_phases_table" ? "Generated phase and fee table" :
+    value: canonicalTableTag(name) === "proposal_schedule_table" ? "Generated schedule and consultant fee table" :
+      canonicalTableTag(name) === "proposal_phases_table" ? "Generated phase and fee table" :
       canonicalTableTag(name) === "additional_services_table" ? "Generated Additional Services table" : value,
     userId: "", createdAt: now, updatedAt: now,
   }));

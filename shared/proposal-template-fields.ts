@@ -151,9 +151,10 @@ export function buildProposalTemplateFields(
     fields._additional_services_json = JSON.stringify(additional.map(item => ({ description: item.description, amount: item.amount })));
   } else {
     fields.proposal_phases_table = "";
+    fields.proposal_schedule_table = "";
     fields._proposal_phases_json = JSON.stringify(phases.flatMap(phase => phase.feeLines.length
-      ? phase.feeLines.map(line => ({ phase: phase.name, timeline: phase.timeline, consultant: line.consultant, feeType: line.feeType, amount: line.amount }))
-      : [{ phase: phase.name, timeline: phase.timeline, consultant: "", feeType: "", amount: null }]));
+      ? phase.feeLines.map(line => ({ phaseId: phase.projectPhaseId || phase.id, phase: phase.name, timeline: phase.timeline, consultant: line.consultant, feeType: line.feeType, amount: line.amount }))
+      : [{ phaseId: phase.projectPhaseId || phase.id, phase: phase.name, timeline: phase.timeline, consultant: "", feeType: "", amount: null }]));
   }
   const protectedSet = new Set(protectedNames);
   return { proposalId: proposal.id, projectId: project.id,

@@ -1,7 +1,8 @@
 import { Readable } from "stream";
 import type { docs_v1, drive_v3 } from "googleapis";
+import { buildScheduleTable } from "./proposal-schedule-table";
 
-export type PhaseRow = { phase: string; timeline?: string | null; consultant: string; feeType: string; amount: string | null };
+export type PhaseRow = { phaseId?: string; phase: string; timeline?: string | null; consultant: string; feeType: string; amount: string | null };
 
 export interface AdditionalServiceRow {
   description: string;
@@ -253,7 +254,8 @@ export async function insertPhaseTable(
   docs: docs_v1.Docs,
   docId: string,
   tagToFind: string,
-  phasesData: PhaseRow[]
+  phasesData: PhaseRow[],
+  layout: "fees" | "schedule" = "fees"
 ): Promise<void> {
   const docSnap = await docs.documents.get({ documentId: docId });
   const docSnapContent = docSnap.data.body?.content || [];
@@ -281,8 +283,19 @@ export async function insertPhaseTable(
 
   if (!tagLocation) return;
 
-  const numTableRows = phasesData.length + 1;
-  const numTableCols = 4;
+  const tableCellTexts: string[][] = layout === "schedule" ? buildScheduleTable(phasesData) : [
+    ['Phase', 'Consultant', 'Fee Type', 'Amount'],
+    ...phasesData.map(d => [
+      [d.phase, d.timeline ? `(${d.timeline})` : ''].filter(Boolean).join(' '),
+      d.consultant || '',
+      d.feeType || '',
+      d.feeType === 'Fixed' && d.amount
+        ? `$${parseFloat(d.amount).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`
+        : d.feeType === 'Hourly' ? 'Hourly' : '',
+    ]),
+  ];
+  const numTableRows = tableCellTexts.length;
+  const numTableCols = tableCellTexts[0].length;
 
   await docs.documents.batchUpdate({
     documentId: docId,
@@ -306,18 +319,6 @@ export async function insertPhaseTable(
 
   const tableDoc = await docs.documents.get({ documentId: docId });
   const tableDocContent = tableDoc.data.body?.content || [];
-
-  const tableCellTexts: string[][] = [
-    ['Phase', 'Consultant', 'Fee Type', 'Amount'],
-    ...phasesData.map(d => [
-      [d.phase, d.timeline ? `(${d.timeline})` : ''].filter(Boolean).join(' '),
-      d.consultant || '',
-      d.feeType || '',
-      d.feeType === 'Fixed' && d.amount
-        ? `$${parseFloat(d.amount).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`
-        : d.feeType === 'Hourly' ? 'Hourly' : '',
-    ]),
-  ];
 
   const cellInsertions: { index: number; text: string }[] = [];
   for (const element of tableDocContent) {

@@ -306,16 +306,20 @@ export async function generateDocument(
     if (fieldValueLookup.has(legacy)) tableBindings.set(legacy, legacy);
   }
   const phaseTableTags = Array.from(tableBindings).filter(([, kind]) => kind === "proposal_phases_table").map(([tag]) => tag);
+  const scheduleTableTags = Array.from(tableBindings).filter(([, kind]) => kind === "proposal_schedule_table").map(([tag]) => tag);
+  if (scheduleTableTags.length && !sourceFields?._proposal_phases_json)
+    throw new AccessError("The schedule table requires a prepared Standard proposal. Prepare the proposal again.", 400);
   const asTableTags = Array.from(tableBindings).filter(([, kind]) => kind === "additional_services_table").map(([tag]) => tag);
-  const hasPhaseTable = phaseTableTags.length > 0;
+  const hasPhaseTable = phaseTableTags.length > 0 || scheduleTableTags.length > 0;
   let phasesData: PhaseRow[] = [];
   if (hasPhaseTable) {
-    phaseTableTags.forEach(tag => fieldValueLookup.delete(tag));
+    [...phaseTableTags, ...scheduleTableTags].forEach(tag => fieldValueLookup.delete(tag));
     const phasesJson = sourceFields ? sourceFields._proposal_phases_json : (await storage.getFieldValueByName(userId, "_proposal_phases_json"))?.value;
     if (phasesJson) {
       try {
         phasesData = JSON.parse(phasesJson);
       } catch (e) {
+        if (scheduleTableTags.length) throw new AccessError("The proposal schedule could not be read. Prepare the proposal again.", 400);
         console.error("Failed to parse _proposal_phases_json:", e);
       }
     }
@@ -359,7 +363,7 @@ export async function generateDocument(
   // An intentionally empty selected scope must not retain a table placeholder
   // or fall back to data left over from a different personal document.
   for (const tagName of [
-    ...(hasPhaseTable && sourceFields?._proposal_phases_json && phasesData.length === 0 ? phaseTableTags : []),
+    ...(hasPhaseTable && sourceFields?._proposal_phases_json && phasesData.length === 0 ? [...phaseTableTags, ...scheduleTableTags] : []),
     ...(hasAsTable && sourceFields?._additional_services_json && additionalServicesData.length === 0 ? asTableTags : []),
   ]) {
     fieldRequests.push({ replaceAllText: { containsText: { text: `{{${tagName}}}`, matchCase: true }, replaceText: "" } });
@@ -373,6 +377,7 @@ export async function generateDocument(
 
   if (hasPhaseTable && phasesData.length > 0) {
     for (const tag of phaseTableTags) await insertPhaseTable(docs, newDocId, `{{${tag}}}`, phasesData);
+    for (const tag of scheduleTableTags) await insertPhaseTable(docs, newDocId, `{{${tag}}}`, phasesData, "schedule");
   }
 
   if (hasAsTable && additionalServicesData.length > 0) {

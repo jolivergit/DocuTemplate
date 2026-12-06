@@ -806,6 +806,50 @@ The fee table remains separate: `{{fees_table}}` does not insert narrative scope
   proposal. Additional Services and consultant contracts do not use this
   Standard-proposal scope binding.
 
+### Schedule and consultant-fee table
+
+For a Standard proposal, place `{{schedule_table}}` on its own paragraph in the
+Google Docs template, outside an existing table. Prepare the proposal from the
+project before loading the template. This is a field tag, not a Content Library
+passage and not `<<proposal_scope>>`. The original spelling
+`{{proposal_schedule_table}}` also works.
+
+The generated table has one row per selected phase, its exact saved duration,
+one column per included consultant/fee-line name, and a fixed-fee total column.
+The final row totals fixed fees per consultant and across the proposal. Duplicate
+fee lines for a consultant in a phase are combined. Same-name phases remain
+separate when prepared from the project.
+
+- Consultant headings come from the proposal's fee-line names, not hardcoded
+  "Interior Design" or "MEP & FP" headings.
+- Hourly rates appear as rates and are excluded from fixed totals; totals flag
+  additional hourly fees. They are not represented as a lump-sum commitment.
+- An absent consultant fee is a dash. An entered fixed fee with no amount makes
+  the affected totals **Incomplete**, not a misleading partial total. Zero is
+  displayed as `$0`. Cents and credits are retained.
+- Missing phase timelines say **Not specified**. Durations are never added;
+  the final duration cell says **Not summed** because phases may overlap.
+- Only selected phases are included. An explicitly empty selection clears the
+  marker. Issued proposal phase/fee snapshots remain authoritative.
+- Existing `{{fees_table}}` / `{{proposal_phases_table}}` templates and consultant
+  contract tables retain their previous row-per-fee-line layout.
+- This table does not add a design start date, estimated reimbursables, or infer
+  consultant legal entities from fee-line labels. Keep those separately reviewed.
+
+Example:
+
+```text
+Timeline and Costs
+Schedule & Fees
+
+{{schedule_table}}
+```
+
+You may show `Lump Sum Fee: {{prop_total}}` separately when all included fees are
+fixed. Do not label a fixed-only subtotal as the entire price when hourly fees
+are also present. This addition changes generated layout only; it does not
+modify saved project fees or existing Google documents.
+
 ### Compact built-in tags — recommended for new templates
 
 Built-in data tags now have shorter spellings. **All existing long spellings still work**, including inside saved content. Nothing renames your templates, saved passages, content insertion tags such as `<<ca_scope>>`, or personal/custom field names. You can use old and new spellings in one document.
@@ -919,6 +963,7 @@ Put table placeholders **directly in the Google Docs template body**, not inside
 | Compact tag | Original tag / result |
 |---|---|
 | `{{fees_table}}` | `{{proposal_phases_table}}`; selected phase/timeline/consultant/fee table |
+| `{{schedule_table}}` | `{{proposal_schedule_table}}`; one row per selected phase, consultant columns, durations and fixed-fee totals |
 | `{{as_table}}` | `{{additional_services_table}}`; Additional Services description/amount table |
 | `{{cons_table}}` | `{{consultant_phases_table}}`; selected consultant's phase/fee table, in consultant-contract generation only |
 | `{{cons_name}}`, `{{cons_total}}` | `{{consultant_name}}`, `{{consultant_total}}`; consultant name and fixed-fee total, in consultant contracts only |

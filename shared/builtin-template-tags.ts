@@ -2,6 +2,7 @@
 export const BUILTIN_ALIAS_FIELD_PREFIX = "builtin-alias:";
 export const BUILTIN_TABLE_TAGS: Readonly<Record<string, string>> = {
   proposal_phases_table: "fees_table",
+  proposal_schedule_table: "schedule_table",
   additional_services_table: "as_table",
   consultant_phases_table: "cons_table",
 };
