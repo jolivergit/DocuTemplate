@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronRight, ChevronDown, Hash, Check, Circle, Edit2, X, GripVertical, Variable, Plus } from "lucide-react";
+import { ChevronRight, ChevronDown, Hash, Check, Circle, Edit2, X, GripVertical, Variable, Plus, AlertTriangle } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -67,6 +67,7 @@ interface TagItemProps {
   onSectionHeaderSet?: (tagName: string, tagType: TagType, header: string, level: string) => void;
   proposalContext?: boolean;
   isBuiltinScope?: boolean;
+  missingScopePhases?: string[];
   onSelectBuiltinScope?: (tagName: string) => void;
 }
 
@@ -88,6 +89,7 @@ function TagItem({
   onSectionHeaderSet,
   proposalContext = false,
   isBuiltinScope = false,
+  missingScopePhases,
   onSelectBuiltinScope,
 }: TagItemProps) {
   const [isEditing, setIsEditing] = useState(false);
@@ -155,7 +157,11 @@ function TagItem({
     >
       <div className="flex items-start gap-3">
         <div className="flex-shrink-0 mt-0.5">
-          {isMapped ? (
+          {isBuiltinScope && missingScopePhases && missingScopePhases.length > 0 ? (
+            <div className="w-5 h-5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center" title="Missing phase scope wording" data-testid={`icon-warning-${testIdSuffix}`}>
+              <AlertTriangle className="w-3.5 h-3.5" />
+            </div>
+          ) : isMapped ? (
             <div className="w-5 h-5 rounded-full bg-primary flex items-center justify-center" data-testid={`icon-mapped-${testIdSuffix}`}>
               <Check className="w-3 h-3 text-primary-foreground" />
             </div>
@@ -186,7 +192,12 @@ function TagItem({
                   {snippetTitle}
                 </Badge>
               )}
-              {isBuiltinScope && <Badge variant="secondary" className="text-xs">Proposal scope</Badge>}
+              {isBuiltinScope && <Badge variant="secondary" className="text-xs">Phase scope wording</Badge>}
+              {isBuiltinScope && missingScopePhases && missingScopePhases.length > 0 && (
+                <p className="text-xs text-amber-700 dark:text-amber-300">
+                  Needs scope wording for: {missingScopePhases.join(", ")}
+                </p>
+              )}
               {fieldValueInfo && (
                 <Badge variant="outline" className="text-xs" data-testid={`badge-field-${testIdSuffix}`}>
                   <Variable className="w-2.5 h-2.5 mr-1" />
@@ -296,19 +307,19 @@ function TagItem({
           </div>
         )}
       </div>
-      {proposalContext && tagType === "content" && onSelectBuiltinScope && (
+      {proposalContext && tagType === "content" && onSelectBuiltinScope && !isBuiltinScope && (
         <div className="mt-3 border-t pt-2" onClick={event => event.stopPropagation()}>
           <Button
             type="button"
             size="sm"
-            variant={isBuiltinScope ? "secondary" : "outline"}
+            variant="outline"
             className="h-7 text-xs"
             onClick={() => onSelectBuiltinScope(tagName)}
             data-testid={`button-map-proposal-scope-${testIdSuffix}`}
           >
-            {isBuiltinScope ? "Bound to Proposal scope" : "Use Proposal scope"}
+            Use phase scope wording
           </Button>
-          <p className="mt-1 text-[11px] text-muted-foreground">Explicit binding only; existing content choices are not replaced automatically.</p>
+          <p className="mt-1 text-[11px] text-muted-foreground">Inserts the scope text saved on this proposal’s phases, or click above to choose a snippet from your Content Library.</p>
         </div>
       )}
     </div>
@@ -495,6 +506,7 @@ function SectionGroup({
                 onSectionHeaderSet={onSectionHeaderSet}
                 proposalContext={proposalContext}
                 isBuiltinScope={isBuiltinScope}
+                missingScopePhases={isBuiltinScope ? proposalScope?.missingPhases : undefined}
                 onSelectBuiltinScope={onSelectBuiltinScope}
               />
             );
@@ -729,10 +741,10 @@ export function TagsPanel({
               <section className="mb-3 rounded-md border bg-muted/20 p-3" aria-label="Assembled proposal scope preview">
                 <h3 className="text-xs font-semibold">Proposal scope preview</h3>
                 {proposalScope.missingPhases.length > 0 && <div role="alert" className="mt-2 rounded border border-amber-500/30 bg-amber-50/60 p-2 text-xs text-amber-900 dark:bg-amber-950/20 dark:text-amber-100">
-                  Missing narrative for: {proposalScope.missingPhases.join(", ")}
+                  Scope wording not yet added for: {proposalScope.missingPhases.join(", ")}. Add it on the project’s Phases &amp; fees or in the proposal’s Review panel, or choose a Content Library snippet instead.
                 </div>}
                 {proposalScope.html ? <RichTextDisplay content={proposalScope.html} className="mt-2 max-h-48 overflow-auto text-xs" /> :
-                  proposalScope.missingPhases.length === 0 ? <p className="mt-2 text-xs text-muted-foreground">No assembled scope content is available.</p> : null}
+                  proposalScope.missingPhases.length === 0 ? <p className="mt-2 text-xs text-muted-foreground">No phase scope wording is saved for this proposal yet.</p> : null}
               </section>
             )}
             {orderedSections.length === 0 ? (
