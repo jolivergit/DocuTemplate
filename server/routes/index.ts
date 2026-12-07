@@ -9,10 +9,12 @@ import { registerInvoiceRoutes } from "./invoices";
 import { registerCompanyRoutes } from "./companies";
 import { registerWorkspaceRoutes } from "./workspaces";
 import { registerProjectWorkRoutes } from "./project-work";
+import { registerStandardPhaseRoutes } from "./standard-phases";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   registerAuthRoutes(app);
   registerWorkspaceRoutes(app);
+  registerStandardPhaseRoutes(app);
   registerFieldValueRoutes(app);
   registerDocBuilderRoutes(app);
   registerLeadRoutes(app);

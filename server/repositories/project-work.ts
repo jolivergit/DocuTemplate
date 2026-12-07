@@ -5,7 +5,9 @@ import { context, projectPredicate, AccessError } from "../workspace-context";
 import {
   leads, users, workspaceMembers, projectAssignments, projectPhases, projectPhaseFees,
   projectTasks, projectTaskNotes, projectWorkSetup, proposals, proposalPhases, proposalFeeLines,
+  workspaceStandardPhases,
 } from "@shared/schema";
+import { scopeCopyFromStandardPhase } from "./standard-phases";
 import { phaseInput, phasePatch, taskInput, taskPatch, entryInput, entryCreate, entryPatch, type EntryInput, type WorkEntry, type ProjectWork, type WorkPhase, type DiscussionPreview } from "@shared/project-work";
 import { accessProject } from "../project-team";
 
@@ -126,8 +128,30 @@ export async function savePhase(leadId: number, id: string | undefined, input: u
         .where(and(eq(projectPhases.id, id), eq(projectPhases.leadId, leadId), eq(projectPhases.version, version))).returning();
       if (!row) throw new AccessError("This phase changed or is unavailable. Reload before saving again.", 409);
     } else {
+      const createData = data as ReturnType<typeof phaseInput.parse>;
+      let standardPhaseId: string | null = null;
+      let scopeCopy = null;
+      if (createData.standardPhaseId) {
+        const [std] = await tx
+          .select()
+          .from(workspaceStandardPhases)
+          .where(and(
+            eq(workspaceStandardPhases.id, createData.standardPhaseId),
+            eq(workspaceStandardPhases.workspaceId, context().workspaceId),
+          ));
+        if (!std) throw new AccessError("Selected standard phase is not available in this firm.", 404);
+        standardPhaseId = std.id;
+        scopeCopy = scopeCopyFromStandardPhase(std);
+      }
       const [last] = await tx.select({ count: sql<number>`coalesce(max(${projectPhases.sortOrder}),-1)+1` }).from(projectPhases).where(eq(projectPhases.leadId, leadId));
-      const [row] = await tx.insert(projectPhases).values({ ...values, leadId, name: (data as ReturnType<typeof phaseInput.parse>).name, sortOrder: Number(last.count) }).returning();
+      const [row] = await tx.insert(projectPhases).values({
+        ...values,
+        leadId,
+        standardPhaseId,
+        scopeCopy,
+        name: createData.name,
+        sortOrder: Number(last.count),
+      }).returning();
       phaseId = row.id;
     }
     if (feeLines !== undefined) {

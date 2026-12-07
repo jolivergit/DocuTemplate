@@ -29,6 +29,7 @@ export const feeInput = z.object({
 export const phaseInput = z.object({
   name: z.string().trim().min(1).max(200),
   timeline: z.string().trim().max(200).nullable().default(null),
+  standardPhaseId: id.nullable().optional(),
   feeLines: z.array(feeInput).max(100).default([]),
 }).strict();
 export const phasePatch = phaseInput.partial().extend({
@@ -41,6 +42,7 @@ export type FeeInput = z.infer<typeof feeInput>;
 export interface WorkPhase {
   id: string; name: string; timeline: string | null; sortOrder: number;
   archived: boolean; version: number;
+  standardPhaseId?: string | null;
   scopeCopy?: PhaseScopeCopy | null;
   feeLines: (FeeInput & { id: string; sortOrder: number })[];
 }

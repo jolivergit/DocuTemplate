@@ -24,7 +24,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import type { ParsedTemplate, TemplateSection, TagMapping, ContentSnippet, FieldValue, TagType } from "@shared/schema";
+import type { ParsedTemplate, TemplateSection, TagMapping, ContentSnippet, FieldValue, TagType, WorkspaceStandardPhase } from "@shared/schema";
 import { PROPOSAL_SOURCE_FIELD_PREFIX } from "@shared/proposal-template-fields";
 import { BUILTIN_ALIAS_FIELD_PREFIX } from "@shared/builtin-template-tags";
 import { FileText } from "lucide-react";
@@ -46,6 +46,10 @@ interface TagsPanelProps {
   onAddCustomField?: (fieldName: string) => void;
   proposalContext?: boolean;
   proposalScope?: { html: string; missingPhases: string[] };
+  scopePhases?: Array<{ id: string; name: string; scopeVersion: number; hasScope: boolean }>;
+  standardPhases?: WorkspaceStandardPhase[];
+  onApplyStandardPhaseScope?: (phaseId: string, scopeVersion: number, standardPhaseId: string) => void;
+  applyingStandardPhaseId?: string | null;
   onSelectBuiltinScope?: (tagName: string) => void;
 }
 
@@ -561,6 +565,10 @@ export function TagsPanel({
   onAddCustomField,
   proposalContext = false,
   proposalScope,
+  scopePhases,
+  standardPhases = [],
+  onApplyStandardPhaseScope,
+  applyingStandardPhaseId = null,
   onSelectBuiltinScope,
 }: TagsPanelProps) {
   const [searchQuery, setSearchQuery] = useState("");
@@ -740,9 +748,51 @@ export function TagsPanel({
             {proposalContext && proposalScope && (
               <section className="mb-3 rounded-md border bg-muted/20 p-3" aria-label="Assembled proposal scope preview">
                 <h3 className="text-xs font-semibold">Proposal scope preview</h3>
-                {proposalScope.missingPhases.length > 0 && <div role="alert" className="mt-2 rounded border border-amber-500/30 bg-amber-50/60 p-2 text-xs text-amber-900 dark:bg-amber-950/20 dark:text-amber-100">
-                  No scope snippet attached to: {proposalScope.missingPhases.join(", ")}. Copy your library snippet onto each phase in the project’s Phases &amp; fees or the proposal’s Review panel (library snippets aren’t auto-matched by name).
-                </div>}
+                {proposalScope.missingPhases.length > 0 && (() => {
+                  const readyStandardPhases = standardPhases.filter(
+                    (std) => !std.archived && (std.noNarrative || Boolean(std.scopeHtml?.trim())),
+                  );
+                  const missingItems = (scopePhases || []).filter((p) => !p.hasScope);
+                  return (
+                    <div role="alert" className="mt-2 space-y-2 rounded border border-amber-500/30 bg-amber-50/60 p-2.5 text-xs text-amber-900 dark:bg-amber-950/20 dark:text-amber-100">
+                      <p>
+                        No scope wording loaded yet for: <strong>{proposalScope.missingPhases.join(", ")}</strong>.
+                      </p>
+                      {onApplyStandardPhaseScope && missingItems.length > 0 && readyStandardPhases.length > 0 ? (
+                        <div className="space-y-1.5 pt-1">
+                          {missingItems.map((phase) => (
+                            <div key={phase.id} className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="font-medium">{phase.name}</span>
+                              <select
+                                className="h-7 rounded border border-amber-500/40 bg-background px-2 text-xs text-foreground"
+                                value=""
+                                disabled={applyingStandardPhaseId === phase.id}
+                                onChange={(event) => {
+                                  const stdId = event.target.value;
+                                  if (stdId) onApplyStandardPhaseScope(phase.id, phase.scopeVersion, stdId);
+                                }}
+                                aria-label={`Apply standard phase wording to ${phase.name}`}
+                              >
+                                <option value="">
+                                  {applyingStandardPhaseId === phase.id ? "Loading…" : "Load from Standard Phases…"}
+                                </option>
+                                {readyStandardPhases.map((std) => (
+                                  <option key={std.id} value={std.id}>
+                                    {std.name}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-[11px] opacity-90">
+                          Add default wording once in <strong>Settings → Standard Phases</strong> (and select those phases on new projects), or attach wording on the project’s Phases &amp; fees.
+                        </p>
+                      )}
+                    </div>
+                  );
+                })()}
                 {proposalScope.html ? <RichTextDisplay content={proposalScope.html} className="mt-2 max-h-48 overflow-auto text-xs" /> :
                   proposalScope.missingPhases.length === 0 ? <p className="mt-2 text-xs text-muted-foreground">No phase scope wording is saved for this proposal yet.</p> : null}
               </section>

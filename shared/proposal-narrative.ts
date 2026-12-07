@@ -14,10 +14,13 @@ export const scopeEditSchema = z.object({
   html: z.string().max(150000).optional(),
   noNarrative: z.boolean().optional(),
   snippetId: z.string().uuid().optional(),
+  standardPhaseId: z.string().uuid().optional(),
   refreshFromProject: z.boolean().optional(),
 }).strict().superRefine((v, ctx) => {
   const modes = Number(v.html !== undefined || v.noNarrative !== undefined) +
-    Number(v.snippetId !== undefined) + Number(v.refreshFromProject === true);
+    Number(v.snippetId !== undefined) +
+    Number(v.standardPhaseId !== undefined) +
+    Number(v.refreshFromProject === true);
   if (modes !== 1) ctx.addIssue({ code: "custom", message: "Choose one scope content change." });
   if (v.noNarrative && v.html?.trim()) ctx.addIssue({ code: "custom", message: "Omitted narrative cannot contain wording." });
 });

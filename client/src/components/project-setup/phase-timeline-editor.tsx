@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { AlertTriangle, ArrowDown, ArrowUp, Archive, ArchiveRestore, Plus, Trash2 } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatCurrencyOrDash } from "@/lib/utils";
-import type { LeadWithCompanies } from "@shared/schema";
+import type { LeadWithCompanies, WorkspaceStandardPhase } from "@shared/schema";
 import { PHASE_TYPES, CONSULTANTS } from "@shared/schema";
 import { ScopeChoice } from "./scope-choice";
 import type { FeeInput, WorkPhase, ProjectWork } from "@shared/project-work";
@@ -17,8 +17,8 @@ const workKey = (id: number) => ["/api/leads", id, "work"];
 const leadKey = (id: number) => ["/api/leads", id];
 const field = "h-9 w-full rounded-md border border-input bg-background px-2.5 text-sm";
 type DraftPhase = { version: number; name: string; timeline: string; feeLines: FeeInput[] };
-type NewPhaseDraft = Omit<DraftPhase, "version">;
-const blankPhase: NewPhaseDraft = { name: "", timeline: "", feeLines: [] };
+type NewPhaseDraft = Omit<DraftPhase, "version"> & { standardPhaseId: string | null };
+const blankPhase: NewPhaseDraft = { name: "", timeline: "", standardPhaseId: null, feeLines: [] };
 const statusIsConflict = (error: unknown) => (error as { status?: number } | null)?.status === 409;
 
 export function PhaseTimelineEditor({
@@ -78,9 +78,24 @@ export function PhaseTimelineEditor({
     setTimelineBase({ value: generalTimeline, version });
   }, [generalTimeline, version, timelineDirty, saveTimeline.isPending, reloading]);
 
+  const { data: standardPhases = [] } = useQuery<WorkspaceStandardPhase[]>({
+    queryKey: ["/api/standard-phases"],
+    queryFn: () => apiRequest<WorkspaceStandardPhase[]>("GET", "/api/standard-phases"),
+  });
+  const activeStandardPhases = standardPhases.filter((p) => !p.archived);
+  const selectedStandardPhase = newPhase.standardPhaseId
+    ? activeStandardPhases.find((p) => p.id === newPhase.standardPhaseId) ?? null
+    : null;
+  const phaseNameOptions = activeStandardPhases.length > 0
+    ? activeStandardPhases.map((p) => p.name)
+    : PHASE_TYPES;
+
   const phaseCreate = useMutation({
     mutationFn: (draft: NewPhaseDraft) => apiRequest<WorkPhase>("POST", `/api/leads/${leadId}/work/phases`, {
-      name: draft.name.trim(), timeline: draft.timeline.trim() || null, feeLines: draft.feeLines,
+      name: draft.name.trim(),
+      timeline: draft.timeline.trim() || null,
+      standardPhaseId: draft.standardPhaseId,
+      feeLines: draft.feeLines,
     }),
     onSuccess: async () => {
       await Promise.all([
@@ -197,7 +212,43 @@ export function PhaseTimelineEditor({
       <h3 className="text-sm font-semibold">New phase</h3>
       <fieldset disabled={locked || phaseCreate.isPending} className="m-0 min-w-0 border-0 p-0">
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          <div className="space-y-1 text-xs font-medium"><span>Phase name</span><ScopeChoice autoFocus label="Phase name" options={PHASE_TYPES} value={newPhase.name} onChange={name => setNewPhase({ ...newPhase, name })} placeholder="Select a phase" /></div>
+          {activeStandardPhases.length > 0 && (
+            <label className="grid min-w-0 gap-1.5 text-xs font-medium sm:col-span-2">
+              Standard phase
+              <select
+                className={field}
+                value={newPhase.standardPhaseId ?? ""}
+                onChange={(event) => {
+                  const id = event.target.value || null;
+                  const std = id ? activeStandardPhases.find((p) => p.id === id) : null;
+                  setNewPhase((current) => ({
+                    ...current,
+                    standardPhaseId: id,
+                    name: std ? std.name : current.name,
+                    timeline: std && !current.timeline.trim() && std.defaultTimeline ? std.defaultTimeline : current.timeline,
+                  }));
+                }}
+                data-testid="select-standard-phase"
+              >
+                <option value="">Custom phase (no firm default)</option>
+                {activeStandardPhases.map((std) => (
+                  <option key={std.id} value={std.id}>
+                    {std.name}{std.noNarrative || std.scopeHtml?.trim() ? " · Scope ready" : ""}
+                  </option>
+                ))}
+              </select>
+              {selectedStandardPhase && (
+                <span className="text-[11px] font-normal text-muted-foreground">
+                  {selectedStandardPhase.noNarrative
+                    ? "Marked as having no scope narrative."
+                    : selectedStandardPhase.scopeHtml?.trim()
+                      ? "Default scope wording will load automatically onto this phase and new proposals."
+                      : "No default scope wording saved yet — add it once in Settings → Standard Phases."}
+                </span>
+              )}
+            </label>
+          )}
+          <div className="space-y-1 text-xs font-medium"><span>Phase name</span><ScopeChoice autoFocus label="Phase name" options={phaseNameOptions} value={newPhase.name} onChange={name => setNewPhase({ ...newPhase, name })} placeholder="Select or enter a phase" /></div>
           <label className="grid min-w-0 gap-1.5 text-xs font-medium">Estimated timeline<Input maxLength={200} value={newPhase.timeline} onChange={event => setNewPhase({ ...newPhase, timeline: event.target.value })} placeholder="5 weeks or 8–10 weeks" /></label>
           <div className="sm:col-span-2">
             <div className="mb-2 flex items-center justify-between"><span className="text-xs font-medium">Fee lines <span className="font-normal text-muted-foreground">optional</span></span><Button variant="outline" size="sm" disabled={locked || phaseCreate.isPending} onClick={() => addFee(newPhase, setNewPhase)}><Plus className="mr-1 h-3.5 w-3.5" />Fee line</Button></div>

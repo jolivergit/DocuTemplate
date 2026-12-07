@@ -593,6 +593,21 @@ export const projectComments = pgTable("project_comments", {
 
 export type ProjectComment = typeof projectComments.$inferSelect;
 
+export const workspaceStandardPhases = pgTable("workspace_standard_phases", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  workspaceId: varchar("workspace_id").notNull().references(() => workspaces.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  defaultTimeline: text("default_timeline"),
+  scopeHtml: text("scope_html").notNull().default(""),
+  noNarrative: boolean("no_narrative").notNull().default(false),
+  sortOrder: integer("sort_order").notNull().default(0),
+  archived: boolean("archived").notNull().default(false),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, t => ({ workspaceIdx: index("workspace_standard_phases_workspace_idx").on(t.workspaceId) }));
+
+export type WorkspaceStandardPhase = typeof workspaceStandardPhases.$inferSelect;
+
 // Project-owned work is independent of a proposal document's issued snapshot.
 export const projectWorkSetup = pgTable("project_work_setup", {
   leadId: integer("lead_id").primaryKey().references(() => leads.id, { onDelete: "cascade" }),
@@ -602,6 +617,7 @@ export const projectWorkSetup = pgTable("project_work_setup", {
 export const projectPhases = pgTable("project_phases", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   leadId: integer("lead_id").notNull().references(() => leads.id, { onDelete: "cascade" }),
+  standardPhaseId: varchar("standard_phase_id").references(() => workspaceStandardPhases.id, { onDelete: "set null" }),
   name: text("name").notNull(),
   timeline: text("timeline"),
   scopeCopy: jsonb("scope_copy").$type<PhaseScopeCopy>(),

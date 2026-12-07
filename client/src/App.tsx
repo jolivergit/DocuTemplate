@@ -30,6 +30,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { useTheme } from "@/hooks/use-theme";
 import { WorkspaceBoundary, WorkspaceProvider } from "@/lib/workspace";
 import TeamSettingsPage from "@/pages/settings-team";
+import StandardPhasesSettingsPage from "@/pages/settings-phases";
 import InvitePage from "@/pages/invite";
 
 function getPageTitle(location: string): string {
@@ -43,6 +44,7 @@ function getPageTitle(location: string): string {
   if (location === "/profile/firm") return "Firm";
   if (location === "/profile/contact") return "Contact";
   if (location === "/settings/team") return "Team";
+  if (location === "/settings/phases") return "Standard Phases";
   if (location === "/invite") return "Invitation";
   return "";
 }
@@ -176,6 +178,7 @@ function AppLayout() {
               <Route path="/profile/firm" component={FirmProfilePage} />
               <Route path="/profile/contact" component={ContactProfilePage} />
               <Route path="/settings/team" component={TeamSettingsPage} />
+              <Route path="/settings/phases" component={StandardPhasesSettingsPage} />
               <Route path="/invite" component={InvitePage} />
               <Route component={NotFound} />
             </Switch>

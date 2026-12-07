@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
-import { FileText, Briefcase, LayoutDashboard, Users, Building2, User, LogOut, Settings, ChevronDown } from "lucide-react";
+import { FileText, Briefcase, LayoutDashboard, Users, Building2, User, LogOut, Settings, ChevronDown, Layers } from "lucide-react";
 import headerImgLight from "@assets/studioarchheader_1778640146833.png";
 import headerImgDark from "@assets/studioarchheaderdark_1778640849637.png";
 import { useTheme } from "@/hooks/use-theme";
@@ -35,6 +35,7 @@ const navItems = [
 const settingsItems = [
   { title: "Firm", url: "/profile/firm", icon: Building2 },
   { title: "Contact", url: "/profile/contact", icon: User },
+  { title: "Standard Phases", url: "/settings/phases", icon: Layers },
   { title: "Doc Builder", url: "/doc-builder", icon: FileText },
 ];
 

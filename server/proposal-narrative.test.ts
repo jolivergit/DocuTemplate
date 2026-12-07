@@ -268,6 +268,55 @@ test("scope copies remain private at source, versioned, proposal-specific and im
       assert.equal(first.status, 200); assert.equal(retry.body.id, first.body.id);
       assert.deepEqual(retry.body.snapshot.inputs, version.snapshot.inputs);
     });
+    await t.test("firm standard phases auto-seed, copy default scope onto new project phases, and stay isolated after edits", async () => {
+      const seeded = await api("member", "GET", "/api/standard-phases");
+      assert.equal(seeded.status, 200);
+      assert.equal(seeded.body.length, 6);
+      const sd = seeded.body.find((p: any) => p.name === "Schematic Design");
+      assert(sd);
+      // Members cannot edit firm standard phases; Owners can.
+      assert.equal((await api("member", "PATCH", `/api/standard-phases/${sd.id}`, { scopeHtml: "<p>Blocked</p>" })).status, 403);
+      const updated = await api("owner", "PATCH", `/api/standard-phases/${sd.id}`, {
+        defaultTimeline: "4 weeks",
+        scopeHtml: "<h2>Schematic Design</h2><p>Firm standard deliverable</p>",
+      });
+      assert.equal(updated.status, 200);
+      assert.equal(updated.body.defaultTimeline, "4 weeks");
+      // Creating a project phase linked by standardPhaseId copies the wording automatically, even if renamed.
+      const createdPhase = await api("member", "POST", `${base}/work/phases`, {
+        name: "SD — Site Study",
+        timeline: "4 weeks",
+        standardPhaseId: sd.id,
+        feeLines: [],
+      });
+      assert.equal(createdPhase.status, 201);
+      assert.equal(createdPhase.body.standardPhaseId, sd.id);
+      assert.equal(createdPhase.body.scopeCopy.html, "<h2>Schematic Design</h2><p>Firm standard deliverable</p>");
+      // Updating the standard phase later does not rewrite the already-created project phase.
+      await api("owner", "PATCH", `/api/standard-phases/${sd.id}`, {
+        scopeHtml: "<h2>Schematic Design</h2><p>Updated firm standard</p>",
+      });
+      const latestWork = (await api("member", "GET", `${base}/work`)).body;
+      assert.equal(
+        latestWork.phases.find((p: any) => p.id === createdPhase.body.id).scopeCopy.html,
+        "<h2>Schematic Design</h2><p>Firm standard deliverable</p>",
+      );
+      // Draft proposals can also load wording inline from a standard phase by ID.
+      const adHoc = await api("owner", "POST", `${base}/work/phases`, { name: "Ad-hoc phase", timeline: null, feeLines: [] });
+      const draft = (await api("owner", "POST", `${base}/proposals`, { name: "Inline std test", selectedPhaseIds: [adHoc.body.id] })).body;
+      const beforeFields = (await api("owner", "GET", `/api/proposals/${draft.id}/template-fields`)).body;
+      assert.deepEqual(beforeFields.scope.missingPhases, ["Ad-hoc phase"]);
+      assert.equal(beforeFields.scopePhases.length, 1);
+      assert.equal(beforeFields.scopePhases[0].hasScope, false);
+      const applied = await api("owner", "PATCH", `/api/proposals/${draft.id}/phases/${draft.phases[0].id}/scope`, {
+        version: draft.phases[0].scopeVersion,
+        standardPhaseId: sd.id,
+      });
+      assert.equal(applied.status, 200);
+      const afterFields = (await api("owner", "GET", `/api/proposals/${draft.id}/template-fields`)).body;
+      assert.deepEqual(afterFields.scope.missingPhases, []);
+      assert(afterFields.scope.html.includes("Updated firm standard"));
+    });
     assert.equal((await api("owner", "GET", base)).body.id, leadId);
   } finally {
     await new Promise<void>(resolve => server.close(() => resolve()));

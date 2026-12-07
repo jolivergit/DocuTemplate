@@ -1,16 +1,27 @@
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "../db";
-import { contentSnippets, projectPhases, proposalPhases, proposals } from "@shared/schema";
+import { contentSnippets, projectPhases, proposalPhases, proposals, workspaceStandardPhases } from "@shared/schema";
 import { scopeEditSchema, type PhaseScopeCopy } from "@shared/proposal-narrative";
 import { lockProject, readPhases } from "./project-work";
 import { proposalScopeLocked } from "./proposal-project-scope";
 import { appendProposalEvent } from "./project-documents";
+import { scopeCopyFromStandardPhase } from "./standard-phases";
 import { AccessError, context } from "../workspace-context";
 import { sanitizeScopeHtml } from "../services/scope-content";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Edit = ReturnType<typeof scopeEditSchema.parse>;
 async function editedCopy(tx: Tx, input: Edit, previous: PhaseScopeCopy | null): Promise<PhaseScopeCopy> {
+  if (input.standardPhaseId) {
+    const [std] = await tx.select().from(workspaceStandardPhases).where(and(
+      eq(workspaceStandardPhases.id, input.standardPhaseId),
+      eq(workspaceStandardPhases.workspaceId, context().workspaceId),
+    ));
+    if (!std) throw new AccessError("Standard phase not found in this firm.", 404);
+    const copy = scopeCopyFromStandardPhase(std);
+    if (!copy) throw new AccessError(`"${std.name}" has no default scope wording yet. Add wording in Settings → Standard Phases first.`, 400);
+    return copy;
+  }
   if (input.snippetId) {
     const [snippet] = await tx.select().from(contentSnippets).where(and(
       eq(contentSnippets.id, input.snippetId), eq(contentSnippets.userId, context().userId),
@@ -32,7 +43,11 @@ export async function saveProjectPhaseScope(leadId: number, phaseId: string, raw
     if (!phase) throw new AccessError("Phase not found.", 404);
     if (phase.version !== input.version) throw new AccessError("This phase changed. Reload before saving your wording again.", 409);
     const scopeCopy = await editedCopy(tx, input, phase.scopeCopy);
-    await tx.update(projectPhases).set({ scopeCopy, version: sql`${projectPhases.version}+1` }).where(eq(projectPhases.id, phase.id));
+    await tx.update(projectPhases).set({
+      scopeCopy,
+      ...(input.standardPhaseId ? { standardPhaseId: input.standardPhaseId } : {}),
+      version: sql`${projectPhases.version}+1`,
+    }).where(eq(projectPhases.id, phase.id));
     return (await readPhases(tx, leadId)).find(p => p.id === phase.id)!;
   });
 }

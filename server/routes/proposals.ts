@@ -35,7 +35,18 @@ export function registerProposalRoutes(app: Express): void {
       const userId = (req.user as User).id;
       const proposal = await storage.getProposalById(userId, req.params.id);
       if (!proposal) return res.status(404).json({ error: "Document not found." });
-      res.json(await getProposalTemplateFields(userId, proposal));
+      const templateFields = await getProposalTemplateFields(userId, proposal);
+      const scopePhases = proposal.proposalType === "Standard"
+        ? [...proposal.phases]
+            .sort((a, b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id))
+            .map((phase) => ({
+              id: phase.id,
+              name: phase.name,
+              scopeVersion: phase.scopeVersion,
+              hasScope: Boolean(phase.scopeCopy?.noNarrative || phase.scopeCopy?.html?.trim()),
+            }))
+        : undefined;
+      res.json({ ...templateFields, scopePhases });
     } catch (error) {
       res.status(error instanceof AccessError ? error.status : 500).json({ error: error instanceof AccessError ? error.message : "Project template fields could not load." });
     }

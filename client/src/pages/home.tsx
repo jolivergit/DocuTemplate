@@ -1,5 +1,5 @@
-import { useState, useMemo, useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useState, useMemo, useEffect, useRef } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocation, useSearch } from "wouter";
 import { ArrowLeft, FileText, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -10,11 +10,16 @@ import { ContentLibrary } from "@/components/content-library";
 import { GenerateDocumentDialog, type ReturnContext } from "@/components/generate-document-dialog";
 import { FieldValueDialog } from "@/components/field-value-dialog";
 import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 import { autoMapProposalFields, mergeProposalValues, proposalSourceValues } from "@/lib/proposal-source-fields";
 import { autoMapBuiltinAliases, projectedBuiltinFieldValues } from "@/lib/builtin-field-aliases";
 import { BUILTIN_ALIAS_FIELD_PREFIX } from "@shared/builtin-template-tags";
-import type { ParsedTemplate, ContentSnippet, Category, TagMapping, User as UserType, FieldValue, TagType, ProposalWithPhases } from "@shared/schema";
+import type { ParsedTemplate, ContentSnippet, Category, TagMapping, User as UserType, FieldValue, TagType, ProposalWithPhases, WorkspaceStandardPhase } from "@shared/schema";
 import { PROPOSAL_SOURCE_FIELD_PREFIX, type ProposalTemplateFields } from "@shared/proposal-template-fields";
+
+type ProposalTemplateFieldsResponse = ProposalTemplateFields & {
+  scopePhases?: Array<{ id: string; name: string; scopeVersion: number; hasScope: boolean }>;
+};
 
 export default function Home() {
   const search = useSearch();
@@ -36,11 +41,32 @@ export default function Home() {
     isLoading: sourceFieldsLoading,
     isError: sourceFieldsError,
     refetch: refetchSourceFields,
-  } = useQuery<ProposalTemplateFields>({
+  } = useQuery<ProposalTemplateFieldsResponse>({
     queryKey: ["/api/proposals", returnContext?.id, "template-fields"],
-    queryFn: () => apiRequest<ProposalTemplateFields>("GET", `/api/proposals/${returnContext!.id}/template-fields`),
+    queryFn: () => apiRequest<ProposalTemplateFieldsResponse>("GET", `/api/proposals/${returnContext!.id}/template-fields`),
     enabled: returnContext?.type === "proposal",
     retry: false,
+  });
+  const { data: standardPhases = [] } = useQuery<WorkspaceStandardPhase[]>({
+    queryKey: ["/api/standard-phases"],
+    queryFn: () => apiRequest<WorkspaceStandardPhase[]>("GET", "/api/standard-phases"),
+    enabled: returnContext?.type === "proposal",
+  });
+  const { toast } = useToast();
+  const scopeAutoMappedRef = useRef<string | null>(null);
+  const applyStandardPhaseScope = useMutation({
+    mutationFn: ({ phaseId, scopeVersion, standardPhaseId }: { phaseId: string; scopeVersion: number; standardPhaseId: string }) =>
+      apiRequest("PATCH", `/api/proposals/${returnContext!.id}/phases/${phaseId}/scope`, {
+        version: scopeVersion,
+        standardPhaseId,
+      }),
+    onSuccess: async () => {
+      await refetchSourceFields();
+      toast({ title: "Phase scope wording loaded" });
+    },
+    onError: (err: Error) => {
+      toast({ title: "Could not apply standard phase", description: err.message, variant: "destructive" });
+    },
   });
   const activeProposalFields = returnContext?.type === "proposal" &&
     !sourceError &&
@@ -98,6 +124,35 @@ export default function Home() {
   }, [selectedTemplate, activeSourceFields]);
 
   useEffect(() => {
+    if (!selectedTemplate || returnContext?.type !== "proposal") return;
+    const scope = activeProposalFields?.scope;
+    if (!scope || scope.missingPhases.length > 0 || !scope.html.trim()) return;
+    const autoKey = `${returnContext.id}:${selectedTemplate.documentId}`;
+    if (scopeAutoMappedRef.current === autoKey) return;
+    const hasScopeTag = selectedTemplate.allTags.some(
+      (tag) => tag.tagType === "content" && tag.name === "proposal_scope",
+    );
+    if (!hasScopeTag) return;
+    scopeAutoMappedRef.current = autoKey;
+    setTagMappings((current) => {
+      const key = "proposal_scope:content";
+      if (current.has(key)) return current;
+      const next = new Map(current);
+      next.set(key, {
+        tagName: "proposal_scope",
+        tagType: "content",
+        snippetId: null,
+        customContent: null,
+        fieldValueId: null,
+        builtinContent: "proposal_scope",
+        sectionHeader: null,
+        sectionHeaderLevel: null,
+      } as TagMapping);
+      return next;
+    });
+  }, [selectedTemplate, returnContext?.type, returnContext?.id, activeProposalFields?.scope]);
+
+  useEffect(() => {
     if (!selectedTemplate || returnContext?.type === "proposal") return;
     setTagMappings(current =>
       autoMapBuiltinAliases(selectedTemplate.allTags, current, projectedBuiltinFieldValues(fieldValues))
@@ -105,6 +160,7 @@ export default function Home() {
   }, [selectedTemplate, returnContext?.type, fieldValues]);
 
   const handleTemplateSelect = (template: ParsedTemplate) => {
+    scopeAutoMappedRef.current = null;
     setSelectedTemplate(template);
     setShowTemplateSelector(false);
     setSectionOrder(template.sections.map(s => s.id));
@@ -375,6 +431,12 @@ export default function Home() {
                       onAddCustomField={handleAddCustomField}
                       proposalContext={canBindProposalScope}
                       proposalScope={activeProposalFields?.scope}
+                      scopePhases={activeProposalFields?.scopePhases}
+                      standardPhases={standardPhases}
+                      onApplyStandardPhaseScope={(phaseId, scopeVersion, standardPhaseId) =>
+                        applyStandardPhaseScope.mutate({ phaseId, scopeVersion, standardPhaseId })
+                      }
+                      applyingStandardPhaseId={applyStandardPhaseScope.isPending ? applyStandardPhaseScope.variables?.phaseId ?? null : null}
                       onSelectBuiltinScope={handleBuiltinScopeSelect}
                     />
                   ) : (
@@ -448,6 +510,12 @@ export default function Home() {
                   onAddCustomField={handleAddCustomField}
                   proposalContext={canBindProposalScope}
                   proposalScope={activeProposalFields?.scope}
+                  scopePhases={activeProposalFields?.scopePhases}
+                  standardPhases={standardPhases}
+                  onApplyStandardPhaseScope={(phaseId, scopeVersion, standardPhaseId) =>
+                    applyStandardPhaseScope.mutate({ phaseId, scopeVersion, standardPhaseId })
+                  }
+                  applyingStandardPhaseId={applyStandardPhaseScope.isPending ? applyStandardPhaseScope.variables?.phaseId ?? null : null}
                   onSelectBuiltinScope={handleBuiltinScopeSelect}
                 />
               ) : (
