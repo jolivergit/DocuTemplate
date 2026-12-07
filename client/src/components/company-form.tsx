@@ -18,6 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { User, Plus, X } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { ContactForm } from "@/components/contact-form";
+import { LogoUploadField } from "@/components/logo-upload-field";
 import { useToast } from "@/hooks/use-toast";
 import { type CompanyWithContacts, type ContactWithCompanies } from "@shared/schema";
 import {
@@ -139,6 +140,23 @@ export function CompanyForm({
           <FormItem>
             <FormLabel>Company Name *</FormLabel>
             <FormControl><Input {...field} autoFocus={!embedded} placeholder="Acme Corp" data-company-form-field data-testid="input-company-name" /></FormControl>
+            <FormMessage />
+          </FormItem>
+        )} />
+
+        <FormField control={form.control} name="logoDataUrl" render={({ field }) => (
+          <FormItem>
+            <FormLabel>Company Logo</FormLabel>
+            <FormControl>
+              <LogoUploadField
+                value={field.value}
+                onChange={(next) => field.onChange(next)}
+                disabled={disabled || mutation.isPending || childActive}
+                label="Company logo"
+                helperText="Optional PNG, JPG, or GIF up to 2 MB. Used for role logo tags such as {{client_logo}} or {{ch_logo}}."
+                testIdPrefix="company-logo"
+              />
+            </FormControl>
             <FormMessage />
           </FormItem>
         )} />

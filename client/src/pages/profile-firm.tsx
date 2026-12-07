@@ -12,7 +12,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useWorkspace } from "@/lib/workspace";
+import { LogoUploadField } from "@/components/logo-upload-field";
 import type { Profile } from "@shared/schema";
+import { logoDataUrlSchema } from "@shared/logo";
 
 type WorkspaceProfile = Profile & { canEditFirm?: boolean };
 
@@ -25,6 +27,7 @@ const firmSchema = z.object({
   city: z.string().optional().nullable(),
   state: z.string().optional().nullable(),
   zip: z.string().optional().nullable(),
+  logoDataUrl: logoDataUrlSchema.optional(),
 });
 
 type FirmFormValues = z.infer<typeof firmSchema>;
@@ -47,7 +50,7 @@ export default function FirmProfilePage() {
 
   const form = useForm<FirmFormValues>({
     resolver: zodResolver(firmSchema),
-    defaultValues: { name: "", phone: "", email: "", addressLine1: "", addressLine2: "", city: "", state: "", zip: "" },
+    defaultValues: { name: "", phone: "", email: "", addressLine1: "", addressLine2: "", city: "", state: "", zip: "", logoDataUrl: null },
   });
 
   useEffect(() => {
@@ -61,6 +64,7 @@ export default function FirmProfilePage() {
         city: profile.city ?? "",
         state: profile.state ?? "",
         zip: profile.zip ?? "",
+        logoDataUrl: profile.logoDataUrl ?? null,
       });
     }
   }, [profile, form]);
@@ -77,6 +81,7 @@ export default function FirmProfilePage() {
         city: values.city,
         state: values.state,
         zip: values.zip,
+        logoDataUrl: values.logoDataUrl ?? null,
         contactName: profile?.contactName ?? null,
         contactTitle: profile?.contactTitle ?? null,
       };
@@ -162,6 +167,22 @@ export default function FirmProfilePage() {
                     <FormLabel>Email</FormLabel>
                     <FormControl>
                       <Input disabled={!canEditFirm} placeholder="hello@oliverstudios.com" data-testid="input-firm-email" {...field} value={field.value ?? ""} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )} />
+                <FormField control={form.control} name="logoDataUrl" render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Firm Logo</FormLabel>
+                    <FormControl>
+                      <LogoUploadField
+                        value={field.value}
+                        onChange={(next) => field.onChange(next)}
+                        disabled={!canEditFirm || saveMutation.isPending}
+                        label="Firm logo"
+                        helperText="Optional PNG, JPG, or GIF up to 2 MB. Place {{firm_logo}} in any Google Docs template."
+                        testIdPrefix="firm-logo"
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>

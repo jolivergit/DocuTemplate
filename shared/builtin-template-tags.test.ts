@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { builtinAliasBindings, canonicalTableTag, compactBuiltinTag, withBuiltinAliases } from "./builtin-template-tags";
+import { builtinAliasBindings, canonicalTableTag, compactBuiltinTag, isBuiltinLogoTag, withBuiltinAliases } from "./builtin-template-tags";
 
 test("compact tag families preserve names, date semantics, phones and detailed invoice fields", () => {
   for (const [old, compact] of Object.entries({
@@ -9,6 +9,8 @@ test("compact tag families preserve names, date semantics, phones and detailed i
     company_contract_holder_phone: "ch_main", company_contract_holder_contact_office_phone: "ch_office",
     company_contract_holder_contact_mobile_phone: "ch_mobile", company_2_contact_last_name: "co_2_last",
     company_client_contact_email: "client_contact_email", company_custom_role_address_line_1: "co_custom_role_addr1",
+    company_client_logo: "client_logo", company_contract_holder_logo: "ch_logo", company_1_logo: "co_1_logo",
+    company_mep_engineering_logo: "mep_logo", company_custom_role_logo: "co_custom_role_logo",
     phase_construction_administration_timeline: "ph_ca_time", phase_2_fixed_total: "ph_2_fixed",
     phase_1_fee_2_amount_raw: "ph_1_f2_raw", phase_lighting_review_fee_1_consultant: "ph_lighting_review_f1_name",
     phase_id_12345678_abcd_name: "phx_12345678_name",
@@ -56,4 +58,10 @@ test("known equivalent legacy spellings share short names without ambiguity", ()
   assert.equal(canonicalTableTag("fees_table"), "proposal_phases_table");
   assert.equal(canonicalTableTag("as_table"), "additional_services_table");
   assert.equal(canonicalTableTag("cons_table"), "consultant_phases_table");
+  assert.equal(isBuiltinLogoTag("firm_logo"), true);
+  assert.equal(isBuiltinLogoTag("client_logo"), true);
+  assert.equal(isBuiltinLogoTag("ch_logo"), true);
+  assert.equal(isBuiltinLogoTag("co_1_logo"), true);
+  assert.equal(isBuiltinLogoTag("company_client_logo"), true);
+  assert.equal(isBuiltinLogoTag("my_logo"), false);
 });

@@ -49,7 +49,7 @@ const companySuffixes: Readonly<Record<string, string>> = {
   contact_phone: "office", contact_email: "contact_email",
   contact_city: "contact_city", contact_state: "contact_state", contact_zip: "contact_zip",
   address_line_1: "addr1", address_line_2: "addr2", address: "address",
-  name: "company", role: "role", phone: "main", email: "email", website: "website",
+  name: "company", role: "role", phone: "main", email: "email", website: "website", logo: "logo",
   city: "city", state: "state", zip: "zip",
 };
 const companyCodes: Readonly<Record<string, string>> = {
@@ -141,6 +141,17 @@ export function withBuiltinAliases(fields: Readonly<Record<string, string>>, pro
 
 export function canonicalTableTag(name: string): string | undefined {
   return Object.keys(BUILTIN_TABLE_TAGS).find(canonical => name === canonical || name === BUILTIN_TABLE_TAGS[canonical]);
+}
+
+export function isBuiltinLogoTag(name: string): boolean {
+  if (name === "firm_logo") return true;
+  if (name.startsWith("company_") && name.endsWith("_logo") && name.length > "company__logo".length) return true;
+  if (name.endsWith("_logo")) {
+    const prefix = name.slice(0, -"_logo".length);
+    if (prefix.startsWith("co_") && prefix.length > 3) return true;
+    if (Object.values(companyCodes).includes(prefix)) return true;
+  }
+  return false;
 }
 
 /** Only historical built-in bank values; project metadata needs project context. */

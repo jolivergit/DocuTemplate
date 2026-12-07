@@ -184,7 +184,13 @@ function CompanyCard({
     <div className="rounded-md border bg-card" data-testid={`card-company-${company.id}`}>
       <div className="p-4 flex items-start gap-4">
         <div className="flex-shrink-0 mt-0.5">
-          <Building2 className="w-4 h-4 text-muted-foreground" />
+          {company.logoDataUrl ? (
+            <div className="flex h-8 w-12 items-center justify-center overflow-hidden rounded border bg-white p-1" data-testid={`img-company-logo-${company.id}`}>
+              <img src={company.logoDataUrl} alt={`${company.name} logo`} className="max-h-full max-w-full object-contain" />
+            </div>
+          ) : (
+            <Building2 className="w-4 h-4 text-muted-foreground" />
+          )}
         </div>
         <div className="flex-1 min-w-0 space-y-1">
           <div className="flex items-center gap-2 flex-wrap">

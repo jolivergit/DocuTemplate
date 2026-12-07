@@ -416,3 +416,138 @@ for (const fail of [false, true]) {
     assert.ok(edited.every(id => id === "app-created-output"));
   });
 }
+
+test("parseTemplate finds logo and text tags inside headers, footers, and tables", async () => {
+  const docs = { documents: { get: async () => ({ data: {
+    title: "Header Logo Template",
+    headers: {
+      "kix.header1": {
+        content: [
+          { table: { tableRows: [{ tableCells: [
+            { content: [{ paragraph: { elements: [{ textRun: { content: "{{firm_logo}}" } }] } }] },
+            { content: [{ paragraph: { elements: [{ textRun: { content: "{{client_logo}}" } }] } }] },
+          ] }] } },
+        ],
+      },
+    },
+    body: {
+      content: [
+        { paragraph: { elements: [{ textRun: { content: "Project: {{proj_name}}\n" } }] } },
+      ],
+    },
+    footers: {
+      "kix.footer1": {
+        content: [
+          { paragraph: { elements: [{ textRun: { content: "{{firm_phone}}" } }] } },
+        ],
+      },
+    },
+  } }) } } as unknown as docs_v1.Docs;
+
+  const parsed = await parseTemplate("tpl-header-logo", docs);
+  assert.deepEqual(parsed.allTags.map(t => t.name), ["firm_logo", "client_logo", "proj_name", "firm_phone"]);
+  assert.equal(parsed.sections[0].title, "Header");
+  assert.equal(parsed.sections[parsed.sections.length - 1].title, "Footer");
+});
+
+test("generateDocument inserts inline logo images in headers/body, cleans up temp Drive files, and clears missing logos", async () => {
+  const pngBuf = Buffer.alloc(32);
+  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(pngBuf, 0);
+  pngBuf.writeUInt32BE(360, 16);
+  pngBuf.writeUInt32BE(90, 20);
+  const sampleLogo = `data:image/png;base64,${pngBuf.toString("base64")}`;
+
+  const createdFiles: string[] = [];
+  const grantedPerms: string[] = [];
+  const deletedFiles: string[] = [];
+  const batchRequests: any[] = [];
+
+  const drive = {
+    files: {
+      copy: async () => ({ data: { id: "generated-logo-doc" } }),
+      create: async ({ requestBody }: any) => {
+        createdFiles.push(requestBody.mimeType);
+        return { data: { id: "temp-logo-file-1", webContentLink: "https://drive.google.com/uc?export=download&id=temp-logo-file-1" } };
+      },
+      delete: async ({ fileId }: any) => {
+        deletedFiles.push(fileId);
+        return { data: {} };
+      },
+    },
+    permissions: {
+      create: async ({ fileId, requestBody }: any) => {
+        grantedPerms.push(`${fileId}:${requestBody.type}:${requestBody.role}`);
+        return { data: {} };
+      },
+    },
+  } as unknown as drive_v3.Drive;
+
+  const docs = {
+    documents: {
+      get: async () => ({
+        data: {
+          headers: {
+            "kix.hdr": {
+              content: [{
+                paragraph: {
+                  elements: [
+                    { startIndex: 1, textRun: { content: "{{" } },
+                    { startIndex: 3, textRun: { content: "firm_logo}}" } },
+                  ],
+                },
+              }],
+            },
+          },
+          body: {
+            content: [{
+              paragraph: {
+                elements: [{ startIndex: 10, textRun: { content: "Client: {{client_logo}}\n" } }],
+              },
+            }],
+          },
+        },
+      }),
+      batchUpdate: async ({ requestBody }: any) => {
+        batchRequests.push(...requestBody.requests);
+        return { data: {} };
+      },
+    },
+  } as unknown as docs_v1.Docs;
+
+  const result = await generateDocument(
+    "test-user",
+    {
+      templateId: "tpl-1",
+      templateName: "Proposal Template",
+      outputName: "Proposal With Logo",
+      tagMappings: [
+        { tagName: "firm_logo", tagType: "field", fieldValueId: "proposal-source:firm_logo" },
+        { tagName: "client_logo", tagType: "field", fieldValueId: "proposal-source:client_logo" },
+      ],
+      sectionOrder: [],
+    },
+    docs,
+    drive,
+    { firm_logo: "Uploaded logo", client_logo: "" },
+    undefined,
+    { firm_logo: sampleLogo, client_logo: "" },
+  );
+
+  assert.equal(result.documentId, "generated-logo-doc");
+  // Generation evidence keeps human-readable status, never raw base64.
+  assert.equal((result.inputs?.fields as Record<string, string>).firm_logo, "Uploaded logo");
+  // Missing client_logo is cleared via replaceAllText.
+  assert.ok(batchRequests.some(r => r.replaceAllText?.containsText?.text === "{{client_logo}}" && r.replaceAllText?.replaceText === ""));
+  // firm_logo is NOT replaced with text; it is deleted and replaced with an inline image in the header.
+  assert.ok(!batchRequests.some(r => r.replaceAllText?.containsText?.text === "{{firm_logo}}"));
+  const imageReq = batchRequests.find(r => r.insertInlineImage);
+  assert.ok(imageReq);
+  assert.equal(imageReq.insertInlineImage.location.segmentId, "kix.hdr");
+  assert.equal(imageReq.insertInlineImage.location.index, 1);
+  assert.equal(imageReq.insertInlineImage.objectSize.width.magnitude, 180);
+  assert.equal(imageReq.insertInlineImage.objectSize.height.magnitude, 45);
+  // Temp file was uploaded once, granted temporary read access, and deleted.
+  assert.deepEqual(createdFiles, ["image/png"]);
+  assert.deepEqual(grantedPerms, ["temp-logo-file-1:anyone:reader"]);
+  assert.deepEqual(deletedFiles, ["temp-logo-file-1"]);
+});

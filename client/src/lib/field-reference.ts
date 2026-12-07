@@ -24,11 +24,11 @@ const title = (value: string) => value.replace(/_/g, " ").replace(/\b\w/g, char 
 // supply custom roles, arbitrary phase counts and identity-specific names.
 const catalogNames = new Set([
   ...Object.keys(BUILTIN_TAG_NAMES),
-  ...["name", "phone", "email", "address", "city", "state", "zip"].map(suffix => `firm_${suffix}`),
+  ...["name", "phone", "email", "address", "city", "state", "zip", "logo"].map(suffix => `firm_${suffix}`),
   "client_company",
 ]);
 for (const role of ["contract_holder", "client", "mep_engineering", "structural_engineering", "1"]) {
-  for (const suffix of ["name", "role", "phone", "email", "website", "address", "address_line_1", "address_line_2", "city", "state", "zip",
+  for (const suffix of ["name", "role", "phone", "email", "website", "logo", "address", "address_line_1", "address_line_2", "city", "state", "zip",
     "contact_name", "contact_first_name", "contact_last_name", "contact_title", "contact_office_phone", "contact_mobile_phone", "contact_email"]) {
     catalogNames.add(`company_${role}_${suffix}`);
   }
@@ -63,6 +63,7 @@ const details: Record<string, [string, string]> = {
   firm_contact_title: ["Firm contact title", "The personal document contact's title."],
   firm_address: ["Firm street address", "The firm's street address lines, without city, state or ZIP."],
   firm_full_address: ["Firm mailing address", "The firm's complete mailing address."],
+  firm_logo: ["Firm logo", "Inserts the firm's uploaded logo image into the generated document. Cleared cleanly when no logo is uploaded."],
 };
 const tableDetails: Record<string, [string, string, string]> = {
   proposal_schedule_table: ["Schedule and fees", "Selected phases, consultant columns, saved durations, and fixed-fee totals.", "Prepare a Standard proposal to generate this table."],
@@ -85,14 +86,16 @@ function describe(canonical: string) {
   } else if (canonical.startsWith("consultant_")) {
     source = "From proposal"; hint = "Generate a consultant contract from a signed proposal to use this field.";
   }
-  const company = canonical.match(/^company_(.+?)_(contact_.+|address_line_[12]|name|role|phone|email|website|address|city|state|zip)$/);
+  const company = canonical.match(/^company_(.+?)_(contact_.+|address_line_[12]|name|role|phone|email|website|logo|address|city|state|zip)$/);
   if (company) {
     const role = /^\d+$/.test(company[1]) ? `Company entry ${company[1]}` : title(company[1]);
     const suffix = company[2];
     const suffixLabels: Record<string, string> = { name: "company", contact_name: "contact name", contact_first_name: "first name",
-      contact_last_name: "last name", contact_office_phone: "office phone", contact_phone: "office phone", contact_mobile_phone: "mobile phone", phone: "main phone" };
+      contact_last_name: "last name", contact_office_phone: "office phone", contact_phone: "office phone", contact_mobile_phone: "mobile phone", phone: "main phone", logo: "logo" };
     label = `${role} ${suffixLabels[suffix] || suffix.replace(/_/g, " ")}`;
-    description = suffix.startsWith("contact_")
+    description = suffix === "logo"
+      ? `Inserts the uploaded logo image for the project's ${role} company. Cleared cleanly when no logo is uploaded.`
+      : suffix.startsWith("contact_")
       ? `The selected ${role} contact's ${suffix.slice(8).replace(/_/g, " ")}. Structured first/last names are not guessed from a full name.`
       : `The ${suffix === "name" ? "company name" : suffix.replace(/_/g, " ")} saved on the project's ${role} entry.`;
     hint = /^\d+$/.test(company[1]) ? `Prepare a proposal containing company entry ${company[1]}.`

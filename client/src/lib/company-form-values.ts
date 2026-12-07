@@ -19,6 +19,7 @@ export function companyFormDefaults(company?: CompanyWithContacts | null): Compa
     phone: company?.phone || "",
     email: company?.email || "",
     website: company?.website || "",
+    logoDataUrl: company?.logoDataUrl ?? null,
     notes: company?.notes || "",
   };
 }
@@ -34,6 +35,7 @@ export function companyFormPayload(values: CompanyFormValues, contactIds: string
     phone: values.phone || null,
     email: values.email || null,
     website: values.website || null,
+    logoDataUrl: values.logoDataUrl || null,
     notes: values.notes || null,
     contactIds: Array.from(new Set(contactIds)),
   };

@@ -5,6 +5,7 @@ import type { ProjectTeam } from "./project-setup";
 import { builtinAliasBindings, withBuiltinAliases } from "./builtin-template-tags";
 import { formatProjectSiteAddress } from "./project-site-address";
 import { assembleProposalScope } from "./proposal-narrative";
+import { LOGO_DISPLAY_LABEL } from "./logo";
 
 export const PROPOSAL_SOURCE_FIELD_PREFIX = "proposal-source:";
 export interface ProposalTemplateFields {
@@ -78,7 +79,7 @@ export function buildProposalTemplateFields(
     address: [profile?.addressLine1, profile?.addressLine2].filter(Boolean).join(", "),
     full_address: profile ? address(profile) : "", address_line_1: profile?.addressLine1,
     address_line_2: profile?.addressLine2, city: profile?.city, state: profile?.state, zip: profile?.zip,
-    phone: profile?.phone, email: profile?.email,
+    phone: profile?.phone, email: profile?.email, logo: profile?.logoDataUrl ? LOGO_DISPLAY_LABEL : "",
   });
   const phases = (proposal.proposalType === "Additional Services" ? [] : [...proposal.phases]).sort((a, b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id))
     .map(phase => ({ ...phase, feeLines: [...phase.feeLines].sort((a, b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id)) }));
@@ -141,6 +142,7 @@ export function buildProposalTemplateFields(
       role: entry.companyRole, name: entry.companyName || linked?.name, address: address(location),
       address_line_1: location.addressLine1, address_line_2: location.addressLine2, city: location.city, state: location.state, zip: location.zip,
       phone: linked?.phone, email: linked?.email, website: linked?.website,
+      logo: linked?.logoDataUrl ? LOGO_DISPLAY_LABEL : "",
       contact_name: contact?.fullName, contact_first_name: contact?.firstName, contact_last_name: contact?.lastName,
       contact_title: contact?.title, contact_phone: contact?.phone, contact_office_phone: contact?.phone,
       contact_mobile_phone: contact?.mobilePhone, contact_email: contact?.email,
@@ -167,4 +169,26 @@ export function buildProposalTemplateFields(
     fields: withBuiltinAliases(fields, protectedNames),
     aliasConflicts: Object.keys(builtinAliasBindings(fields)).filter(name => protectedSet.has(name)),
   };
+}
+
+/**
+ * Resolves authorized logo data URLs using the same role-uniqueness and
+ * compact-alias rules as buildProposalTemplateFields, without embedding raw
+ * image bytes into the text field map or generation-input evidence.
+ */
+export function buildProposalLogoMap(
+  project: LeadWithCompanies,
+  profile: Profile | undefined,
+  protectedNames: string[] = [],
+): Record<string, string> {
+  const raw: Record<string, string> = Object.create(null);
+  raw.firm_logo = profile?.logoDataUrl || "";
+  const companies = [...project.companies].sort((a, b) => a.id.localeCompare(b.id));
+  companies.forEach((entry, index) => {
+    const logo = entry.linkedCompany?.logoDataUrl || "";
+    raw[`company_${index + 1}_logo`] = logo;
+    const slug = uniqueSlug(companies.map(row => row.companyRole), entry.companyRole);
+    if (slug && !/^\d+$/.test(slug)) raw[`company_${slug}_logo`] = logo;
+  });
+  return withBuiltinAliases(raw, protectedNames);
 }

@@ -2,10 +2,11 @@ import type { docs_v1, drive_v3 } from "googleapis";
 import { storage } from "../storage";
 import { htmlToPlainText } from "../html-to-text";
 import { htmlToGoogleDocsRequests, hasRichFormatting } from "../html-to-google-docs";
-import { insertPhaseTable, insertAdditionalServicesTable } from "./google-docs";
+import { insertPhaseTable, insertAdditionalServicesTable, insertLogoImages } from "./google-docs";
 import type { AdditionalServiceRow, PhaseRow } from "./google-docs";
 import { PROPOSAL_SOURCE_FIELD_PREFIX } from "@shared/proposal-template-fields";
-import { BUILTIN_ALIAS_FIELD_PREFIX, canonicalTableTag, isPersonalBuiltinAliasSource, withBuiltinAliases } from "@shared/builtin-template-tags";
+import { BUILTIN_ALIAS_FIELD_PREFIX, canonicalTableTag, isBuiltinLogoTag, isPersonalBuiltinAliasSource, withBuiltinAliases } from "@shared/builtin-template-tags";
+import { LOGO_DISPLAY_LABEL } from "@shared/logo";
 import { AccessError } from "../workspace-context";
 import type {
   GenerateDocumentRequest,
@@ -27,6 +28,52 @@ export interface GenerateDocumentResult {
 // parseTemplate
 // ---------------------------------------------------------------------------
 
+function extractStructuralText(elements: docs_v1.Schema$StructuralElement[] | undefined): string {
+  if (!elements) return "";
+  let text = "";
+  for (const element of elements) {
+    if (element.paragraph?.elements) {
+      for (const textElement of element.paragraph.elements) {
+        text += textElement.textRun?.content || "";
+      }
+    } else if (element.table?.tableRows) {
+      for (const row of element.table.tableRows) {
+        for (const cell of row.tableCells || []) {
+          text += extractStructuralText(cell.content);
+        }
+      }
+    }
+  }
+  return text;
+}
+
+function scanTagsInText(text: string, offset: number): TemplateTag[] {
+  const tags: TemplateTag[] = [];
+  const fieldTagRegex = /\{\{([^}]+)\}\}/g;
+  const contentTagRegex = /<<([^>]+)>>/g;
+  let match;
+  while ((match = fieldTagRegex.exec(text)) !== null) {
+    tags.push({
+      type: "tag",
+      name: match[1].trim(),
+      tagType: "field",
+      startIndex: offset + match.index,
+      endIndex: offset + match.index + match[0].length,
+    });
+  }
+  while ((match = contentTagRegex.exec(text)) !== null) {
+    tags.push({
+      type: "tag",
+      name: match[1].trim(),
+      tagType: "content",
+      startIndex: offset + match.index,
+      endIndex: offset + match.index + match[0].length,
+    });
+  }
+  tags.sort((a, b) => a.startIndex - b.startIndex);
+  return tags;
+}
+
 export async function parseTemplate(
   fileId: string,
   docs: docs_v1.Docs
@@ -40,49 +87,32 @@ export async function parseTemplate(
   const documentName = doc.data.title || "Untitled";
   const content = doc.data.body.content || [];
 
-  let fullText = "";
-  const fieldTagRegex = /\{\{([^}]+)\}\}/g;
-  const contentTagRegex = /<<([^>]+)>>/g;
-  const allTags: TemplateTag[] = [];
-
-  for (const element of content) {
-    if (element.paragraph?.elements) {
-      for (const textElement of element.paragraph.elements) {
-        const text = textElement.textRun?.content || "";
-        fullText += text;
-      }
-    }
-  }
-
-  let match;
-  while ((match = fieldTagRegex.exec(fullText)) !== null) {
-    const tagName = match[1].trim();
-    allTags.push({
-      type: "tag",
-      name: tagName,
-      tagType: "field",
-      startIndex: match.index,
-      endIndex: match.index + match[0].length,
-    });
-  }
-
-  while ((match = contentTagRegex.exec(fullText)) !== null) {
-    const tagName = match[1].trim();
-    allTags.push({
-      type: "tag",
-      name: tagName,
-      tagType: "content",
-      startIndex: match.index,
-      endIndex: match.index + match[0].length,
-    });
-  }
-
-  allTags.sort((a, b) => a.startIndex - b.startIndex);
-
   const sections: TemplateSection[] = [];
-  const sectionStack: { section: TemplateSection; level: number }[] = [];
+  const allTags: TemplateTag[] = [];
   let textOffset = 0;
   let sectionCounter = 0;
+
+  // Scan document headers first so top-of-page logo/header tags appear at the top.
+  const headerText = Object.values(doc.data.headers || {})
+    .map((header) => extractStructuralText(header.content))
+    .join("");
+  if (headerText) {
+    const headerTags = scanTagsInText(headerText, textOffset);
+    if (headerTags.length > 0) {
+      allTags.push(...headerTags);
+      sections.push({
+        id: `section-${sectionCounter++}`,
+        title: "Header",
+        tags: headerTags,
+        startIndex: textOffset,
+        endIndex: textOffset + headerText.length,
+        children: [],
+      });
+    }
+    textOffset += headerText.length;
+  }
+
+  const sectionStack: { section: TemplateSection; level: number }[] = [];
   let currentSection: TemplateSection | null = null;
 
   const getHeadingLevel = (style: string | undefined): number | null => {
@@ -129,29 +159,68 @@ export async function parseTemplate(
         currentSection = newSection;
       }
 
-      const paragraphTags = allTags.filter(
-        (tag) =>
-          tag.startIndex >= textOffset &&
-          tag.endIndex <= textOffset + paragraphText.length
-      );
-
-      if (currentSection && paragraphTags.length > 0) {
-        currentSection.tags.push(...paragraphTags);
-      } else if (!currentSection && paragraphTags.length > 0) {
-        const defaultSection: TemplateSection = {
-          id: `section-${sectionCounter++}`,
-          title: "Content",
-          tags: paragraphTags,
-          startIndex: textOffset,
-          endIndex: textOffset + paragraphText.length,
-          children: [],
-        };
-        sections.push(defaultSection);
-        currentSection = defaultSection;
+      const paragraphTags = scanTagsInText(paragraphText, textOffset);
+      if (paragraphTags.length > 0) {
+        allTags.push(...paragraphTags);
+        if (currentSection) {
+          currentSection.tags.push(...paragraphTags);
+        } else {
+          const defaultSection: TemplateSection = {
+            id: `section-${sectionCounter++}`,
+            title: "Content",
+            tags: paragraphTags,
+            startIndex: textOffset,
+            endIndex: textOffset + paragraphText.length,
+            children: [],
+          };
+          sections.push(defaultSection);
+          currentSection = defaultSection;
+        }
       }
 
       textOffset += paragraphText.length;
+    } else if (element.table) {
+      const tableText = extractStructuralText([element]);
+      const tableTags = scanTagsInText(tableText, textOffset);
+      if (tableTags.length > 0) {
+        allTags.push(...tableTags);
+        if (currentSection) {
+          currentSection.tags.push(...tableTags);
+        } else {
+          const defaultSection: TemplateSection = {
+            id: `section-${sectionCounter++}`,
+            title: "Content",
+            tags: tableTags,
+            startIndex: textOffset,
+            endIndex: textOffset + tableText.length,
+            children: [],
+          };
+          sections.push(defaultSection);
+          currentSection = defaultSection;
+        }
+      }
+      textOffset += tableText.length;
     }
+  }
+
+  // Scan document footers last.
+  const footerText = Object.values(doc.data.footers || {})
+    .map((footer) => extractStructuralText(footer.content))
+    .join("");
+  if (footerText) {
+    const footerTags = scanTagsInText(footerText, textOffset);
+    if (footerTags.length > 0) {
+      allTags.push(...footerTags);
+      sections.push({
+        id: `section-${sectionCounter++}`,
+        title: "Footer",
+        tags: footerTags,
+        startIndex: textOffset,
+        endIndex: textOffset + footerText.length,
+        children: [],
+      });
+    }
+    textOffset += footerText.length;
   }
 
   if (sections.length === 0 && allTags.length > 0) {
@@ -160,7 +229,7 @@ export async function parseTemplate(
       title: "Document Content",
       tags: allTags,
       startIndex: 0,
-      endIndex: fullText.length,
+      endIndex: textOffset,
       children: [],
     });
   }
@@ -179,6 +248,7 @@ export async function generateDocument(
   drive: drive_v3.Drive,
   sourceFields?: Readonly<Record<string, string>>,
   proposalScope?: { html: string; missingPhases: string[] },
+  logoMap?: Readonly<Record<string, string>>,
 ): Promise<GenerateDocumentResult> {
   const { templateId, outputName, tagMappings } = request;
 
@@ -188,10 +258,18 @@ export async function generateDocument(
   const requestedFields = new Set(tagMappings.filter(mapping => mapping.tagType === "field").map(mapping => mapping.tagName));
   const usedFields = new Set(requestedFields);
   const tableBindings = new Map<string, string>();
+  const logoBindings = new Map<string, string>();
   const scopeBindings = new Set<string>();
   const resolvedContent: Record<string, string> = {};
   // Missing owned records are not the same as an authorized blank value.
   const invalidFieldMappings = new Set<string>();
+  let standaloneFirmLogoPromise: Promise<string> | null = null;
+  const getStandaloneFirmLogo = () => {
+    if (!standaloneFirmLogoPromise) {
+      standaloneFirmLogoPromise = storage.getMyProfile(userId).then(profile => profile?.logoDataUrl || "").catch(() => "");
+    }
+    return standaloneFirmLogoPromise;
+  };
 
   for (const mapping of tagMappings) {
     if (mapping.builtinContent && (mapping.tagType !== "content" || mapping.snippetId || mapping.customContent != null || mapping.fieldValueId))
@@ -206,6 +284,7 @@ export async function generateDocument(
         value = sourceFields[sourceName];
         const table = canonicalTableTag(sourceName);
         if (table) tableBindings.set(mapping.tagName, table);
+        if (isBuiltinLogoTag(sourceName)) logoBindings.set(mapping.tagName, logoMap?.[sourceName] || "");
       } else if (mapping.fieldValueId) {
         const computedAlias = mapping.fieldValueId.startsWith(BUILTIN_ALIAS_FIELD_PREFIX);
         const id = computedAlias ? mapping.fieldValueId.slice(BUILTIN_ALIAS_FIELD_PREFIX.length) : mapping.fieldValueId;
@@ -227,6 +306,11 @@ export async function generateDocument(
       } else if (sourceFields && Object.hasOwn(sourceFields, mapping.tagName)) {
         const table = canonicalTableTag(mapping.tagName);
         if (table) tableBindings.set(mapping.tagName, table);
+        if (isBuiltinLogoTag(mapping.tagName)) logoBindings.set(mapping.tagName, logoMap?.[mapping.tagName] || "");
+      } else if (!sourceFields && mapping.tagName === "firm_logo") {
+        const firmLogo = logoMap && Object.hasOwn(logoMap, "firm_logo") ? logoMap.firm_logo : await getStandaloneFirmLogo();
+        logoBindings.set(mapping.tagName, firmLogo);
+        value = firmLogo ? LOGO_DISPLAY_LABEL : "";
       } else {
         invalidFieldMappings.add(mapping.tagName);
       }
@@ -350,8 +434,21 @@ export async function generateDocument(
       replaceText: string;
     };
   }> = [];
+  const nonEmptyLogoBindings = new Map<string, string>();
+  for (const [tagName, logoDataUrl] of Array.from(logoBindings.entries())) {
+    if (logoDataUrl) {
+      nonEmptyLogoBindings.set(tagName, logoDataUrl);
+    } else {
+      fieldRequests.push({
+        replaceAllText: {
+          containsText: { text: `{{${tagName}}}`, matchCase: true },
+          replaceText: "",
+        },
+      });
+    }
+  }
   for (const [tagName, value] of Array.from(fieldValueLookup.entries())) {
-    if (!requestedFields.has(tagName)) continue;
+    if (!requestedFields.has(tagName) || logoBindings.has(tagName)) continue;
     fieldRequests.push({
       replaceAllText: {
         containsText: { text: `{{${tagName}}}`, matchCase: true },
@@ -373,6 +470,10 @@ export async function generateDocument(
       documentId: newDocId,
       requestBody: { requests: fieldRequests },
     });
+  }
+
+  if (nonEmptyLogoBindings.size > 0) {
+    await insertLogoImages(drive, docs, newDocId, nonEmptyLogoBindings);
   }
 
   if (hasPhaseTable && phasesData.length > 0) {
@@ -636,11 +737,23 @@ export async function generateConsultantDocument(
       },
     });
   }
+  if (!profile?.logoDataUrl) {
+    fieldRequests.push({
+      replaceAllText: {
+        containsText: { text: "{{firm_logo}}", matchCase: true },
+        replaceText: "",
+      },
+    });
+  }
   if (fieldRequests.length > 0) {
     await docs.documents.batchUpdate({
       documentId: newDocId,
       requestBody: { requests: fieldRequests },
     });
+  }
+
+  if (profile?.logoDataUrl) {
+    await insertLogoImages(drive, docs, newDocId, new Map([["firm_logo", profile.logoDataUrl]]));
   }
 
   if (hasConsultantTableTag && consultantRows.length > 0) {

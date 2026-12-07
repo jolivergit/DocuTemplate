@@ -159,6 +159,7 @@ export async function getMyProfile(userId: string): Promise<Profile | undefined>
     phone: workspace.firm.phone || null, email: workspace.firm.email || null,
     addressLine1: workspace.firm.addressLine1 || null, addressLine2: workspace.firm.addressLine2 || null,
     city: workspace.firm.city || null, state: workspace.firm.state || null, zip: workspace.firm.zip || null,
+    logoDataUrl: workspace.firm.logoDataUrl || null,
     createdAt: row?.createdAt || new Date(), updatedAt: row?.updatedAt || new Date(),
     ...({ canEditFirm: c.role === "Owner" }),
   };
@@ -167,7 +168,7 @@ export async function getMyProfile(userId: string): Promise<Profile | undefined>
 export async function upsertProfile(userId: string, data: Partial<Profile>): Promise<Profile> {
   const c = context(userId);
   const current = (await getMyProfile(userId))!;
-  const fields = ["name", "phone", "email", "addressLine1", "addressLine2", "city", "state", "zip"] as const;
+  const fields = ["name", "phone", "email", "addressLine1", "addressLine2", "city", "state", "zip", "logoDataUrl"] as const;
   const changed = fields.filter(key => data[key] !== undefined && (data[key] || null) !== (current[key] || null));
   if (changed.length && c.role !== "Owner") throw new AccessError("Only a company owner can change firm details.");
   const [existing] = await db.select().from(profiles).where(eq(profiles.userId, userId)).limit(1);

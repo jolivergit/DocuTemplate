@@ -1,5 +1,6 @@
 import { Readable } from "stream";
 import type { docs_v1, drive_v3 } from "googleapis";
+import { computeLogoDocSize, parseLogoDataUrl } from "@shared/logo";
 import { buildScheduleTable } from "./proposal-schedule-table";
 import { scheduleStructureRequests, scheduleTextRequests, type ScheduleCellText } from "./proposal-schedule-format";
 
@@ -487,5 +488,176 @@ export async function insertAdditionalServicesTable(
         })),
       },
     });
+  }
+}
+
+interface PlaceholderOccurrence {
+  tagName: string;
+  segmentId?: string;
+  startIndex: number;
+  endIndex: number;
+}
+
+function collectPlaceholderOccurrences(
+  elements: docs_v1.Schema$StructuralElement[] | undefined,
+  tagTokens: Map<string, string>,
+  segmentId: string | undefined,
+  out: PlaceholderOccurrence[],
+) {
+  if (!elements) return;
+  for (const element of elements) {
+    if (element.paragraph?.elements) {
+      let paragraphText = "";
+      const runs: Array<{ textStart: number; docStart: number; length: number }> = [];
+      for (const el of element.paragraph.elements) {
+        const content = el.textRun?.content;
+        if (content && el.startIndex != null) {
+          runs.push({ textStart: paragraphText.length, docStart: el.startIndex, length: content.length });
+          paragraphText += content;
+        }
+      }
+      const toDocIndex = (textOffset: number): number | null => {
+        for (const run of runs) {
+          if (textOffset >= run.textStart && textOffset < run.textStart + run.length) {
+            return run.docStart + (textOffset - run.textStart);
+          }
+        }
+        const last = runs[runs.length - 1];
+        if (last && textOffset === last.textStart + last.length) return last.docStart + last.length;
+        return null;
+      };
+      for (const [tagName, token] of Array.from(tagTokens.entries())) {
+        let searchFrom = 0;
+        while (searchFrom < paragraphText.length) {
+          const idx = paragraphText.indexOf(token, searchFrom);
+          if (idx === -1) break;
+          const startIndex = toDocIndex(idx);
+          const endIndex = toDocIndex(idx + token.length);
+          if (startIndex != null && endIndex != null && endIndex > startIndex) {
+            out.push({ tagName, segmentId, startIndex, endIndex });
+          }
+          searchFrom = idx + token.length;
+        }
+      }
+    }
+    if (element.table?.tableRows) {
+      for (const row of element.table.tableRows) {
+        for (const cell of row.tableCells || []) {
+          collectPlaceholderOccurrences(cell.content, tagTokens, segmentId, out);
+        }
+      }
+    }
+  }
+}
+
+export async function insertLogoImages(
+  drive: drive_v3.Drive,
+  docs: docs_v1.Docs,
+  docId: string,
+  logoTags: ReadonlyMap<string, string>,
+): Promise<void> {
+  if (logoTags.size === 0) return;
+
+  const docSnap = await docs.documents.get({ documentId: docId });
+  const tagTokens = new Map<string, string>();
+  for (const tagName of Array.from(logoTags.keys())) {
+    tagTokens.set(tagName, `{{${tagName}}}`);
+  }
+
+  const occurrences: PlaceholderOccurrence[] = [];
+  collectPlaceholderOccurrences(docSnap.data.body?.content, tagTokens, undefined, occurrences);
+  for (const [headerId, header] of Object.entries(docSnap.data.headers || {})) {
+    collectPlaceholderOccurrences(header.content, tagTokens, headerId, occurrences);
+  }
+  for (const [footerId, footer] of Object.entries(docSnap.data.footers || {})) {
+    collectPlaceholderOccurrences(footer.content, tagTokens, footerId, occurrences);
+  }
+
+  if (occurrences.length === 0) return;
+
+  // Upload each distinct logo data URL once, grant temporary public read access
+  // so Google Docs can fetch and embed the image, then delete the temp file.
+  const uploadedByDataUrl = new Map<string, { fileId: string; uri: string; objectSize: ReturnType<typeof computeLogoDocSize> }>();
+  const tempFileIds: string[] = [];
+
+  try {
+    let counter = 0;
+    for (const occ of occurrences) {
+      const dataUrl = logoTags.get(occ.tagName);
+      if (!dataUrl || uploadedByDataUrl.has(dataUrl)) continue;
+      const parsed = parseLogoDataUrl(dataUrl);
+      if (!parsed) continue;
+
+      const tempFile = await drive.files.create({
+        requestBody: {
+          name: `_temp_logo_${Date.now()}_${counter++}.${parsed.extension}`,
+          mimeType: parsed.mimeType,
+        },
+        media: {
+          mimeType: parsed.mimeType,
+          body: Readable.from(Buffer.from(parsed.bytes)),
+        },
+        fields: "id, webContentLink",
+      });
+      const fileId = tempFile.data.id;
+      if (!fileId) throw new Error("Failed to upload temporary logo image to Google Drive.");
+      tempFileIds.push(fileId);
+
+      await drive.permissions.create({
+        fileId,
+        requestBody: { role: "reader", type: "anyone" },
+      });
+
+      const uri = tempFile.data.webContentLink || `https://drive.google.com/uc?export=download&id=${fileId}`;
+      uploadedByDataUrl.set(dataUrl, {
+        fileId,
+        uri,
+        objectSize: computeLogoDocSize(parsed.width, parsed.height),
+      });
+    }
+
+    // Sort in reverse index order per segment so earlier indices remain valid.
+    occurrences.sort((a, b) => {
+      const segCompare = (a.segmentId || "").localeCompare(b.segmentId || "");
+      return segCompare !== 0 ? segCompare : b.startIndex - a.startIndex;
+    });
+
+    const requests: docs_v1.Schema$Request[] = [];
+    for (const occ of occurrences) {
+      const dataUrl = logoTags.get(occ.tagName);
+      const uploaded = dataUrl ? uploadedByDataUrl.get(dataUrl) : undefined;
+      if (!uploaded) continue;
+      const range = occ.segmentId
+        ? { segmentId: occ.segmentId, startIndex: occ.startIndex, endIndex: occ.endIndex }
+        : { startIndex: occ.startIndex, endIndex: occ.endIndex };
+      const location = occ.segmentId
+        ? { segmentId: occ.segmentId, index: occ.startIndex }
+        : { index: occ.startIndex };
+      requests.push(
+        { deleteContentRange: { range } },
+        {
+          insertInlineImage: {
+            uri: uploaded.uri,
+            location,
+            objectSize: uploaded.objectSize,
+          },
+        },
+      );
+    }
+
+    if (requests.length > 0) {
+      await docs.documents.batchUpdate({
+        documentId: docId,
+        requestBody: { requests },
+      });
+    }
+  } finally {
+    for (const fileId of tempFileIds) {
+      try {
+        await drive.files.delete({ fileId });
+      } catch (cleanupError) {
+        console.error("Failed to delete temporary logo file:", cleanupError);
+      }
+    }
   }
 }

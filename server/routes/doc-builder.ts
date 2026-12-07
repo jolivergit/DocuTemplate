@@ -8,7 +8,7 @@ import { storage } from "../storage";
 import { recordGeneratedProposalDocument } from "../repositories/project-documents";
 import { generateProjectDocument } from "../services/project-document-generation";
 import { AccessError } from "../workspace-context";
-import { getProposalTemplateFields } from "../services/proposal-template-fields";
+import { getProposalTemplateContext } from "../services/proposal-template-fields";
 
 const MOCK_MODE = process.env.NODE_ENV === "development" && process.env.GENERATE_DOCS_MOCK === "true";
 
@@ -99,10 +99,10 @@ export function registerDocBuilderRoutes(app: Express): void {
       const result = await generateProjectDocument(validated, {
         findProposal: id => storage.getProposalById(userId, id),
         generate: async proposal => {
-          const source = proposal ? await getProposalTemplateFields(userId, proposal) : null;
+          const source = proposal ? await getProposalTemplateContext(userId, proposal) : null;
           if (MOCK_MODE) return { documentId: MOCK_DOC_ID, documentUrl: `https://docs.google.com/document/d/${MOCK_DOC_ID}/edit`, inputs: { mock: true } };
           const { docs, drive } = await getGoogleClient(userId);
-          return generateDocument(userId, validated, docs, drive, source?.fields, source?.scope);
+          return generateDocument(userId, validated, docs, drive, source?.templateFields.fields, source?.templateFields.scope, source?.logoMap);
         },
         record: (id, input) => recordGeneratedProposalDocument(userId, id, input),
       });

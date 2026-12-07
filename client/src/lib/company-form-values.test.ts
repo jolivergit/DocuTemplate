@@ -6,7 +6,7 @@ test("company editor keeps every saved detail and independent contact link in it
   const saved = {
     name: "Sample Studio", addressLine1: "10 Sample Street", addressLine2: "Suite 12",
     city: "Sample City", state: "NY", zip: "00123", phone: "(202) 555-0100",
-    email: "studio@example.invalid", website: "https://example.invalid", notes: "Retain these notes",
+    email: "studio@example.invalid", website: "https://example.invalid", logoDataUrl: null, notes: "Retain these notes",
   };
   // Only editable company fields are read by the defaults helper.
   const defaults = companyFormDefaults(saved as Parameters<typeof companyFormDefaults>[0]);

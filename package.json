@@ -11,7 +11,7 @@
     "test:google": "tsx --test server/google-permissions.test.ts server/services/google-documents.test.ts client/src/lib/queryClient.test.ts client/src/lib/google-picker-lifecycle.test.ts",
     "test:workspaces": "tsx --test server/workspaces.test.ts",
     "test:project-work": "tsx --test server/project-work.test.ts",
-    "test:project-documents": "tsx --test server/services/project-document-generation.test.ts shared/proposal-template-fields.test.ts shared/project-site-address.test.ts shared/project-start-date.test.ts shared/contact-names.test.ts shared/builtin-template-tags.test.ts shared/reimbursable-estimate.test.ts client/src/lib/builtin-field-aliases.test.ts client/src/lib/proposal-source-fields.test.ts client/src/lib/field-reference.test.ts",
+    "test:project-documents": "tsx --test server/services/project-document-generation.test.ts shared/proposal-template-fields.test.ts shared/project-site-address.test.ts shared/project-start-date.test.ts shared/contact-names.test.ts shared/builtin-template-tags.test.ts shared/reimbursable-estimate.test.ts shared/logo.test.ts client/src/lib/builtin-field-aliases.test.ts client/src/lib/proposal-source-fields.test.ts client/src/lib/field-reference.test.ts client/src/lib/company-form-values.test.ts",
     "test:proposal-scope": "tsx --test server/proposal-narrative.test.ts",
     "test:project-setup": "tsx --test server/project-setup.test.ts",
     "test:project-start-date": "tsx --test shared/project-start-date.test.ts client/src/components/project-setup/project-start-date-input.test.ts",

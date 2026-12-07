@@ -1004,6 +1004,7 @@ M {{ch_mobile}}
 | `firm_address`, `firm_full_addr` | Street lines only, and complete mailing address; `firm_address`, `firm_full_address` |
 | `firm_addr1`, `firm_addr2` | `firm_address_line_1`, `firm_address_line_2` |
 | `firm_city`, `firm_state`, `firm_zip` | Already short; unchanged |
+| `firm_logo` | Inserts the firm's uploaded PNG, JPG, or GIF logo image (up to 2 MB) in body, header, footer, or table cells; cleared cleanly when no logo is saved |
 
 Fixed totals never add hourly rates. A missing fixed amount yields a blank total, not a misleading partial sum. Issued financial snapshots remain authoritative.
 
@@ -1027,6 +1028,7 @@ Choose a prefix, then add one suffix from the next table. For example, `ch_offic
 | `contact`, `first`, `last`, `title` | Selected person's saved full, first, last name and title; `contact_name`, `contact_first_name`, `contact_last_name`, `contact_title` |
 | `main`, `office`, `mobile` | Company main phone, person's office/direct phone, person's mobile; `phone`, `contact_office_phone` / `contact_phone`, `contact_mobile_phone` |
 | `email`, `website`, `contact_email` | Company email, website and person's email; same original suffixes |
+| `logo` | Uploaded PNG, JPG, or GIF logo image from the linked company record (e.g., `{{client_logo}}`, `{{ch_logo}}`, `{{co_1_logo}}`; original `company_<role>_logo`); works in body, header, footer, or tables and clears cleanly when no logo is uploaded |
 | `address`, `addr1`, `addr2`, `city`, `state`, `zip` | Project/company address; originals `address`, `address_line_1`, `address_line_2`, `city`, `state`, `zip` |
 | `contact_addr`, `contact_addr1`, `contact_addr2`, `contact_city`, `contact_state`, `contact_zip` | Selected person's own address; originals `contact_address`, `contact_address_line_1`, `contact_address_line_2`, `contact_city`, `contact_state`, `contact_zip` |
 

@@ -5,6 +5,7 @@ import { z } from "zod";
 import { reimbursableEstimateSchema } from "./reimbursable-estimate";
 import { projectStartDateSchema } from "./project-start-date";
 import { projectSiteAddressShape } from "./project-site-address";
+import { logoDataUrlSchema } from "./logo";
 import type { PhaseScopeCopy } from "./proposal-narrative";
 
 // Users table for Google OAuth authentication
@@ -101,6 +102,7 @@ export const profiles = pgTable("profiles", {
   zip: text("zip"),
   phone: text("phone"),
   email: text("email"),
+  logoDataUrl: text("logo_data_url"),
   userId: varchar("user_id").references(() => users.id, { onDelete: "cascade" }).notNull(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
@@ -111,6 +113,8 @@ export const insertProfileSchema = createInsertSchema(profiles).omit({
   userId: true,
   createdAt: true,
   updatedAt: true,
+}).extend({
+  logoDataUrl: logoDataUrlSchema.optional(),
 }).partial();
 
 export type InsertProfile = z.infer<typeof insertProfileSchema>;
@@ -156,6 +160,7 @@ export const companies = pgTable("companies", {
   phone: text("phone"),
   email: text("email"),
   website: text("website"),
+  logoDataUrl: text("logo_data_url"),
   notes: text("notes"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
@@ -165,6 +170,8 @@ export const insertCompanySchema = createInsertSchema(companies).omit({
   userId: true,
   workspaceId: true,
   createdAt: true,
+}).extend({
+  logoDataUrl: logoDataUrlSchema.optional(),
 });
 
 export type InsertCompany = z.infer<typeof insertCompanySchema>;
