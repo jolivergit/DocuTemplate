@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
-import { AlertCircle, ChevronDown, FileText, Loader2, RotateCw, ShieldCheck } from "lucide-react";
+import { AlertCircle, ChevronDown, FileText, Loader2, RotateCw, ShieldCheck, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getActiveWorkspaceId } from "@/lib/queryClient";
 import { loadPickerApi, type PickerInstance } from "@/lib/google-picker-api";
@@ -67,6 +68,7 @@ async function readError(response: Response): Promise<string> {
 export function GoogleDocsPicker({ selected, onSelect, disabled, className, connectOnly, onPickerOpenChange, standalone }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [pickerOverlayVisible, setPickerOverlayVisible] = useState(false);
   const [connecting, setConnecting] = useState(false);
   const [showLegacyHelp, setShowLegacyHelp] = useState(false);
   const popupRef = useRef<Window | null>(null);
@@ -96,6 +98,19 @@ export function GoogleDocsPicker({ selected, onSelect, disabled, className, conn
     staleTime: 0,
     retry: false,
   });
+
+  useEffect(() => {
+    if (!pickerOverlayVisible) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        cancelInlineRef.current?.();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, [pickerOverlayVisible]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -184,10 +199,13 @@ export function GoogleDocsPicker({ selected, onSelect, disabled, className, conn
     const timeout = window.setTimeout(() => controller.abort(), 15000);
     const release = () => {
       if (sessionRef.current !== session) return;
-      pickerRef.current?.setVisible(false);
-      pickerRef.current?.dispose?.();
+      try { pickerRef.current?.setVisible(false); } catch { /* ignore */ }
+      try { pickerRef.current?.dispose?.(); } catch { /* ignore */ }
       pickerRef.current = null;
+      // If Google's iframe errored before finishing initialization, its overlay nodes can remain in the DOM.
+      document.querySelectorAll(".picker-dialog, .picker-dialog-bg").forEach((node) => node.remove());
       cancelInlineRef.current = null;
+      if (mountedRef.current) setPickerOverlayVisible(false);
       // Keep guarding through Google's focus restoration and delayed outside events.
       window.setTimeout(() => {
         if (sessionRef.current !== session) return;
@@ -239,6 +257,7 @@ export function GoogleDocsPicker({ selected, onSelect, disabled, className, conn
       const picker = instance.build();
       pickerRef.current = picker;
       picker.setVisible(true);
+      setPickerOverlayVisible(true);
     } catch (caught) {
       release();
       if (mountedRef.current && sessionRef.current === session && controller.signal.reason !== "cancelled") {
@@ -395,6 +414,25 @@ export function GoogleDocsPicker({ selected, onSelect, disabled, className, conn
       {error && <p role="alert" className="mt-2 text-xs text-destructive">{error}</p>}
       {status?.connected && !status.legacyBroadAccess && !selected && !error && (
         <p className="sr-only" role="status">Google Docs connection ready.</p>
+      )}
+      {pickerOverlayVisible && typeof document !== "undefined" && createPortal(
+        <div
+          className="fixed right-4 top-4 z-[2147483647] flex items-center gap-2"
+          style={{ pointerEvents: "auto" }}
+        >
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            className="border border-border bg-background/95 text-foreground shadow-lg hover:bg-muted"
+            onClick={() => cancelInlineRef.current?.()}
+            data-testid="button-close-google-picker-overlay"
+          >
+            <X className="h-4 w-4" />
+            Close Google chooser
+          </Button>
+        </div>,
+        document.body,
       )}
     </div>
   );
