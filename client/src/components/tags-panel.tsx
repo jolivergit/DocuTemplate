@@ -195,7 +195,7 @@ function TagItem({
               {isBuiltinScope && <Badge variant="secondary" className="text-xs">Phase scope wording</Badge>}
               {isBuiltinScope && missingScopePhases && missingScopePhases.length > 0 && (
                 <p className="text-xs text-amber-700 dark:text-amber-300">
-                  Needs scope wording for: {missingScopePhases.join(", ")}
+                  No snippet attached to these phases yet: {missingScopePhases.join(", ")}
                 </p>
               )}
               {fieldValueInfo && (
@@ -741,7 +741,7 @@ export function TagsPanel({
               <section className="mb-3 rounded-md border bg-muted/20 p-3" aria-label="Assembled proposal scope preview">
                 <h3 className="text-xs font-semibold">Proposal scope preview</h3>
                 {proposalScope.missingPhases.length > 0 && <div role="alert" className="mt-2 rounded border border-amber-500/30 bg-amber-50/60 p-2 text-xs text-amber-900 dark:bg-amber-950/20 dark:text-amber-100">
-                  Scope wording not yet added for: {proposalScope.missingPhases.join(", ")}. Add it on the project’s Phases &amp; fees or in the proposal’s Review panel, or choose a Content Library snippet instead.
+                  No scope snippet attached to: {proposalScope.missingPhases.join(", ")}. Copy your library snippet onto each phase in the project’s Phases &amp; fees or the proposal’s Review panel (library snippets aren’t auto-matched by name).
                 </div>}
                 {proposalScope.html ? <RichTextDisplay content={proposalScope.html} className="mt-2 max-h-48 overflow-auto text-xs" /> :
                   proposalScope.missingPhases.length === 0 ? <p className="mt-2 text-xs text-muted-foreground">No phase scope wording is saved for this proposal yet.</p> : null}
