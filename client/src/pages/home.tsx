@@ -126,7 +126,7 @@ export default function Home() {
   useEffect(() => {
     if (!selectedTemplate || returnContext?.type !== "proposal") return;
     const scope = activeProposalFields?.scope;
-    if (!scope || scope.missingPhases.length > 0 || !scope.html.trim()) return;
+    if (!scope) return;
     const autoKey = `${returnContext.id}:${selectedTemplate.documentId}`;
     if (scopeAutoMappedRef.current === autoKey) return;
     const hasScopeTag = selectedTemplate.allTags.some(

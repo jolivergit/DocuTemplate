@@ -72,6 +72,10 @@ interface TagItemProps {
   proposalContext?: boolean;
   isBuiltinScope?: boolean;
   missingScopePhases?: string[];
+  scopePhases?: Array<{ id: string; name: string; scopeVersion: number; hasScope: boolean }>;
+  standardPhases?: WorkspaceStandardPhase[];
+  onApplyStandardPhaseScope?: (phaseId: string, scopeVersion: number, standardPhaseId: string) => void;
+  applyingStandardPhaseId?: string | null;
   onSelectBuiltinScope?: (tagName: string) => void;
 }
 
@@ -94,6 +98,10 @@ function TagItem({
   proposalContext = false,
   isBuiltinScope = false,
   missingScopePhases,
+  scopePhases,
+  standardPhases = [],
+  onApplyStandardPhaseScope,
+  applyingStandardPhaseId = null,
   onSelectBuiltinScope,
 }: TagItemProps) {
   const [isEditing, setIsEditing] = useState(false);
@@ -196,25 +204,106 @@ function TagItem({
                   {snippetTitle}
                 </Badge>
               )}
-              {isBuiltinScope && <Badge variant="secondary" className="text-xs">Phase scope wording</Badge>}
-              {isBuiltinScope && missingScopePhases && missingScopePhases.length > 0 && (
-                <p className="text-xs text-amber-700 dark:text-amber-300">
-                  No snippet attached to these phases yet: {missingScopePhases.join(", ")}
-                </p>
+              {isBuiltinScope ? (
+                <div className="space-y-2 pt-0.5" onClick={(e) => e.stopPropagation()}>
+                  {scopePhases && scopePhases.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5" data-testid={`scope-phases-list-${testIdSuffix}`}>
+                      {scopePhases.map((phase) => (
+                        <Badge
+                          key={phase.id}
+                          variant={phase.hasScope ? "secondary" : "outline"}
+                          className={`text-xs font-normal ${
+                            phase.hasScope
+                              ? ""
+                              : "border-amber-500/50 bg-amber-50/70 text-amber-900 dark:bg-amber-950/30 dark:text-amber-100"
+                          }`}
+                        >
+                          {phase.hasScope ? (
+                            <Check className="mr-1 h-3 w-3 text-primary" />
+                          ) : (
+                            <AlertTriangle className="mr-1 h-3 w-3 text-amber-600 dark:text-amber-400" />
+                          )}
+                          {phase.name}
+                        </Badge>
+                      ))}
+                    </div>
+                  )}
+                  {missingScopePhases && missingScopePhases.length > 0 && (() => {
+                    const readyStandardPhases = standardPhases.filter(
+                      (std) => !std.archived && (std.noNarrative || Boolean(std.scopeHtml?.trim())),
+                    );
+                    const missingItems = (scopePhases || []).filter((p) => !p.hasScope);
+                    return (
+                      <div role="alert" className="space-y-2 rounded border border-amber-500/30 bg-amber-50/60 p-2.5 text-xs text-amber-900 dark:bg-amber-950/20 dark:text-amber-100">
+                        <p>
+                          No scope wording loaded yet for: <strong>{missingScopePhases.join(", ")}</strong>.
+                        </p>
+                        {onApplyStandardPhaseScope && missingItems.length > 0 && readyStandardPhases.length > 0 ? (
+                          <div className="space-y-1.5 pt-1">
+                            {missingItems.map((phase) => (
+                              <div key={phase.id} className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="font-medium">{phase.name}</span>
+                                <select
+                                  className="h-7 rounded border border-amber-500/40 bg-background px-2 text-xs text-foreground"
+                                  value=""
+                                  disabled={applyingStandardPhaseId === phase.id}
+                                  onChange={(event) => {
+                                    const stdId = event.target.value;
+                                    if (stdId) onApplyStandardPhaseScope(phase.id, phase.scopeVersion, stdId);
+                                  }}
+                                  aria-label={`Apply standard phase wording to ${phase.name}`}
+                                >
+                                  <option value="">
+                                    {applyingStandardPhaseId === phase.id ? "Loading…" : "Load from Standard Phases…"}
+                                  </option>
+                                  {readyStandardPhases.map((std) => (
+                                    <option key={std.id} value={std.id}>
+                                      {std.name}
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="text-[11px] opacity-90">
+                            Add default wording once in <strong>Settings → Firm → Standard Phases</strong>, or edit wording on the project’s Phases.
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })()}
+                  {mappedContent?.trim() ? (
+                    <details className="group rounded border bg-muted/20" data-testid={`scope-preview-${testIdSuffix}`}>
+                      <summary className="flex cursor-pointer list-none items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground marker:hidden">
+                        <ChevronDown className="h-3.5 w-3.5 transition-transform -rotate-90 group-open:rotate-0" />
+                        Preview scope{scopePhases && scopePhases.length > 0 ? ` (${scopePhases.filter((p) => p.hasScope).length} of ${scopePhases.length} phases)` : ""}
+                      </summary>
+                      <div className="border-t px-2.5 py-2">
+                        <RichTextDisplay content={mappedContent} className="max-h-96 overflow-auto text-xs" />
+                      </div>
+                    </details>
+                  ) : (!missingScopePhases || missingScopePhases.length === 0) ? (
+                    <p className="text-xs text-muted-foreground">No phase scope wording is saved for this proposal yet.</p>
+                  ) : null}
+                </div>
+              ) : (
+                <>
+                  {fieldValueInfo && (
+                    <Badge variant="outline" className="text-xs" data-testid={`badge-field-${testIdSuffix}`}>
+                      <Variable className="w-2.5 h-2.5 mr-1" />
+                      {`{{${fieldValueInfo.fieldName}}}`}
+                    </Badge>
+                  )}
+                  <div className="text-xs text-muted-foreground line-clamp-2" data-testid={`text-content-preview-${testIdSuffix}`}>
+                    {fieldValueInfo ? (
+                      <span>{mappedContent}</span>
+                    ) : (
+                      <RichTextDisplay content={mappedContent || ""} />
+                    )}
+                  </div>
+                </>
               )}
-              {fieldValueInfo && (
-                <Badge variant="outline" className="text-xs" data-testid={`badge-field-${testIdSuffix}`}>
-                  <Variable className="w-2.5 h-2.5 mr-1" />
-                  {`{{${fieldValueInfo.fieldName}}}`}
-                </Badge>
-              )}
-              <div className="text-xs text-muted-foreground line-clamp-2" data-testid={`text-content-preview-${testIdSuffix}`}>
-                {fieldValueInfo ? (
-                  <span>{mappedContent}</span>
-                ) : (
-                  <RichTextDisplay content={mappedContent || ""} />
-                )}
-              </div>
               {tagType === 'content' && onSectionHeaderSet && (
                 <div className="mt-2 pt-2 border-t space-y-1.5" onClick={(e) => e.stopPropagation()}>
                   <p className="text-xs text-muted-foreground uppercase tracking-wide">Section Heading</p>
@@ -350,6 +439,10 @@ interface SectionGroupProps {
   onSectionHeaderSet?: (tagName: string, tagType: TagType, header: string, level: string) => void;
   proposalContext?: boolean;
   proposalScope?: { html: string; missingPhases: string[] };
+  scopePhases?: Array<{ id: string; name: string; scopeVersion: number; hasScope: boolean }>;
+  standardPhases?: WorkspaceStandardPhase[];
+  onApplyStandardPhaseScope?: (phaseId: string, scopeVersion: number, standardPhaseId: string) => void;
+  applyingStandardPhaseId?: string | null;
   onSelectBuiltinScope?: (tagName: string) => void;
   level?: number;
   isDraggable?: boolean;
@@ -373,6 +466,10 @@ function SectionGroup({
   onSectionHeaderSet,
   proposalContext,
   proposalScope,
+  scopePhases,
+  standardPhases,
+  onApplyStandardPhaseScope,
+  applyingStandardPhaseId,
   onSelectBuiltinScope,
   level = 0,
   isDraggable = false,
@@ -511,6 +608,10 @@ function SectionGroup({
                 proposalContext={proposalContext}
                 isBuiltinScope={isBuiltinScope}
                 missingScopePhases={isBuiltinScope ? proposalScope?.missingPhases : undefined}
+                scopePhases={isBuiltinScope ? scopePhases : undefined}
+                standardPhases={isBuiltinScope ? standardPhases : undefined}
+                onApplyStandardPhaseScope={isBuiltinScope ? onApplyStandardPhaseScope : undefined}
+                applyingStandardPhaseId={isBuiltinScope ? applyingStandardPhaseId : undefined}
                 onSelectBuiltinScope={onSelectBuiltinScope}
               />
             );
@@ -538,6 +639,10 @@ function SectionGroup({
               onSectionHeaderSet={onSectionHeaderSet}
               proposalContext={proposalContext}
               proposalScope={proposalScope}
+              scopePhases={scopePhases}
+              standardPhases={standardPhases}
+              onApplyStandardPhaseScope={onApplyStandardPhaseScope}
+              applyingStandardPhaseId={applyingStandardPhaseId}
               onSelectBuiltinScope={onSelectBuiltinScope}
               level={level + 1}
             />
@@ -745,76 +850,51 @@ export function TagsPanel({
       {activeTab === "document" ? (
         <ScrollArea className="flex-1">
           <div className="pl-2 pr-4 py-2 space-y-1">
-            {proposalContext && proposalScope && (
-              <details
-                className="group mb-3 rounded-md border bg-muted/20"
-                open={proposalScope.missingPhases.length > 0}
-                aria-label="Assembled proposal scope preview"
-              >
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-xs font-semibold marker:hidden">
-                  <span className="flex items-center gap-1.5">
-                    <ChevronDown className="h-3.5 w-3.5 text-muted-foreground transition-transform -rotate-90 group-open:rotate-0" />
-                    {proposalScope.missingPhases.length > 0
-                      ? `Proposal scope (${proposalScope.missingPhases.length} phase${proposalScope.missingPhases.length === 1 ? "" : "s"} missing wording)`
-                      : proposalScope.html
-                        ? "Proposal scope loaded"
-                        : "Proposal scope"}
-                  </span>
-                  {proposalScope.missingPhases.length === 0 && proposalScope.html && (
-                    <span className="text-[11px] font-normal text-muted-foreground">Preview</span>
-                  )}
-                </summary>
-                <div className="px-3 pb-3">
-                  {proposalScope.missingPhases.length > 0 && (() => {
-                    const readyStandardPhases = standardPhases.filter(
-                      (std) => !std.archived && (std.noNarrative || Boolean(std.scopeHtml?.trim())),
-                    );
-                    const missingItems = (scopePhases || []).filter((p) => !p.hasScope);
-                    return (
-                      <div role="alert" className="mt-1 space-y-2 rounded border border-amber-500/30 bg-amber-50/60 p-2.5 text-xs text-amber-900 dark:bg-amber-950/20 dark:text-amber-100">
-                        <p>
-                          No scope wording loaded yet for: <strong>{proposalScope.missingPhases.join(", ")}</strong>.
-                        </p>
-                        {onApplyStandardPhaseScope && missingItems.length > 0 && readyStandardPhases.length > 0 ? (
-                          <div className="space-y-1.5 pt-1">
-                            {missingItems.map((phase) => (
-                              <div key={phase.id} className="flex flex-wrap items-center justify-between gap-2">
-                                <span className="font-medium">{phase.name}</span>
-                                <select
-                                  className="h-7 rounded border border-amber-500/40 bg-background px-2 text-xs text-foreground"
-                                  value=""
-                                  disabled={applyingStandardPhaseId === phase.id}
-                                  onChange={(event) => {
-                                    const stdId = event.target.value;
-                                    if (stdId) onApplyStandardPhaseScope(phase.id, phase.scopeVersion, stdId);
-                                  }}
-                                  aria-label={`Apply standard phase wording to ${phase.name}`}
-                                >
-                                  <option value="">
-                                    {applyingStandardPhaseId === phase.id ? "Loading…" : "Load from Standard Phases…"}
-                                  </option>
-                                  {readyStandardPhases.map((std) => (
-                                    <option key={std.id} value={std.id}>
-                                      {std.name}
-                                    </option>
-                                  ))}
-                                </select>
-                              </div>
+            {proposalContext && proposalScope && proposalScope.missingPhases.length > 0 && !template.allTags.some((t) => t.tagType === "content" && t.name === "proposal_scope") && (() => {
+              const readyStandardPhases = standardPhases.filter(
+                (std) => !std.archived && (std.noNarrative || Boolean(std.scopeHtml?.trim())),
+              );
+              const missingItems = (scopePhases || []).filter((p) => !p.hasScope);
+              return (
+                <div role="alert" className="mb-3 space-y-2 rounded-md border border-amber-500/30 bg-amber-50/60 p-3 text-xs text-amber-900 dark:bg-amber-950/20 dark:text-amber-100">
+                  <p>
+                    No scope wording loaded yet for: <strong>{proposalScope.missingPhases.join(", ")}</strong>.
+                  </p>
+                  {onApplyStandardPhaseScope && missingItems.length > 0 && readyStandardPhases.length > 0 ? (
+                    <div className="space-y-1.5 pt-1">
+                      {missingItems.map((phase) => (
+                        <div key={phase.id} className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-medium">{phase.name}</span>
+                          <select
+                            className="h-7 rounded border border-amber-500/40 bg-background px-2 text-xs text-foreground"
+                            value=""
+                            disabled={applyingStandardPhaseId === phase.id}
+                            onChange={(event) => {
+                              const stdId = event.target.value;
+                              if (stdId) onApplyStandardPhaseScope(phase.id, phase.scopeVersion, stdId);
+                            }}
+                            aria-label={`Apply standard phase wording to ${phase.name}`}
+                          >
+                            <option value="">
+                              {applyingStandardPhaseId === phase.id ? "Loading…" : "Load from Standard Phases…"}
+                            </option>
+                            {readyStandardPhases.map((std) => (
+                              <option key={std.id} value={std.id}>
+                                {std.name}
+                              </option>
                             ))}
-                          </div>
-                        ) : (
-                          <p className="text-[11px] opacity-90">
-                            Add default wording once in <strong>Settings → Firm → Standard Phases</strong>, or edit wording on the project’s Phases.
-                          </p>
-                        )}
-                      </div>
-                    );
-                  })()}
-                  {proposalScope.html ? <RichTextDisplay content={proposalScope.html} className="mt-2 max-h-48 overflow-auto text-xs" /> :
-                    proposalScope.missingPhases.length === 0 ? <p className="mt-1 text-xs text-muted-foreground">No phase scope wording is saved for this proposal yet.</p> : null}
+                          </select>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-[11px] opacity-90">
+                      Add default wording once in <strong>Settings → Firm → Standard Phases</strong>, or edit wording on the project’s Phases.
+                    </p>
+                  )}
                 </div>
-              </details>
-            )}
+              );
+            })()}
             {orderedSections.length === 0 ? (
               <div className="text-center py-8 px-4">
                 <p className="text-sm text-muted-foreground" data-testid="text-no-sections">
@@ -853,6 +933,10 @@ export function TagsPanel({
                       onSectionHeaderSet={onSectionHeaderSet}
                       proposalContext={proposalContext}
                       proposalScope={proposalScope}
+                      scopePhases={scopePhases}
+                      standardPhases={standardPhases}
+                      onApplyStandardPhaseScope={onApplyStandardPhaseScope}
+                      applyingStandardPhaseId={applyingStandardPhaseId}
                       onSelectBuiltinScope={onSelectBuiltinScope}
                       level={0}
                       isDraggable={true}
