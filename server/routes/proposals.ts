@@ -36,6 +36,7 @@ export function registerProposalRoutes(app: Express): void {
       const proposal = await storage.getProposalById(userId, req.params.id);
       if (!proposal) return res.status(404).json({ error: "Document not found." });
       const templateFields = await getProposalTemplateFields(userId, proposal);
+      const missingSet = new Set(templateFields.scope?.missingPhases ?? []);
       const scopePhases = proposal.proposalType === "Standard"
         ? [...proposal.phases]
             .sort((a, b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id))
@@ -43,7 +44,7 @@ export function registerProposalRoutes(app: Express): void {
               id: phase.id,
               name: phase.name,
               scopeVersion: phase.scopeVersion,
-              hasScope: Boolean(phase.scopeCopy?.noNarrative || phase.scopeCopy?.html?.trim()),
+              hasScope: !missingSet.has(phase.name),
             }))
         : undefined;
       res.json({ ...templateFields, scopePhases });

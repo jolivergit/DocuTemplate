@@ -746,56 +746,74 @@ export function TagsPanel({
         <ScrollArea className="flex-1">
           <div className="pl-2 pr-4 py-2 space-y-1">
             {proposalContext && proposalScope && (
-              <section className="mb-3 rounded-md border bg-muted/20 p-3" aria-label="Assembled proposal scope preview">
-                <h3 className="text-xs font-semibold">Proposal scope preview</h3>
-                {proposalScope.missingPhases.length > 0 && (() => {
-                  const readyStandardPhases = standardPhases.filter(
-                    (std) => !std.archived && (std.noNarrative || Boolean(std.scopeHtml?.trim())),
-                  );
-                  const missingItems = (scopePhases || []).filter((p) => !p.hasScope);
-                  return (
-                    <div role="alert" className="mt-2 space-y-2 rounded border border-amber-500/30 bg-amber-50/60 p-2.5 text-xs text-amber-900 dark:bg-amber-950/20 dark:text-amber-100">
-                      <p>
-                        No scope wording loaded yet for: <strong>{proposalScope.missingPhases.join(", ")}</strong>.
-                      </p>
-                      {onApplyStandardPhaseScope && missingItems.length > 0 && readyStandardPhases.length > 0 ? (
-                        <div className="space-y-1.5 pt-1">
-                          {missingItems.map((phase) => (
-                            <div key={phase.id} className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="font-medium">{phase.name}</span>
-                              <select
-                                className="h-7 rounded border border-amber-500/40 bg-background px-2 text-xs text-foreground"
-                                value=""
-                                disabled={applyingStandardPhaseId === phase.id}
-                                onChange={(event) => {
-                                  const stdId = event.target.value;
-                                  if (stdId) onApplyStandardPhaseScope(phase.id, phase.scopeVersion, stdId);
-                                }}
-                                aria-label={`Apply standard phase wording to ${phase.name}`}
-                              >
-                                <option value="">
-                                  {applyingStandardPhaseId === phase.id ? "Loading…" : "Load from Standard Phases…"}
-                                </option>
-                                {readyStandardPhases.map((std) => (
-                                  <option key={std.id} value={std.id}>
-                                    {std.name}
-                                  </option>
-                                ))}
-                              </select>
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        <p className="text-[11px] opacity-90">
-                          Add default wording once in <strong>Settings → Standard Phases</strong> (and select those phases on new projects), or attach wording on the project’s Phases &amp; fees.
+              <details
+                className="group mb-3 rounded-md border bg-muted/20"
+                open={proposalScope.missingPhases.length > 0}
+                aria-label="Assembled proposal scope preview"
+              >
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-xs font-semibold marker:hidden">
+                  <span className="flex items-center gap-1.5">
+                    <ChevronDown className="h-3.5 w-3.5 text-muted-foreground transition-transform -rotate-90 group-open:rotate-0" />
+                    {proposalScope.missingPhases.length > 0
+                      ? `Proposal scope (${proposalScope.missingPhases.length} phase${proposalScope.missingPhases.length === 1 ? "" : "s"} missing wording)`
+                      : proposalScope.html
+                        ? "Proposal scope loaded"
+                        : "Proposal scope"}
+                  </span>
+                  {proposalScope.missingPhases.length === 0 && proposalScope.html && (
+                    <span className="text-[11px] font-normal text-muted-foreground">Preview</span>
+                  )}
+                </summary>
+                <div className="px-3 pb-3">
+                  {proposalScope.missingPhases.length > 0 && (() => {
+                    const readyStandardPhases = standardPhases.filter(
+                      (std) => !std.archived && (std.noNarrative || Boolean(std.scopeHtml?.trim())),
+                    );
+                    const missingItems = (scopePhases || []).filter((p) => !p.hasScope);
+                    return (
+                      <div role="alert" className="mt-1 space-y-2 rounded border border-amber-500/30 bg-amber-50/60 p-2.5 text-xs text-amber-900 dark:bg-amber-950/20 dark:text-amber-100">
+                        <p>
+                          No scope wording loaded yet for: <strong>{proposalScope.missingPhases.join(", ")}</strong>.
                         </p>
-                      )}
-                    </div>
-                  );
-                })()}
-                {proposalScope.html ? <RichTextDisplay content={proposalScope.html} className="mt-2 max-h-48 overflow-auto text-xs" /> :
-                  proposalScope.missingPhases.length === 0 ? <p className="mt-2 text-xs text-muted-foreground">No phase scope wording is saved for this proposal yet.</p> : null}
-              </section>
+                        {onApplyStandardPhaseScope && missingItems.length > 0 && readyStandardPhases.length > 0 ? (
+                          <div className="space-y-1.5 pt-1">
+                            {missingItems.map((phase) => (
+                              <div key={phase.id} className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="font-medium">{phase.name}</span>
+                                <select
+                                  className="h-7 rounded border border-amber-500/40 bg-background px-2 text-xs text-foreground"
+                                  value=""
+                                  disabled={applyingStandardPhaseId === phase.id}
+                                  onChange={(event) => {
+                                    const stdId = event.target.value;
+                                    if (stdId) onApplyStandardPhaseScope(phase.id, phase.scopeVersion, stdId);
+                                  }}
+                                  aria-label={`Apply standard phase wording to ${phase.name}`}
+                                >
+                                  <option value="">
+                                    {applyingStandardPhaseId === phase.id ? "Loading…" : "Load from Standard Phases…"}
+                                  </option>
+                                  {readyStandardPhases.map((std) => (
+                                    <option key={std.id} value={std.id}>
+                                      {std.name}
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="text-[11px] opacity-90">
+                            Add default wording once in <strong>Settings → Firm → Standard Phases</strong>, or edit wording on the project’s Phases.
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })()}
+                  {proposalScope.html ? <RichTextDisplay content={proposalScope.html} className="mt-2 max-h-48 overflow-auto text-xs" /> :
+                    proposalScope.missingPhases.length === 0 ? <p className="mt-1 text-xs text-muted-foreground">No phase scope wording is saved for this proposal yet.</p> : null}
+                </div>
+              </details>
             )}
             {orderedSections.length === 0 ? (
               <div className="text-center py-8 px-4">

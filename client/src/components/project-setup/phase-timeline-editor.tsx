@@ -212,42 +212,29 @@ export function PhaseTimelineEditor({
       <h3 className="text-sm font-semibold">New phase</h3>
       <fieldset disabled={locked || phaseCreate.isPending} className="m-0 min-w-0 border-0 p-0">
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          {activeStandardPhases.length > 0 && (
-            <label className="grid min-w-0 gap-1.5 text-xs font-medium sm:col-span-2">
-              Standard phase
-              <select
-                className={field}
-                value={newPhase.standardPhaseId ?? ""}
-                onChange={(event) => {
-                  const id = event.target.value || null;
-                  const std = id ? activeStandardPhases.find((p) => p.id === id) : null;
-                  setNewPhase((current) => ({
-                    ...current,
-                    standardPhaseId: id,
-                    name: std ? std.name : current.name,
-                  }));
-                }}
-                data-testid="select-standard-phase"
-              >
-                <option value="">Custom phase (no firm default)</option>
-                {activeStandardPhases.map((std) => (
-                  <option key={std.id} value={std.id}>
-                    {std.name}{std.noNarrative || std.scopeHtml?.trim() ? " · Scope ready" : ""}
-                  </option>
-                ))}
-              </select>
-              {selectedStandardPhase && (
-                <span className="text-[11px] font-normal text-muted-foreground">
-                  {selectedStandardPhase.noNarrative
-                    ? "Marked as having no scope narrative."
-                    : selectedStandardPhase.scopeHtml?.trim()
-                      ? "Default scope wording will load automatically onto this phase and new proposals."
-                      : "No default scope wording saved yet — add it once in Settings → Standard Phases."}
-                </span>
-              )}
-            </label>
-          )}
-          <div className="space-y-1 text-xs font-medium"><span>Phase name</span><ScopeChoice autoFocus label="Phase name" options={phaseNameOptions} value={newPhase.name} onChange={name => setNewPhase({ ...newPhase, name })} placeholder="Select or enter a phase" /></div>
+          <div className="space-y-1 text-xs font-medium">
+            <span>Phase</span>
+            <ScopeChoice
+              autoFocus
+              label="Phase"
+              options={phaseNameOptions}
+              value={newPhase.name}
+              onChange={(name) => {
+                const key = name.trim().toLowerCase();
+                const matches = activeStandardPhases.filter((p) => p.name.trim().toLowerCase() === key);
+                const matchedId = matches.length === 1 ? matches[0].id : null;
+                setNewPhase((current) => ({ ...current, name, standardPhaseId: matchedId }));
+              }}
+              placeholder="Select a phase"
+            />
+            {selectedStandardPhase && (selectedStandardPhase.noNarrative || selectedStandardPhase.scopeHtml?.trim()) && (
+              <span className="block text-[11px] font-normal text-muted-foreground">
+                {selectedStandardPhase.noNarrative
+                  ? "No scope narrative for this phase."
+                  : "Standard scope wording will load automatically."}
+              </span>
+            )}
+          </div>
           <label className="grid min-w-0 gap-1.5 text-xs font-medium">Estimated timeline<Input maxLength={200} value={newPhase.timeline} onChange={event => setNewPhase({ ...newPhase, timeline: event.target.value })} placeholder="5 weeks or 8–10 weeks" /></label>
           <div className="sm:col-span-2">
             <div className="mb-2 flex items-center justify-between"><span className="text-xs font-medium">Fee lines <span className="font-normal text-muted-foreground">optional</span></span><Button variant="outline" size="sm" disabled={locked || phaseCreate.isPending} onClick={() => addFee(newPhase, setNewPhase)}><Plus className="mr-1 h-3.5 w-3.5" />Fee line</Button></div>

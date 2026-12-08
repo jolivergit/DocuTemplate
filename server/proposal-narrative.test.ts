@@ -316,6 +316,14 @@ test("scope copies remain private at source, versioned, proposal-specific and im
       const afterFields = (await api("owner", "GET", `/api/proposals/${draft.id}/template-fields`)).body;
       assert.deepEqual(afterFields.scope.missingPhases, []);
       assert(afterFields.scope.html.includes("Updated firm standard"));
+      // Older unlinked project phase matching an active Standard Phase by name auto-resolves on draft proposals without interaction.
+      const legacySd = await api("owner", "POST", `${base}/work/phases`, { name: "Schematic Design", timeline: null, feeLines: [] });
+      assert.equal(legacySd.body.standardPhaseId, null);
+      const legacyDraft = (await api("owner", "POST", `${base}/proposals`, { name: "Legacy unlinked draft", selectedPhaseIds: [legacySd.body.id] })).body;
+      const autoFields = (await api("owner", "GET", `/api/proposals/${legacyDraft.id}/template-fields`)).body;
+      assert.deepEqual(autoFields.scope.missingPhases, []);
+      assert(autoFields.scope.html.includes("Updated firm standard"));
+      assert.equal(autoFields.scopePhases[0].hasScope, true);
     });
     assert.equal((await api("owner", "GET", base)).body.id, leadId);
   } finally {

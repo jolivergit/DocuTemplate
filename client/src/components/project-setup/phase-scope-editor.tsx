@@ -5,7 +5,7 @@ import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import type { ContentSnippet } from "@shared/schema";
+import type { WorkspaceStandardPhase } from "@shared/schema";
 import type { WorkPhase } from "@shared/project-work";
 
 type ScopeCopy = { html: string; noNarrative: boolean; sourceTitle?: string; sourceSnippetId?: string; copiedAt?: string };
@@ -24,7 +24,7 @@ export function PhaseScopeEditor({
   const saved = scoped.scopeCopy ?? null;
   const [html, setHtml] = useState(saved?.html ?? "");
   const [noNarrative, setNoNarrative] = useState(saved?.noNarrative ?? false);
-  const [snippetId, setSnippetId] = useState("");
+  const [standardPhaseId, setStandardPhaseId] = useState("");
   const [editorRevision, setEditorRevision] = useState(0);
   const [error, setError] = useState("");
   const [reloadError, setReloadError] = useState("");
@@ -36,9 +36,13 @@ export function PhaseScopeEditor({
     version: phase.version,
     copy: saved,
   }));
-  const { data: snippets = [], isLoading, isError, refetch } = useQuery<ContentSnippet[]>({
-    queryKey: ["/api/content-snippets"],
+  const { data: standardPhases = [], isLoading, isError, refetch } = useQuery<WorkspaceStandardPhase[]>({
+    queryKey: ["/api/standard-phases"],
+    queryFn: () => apiRequest<WorkspaceStandardPhase[]>("GET", "/api/standard-phases"),
   });
+  const readyStandardPhases = standardPhases.filter(
+    (item) => !item.archived && (item.noNarrative || Boolean(item.scopeHtml?.trim())),
+  );
   const dirty = html !== baseline.html || noNarrative !== baseline.noNarrative;
   const dirtyRef = useRef(onDirtyChange);
   dirtyRef.current = onDirtyChange;
@@ -65,7 +69,7 @@ export function PhaseScopeEditor({
 
   const mutation = useMutation({
     mutationKey: ["project-phase-scope-save", leadId],
-    mutationFn: (body: { version: number; html?: string; noNarrative?: boolean; snippetId?: string }) =>
+    mutationFn: (body: { version: number; html?: string; noNarrative?: boolean; standardPhaseId?: string }) =>
       apiRequest<ScopedPhase>("PATCH", `/api/leads/${leadId}/work/phases/${phase.id}/scope`, body),
     onMutate: () => pendingRef.current?.(phase.id, true),
     onSuccess: async updated => {
@@ -78,7 +82,7 @@ export function PhaseScopeEditor({
       setHtml(next.html);
       setNoNarrative(next.noNarrative);
       setConflictVersion(null);
-      setSnippetId("");
+      setStandardPhaseId("");
       setError("");
       setReloadError("");
       setEditorRevision(value => value + 1);
@@ -91,16 +95,16 @@ export function PhaseScopeEditor({
     onSettled: () => pendingRef.current?.(phase.id, false),
   });
   useEffect(() => { pendingRef.current?.(phase.id, mutation.isPending); }, [mutation.isPending, phase.id]);
-  const replaceFromSnippet = (value: string) => {
+  const replaceFromStandardPhase = (value: string) => {
     if (!value || value === "__none__") return;
-    const selected = snippets.find(item => item.id === value);
+    const selected = readyStandardPhases.find(item => item.id === value);
     if (!selected) return;
     if ((dirty || html.trim() || noNarrative || baseline.html.trim() || baseline.noNarrative) &&
-      !window.confirm(`Replace this phase's wording${dirty ? ", including your unsaved draft" : ""} with “${selected.title}”?`)) {
-      setSnippetId("");
+      !window.confirm(`Replace this phase's wording${dirty ? ", including your unsaved draft" : ""} with “${selected.name}”?`)) {
+      setStandardPhaseId("");
       return;
     }
-    mutation.mutate({ version: baseline.version, snippetId: selected.id });
+    mutation.mutate({ version: baseline.version, standardPhaseId: selected.id });
   };
   const saveDraft = () => mutation.mutate({ version: baseline.version, html, noNarrative });
   const cancelDraft = () => {
@@ -145,19 +149,18 @@ export function PhaseScopeEditor({
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div className="flex items-center gap-2 text-xs font-semibold"><BookOpen className="h-3.5 w-3.5 text-muted-foreground" />Scope wording</div>
       <div className="flex flex-wrap items-center gap-2">
-        <Select value={snippetId} onValueChange={replaceFromSnippet} disabled={editorDisabled || hasConflict || isLoading || isError}>
-          <SelectTrigger className="h-8 w-[min(18rem,70vw)] text-xs" aria-label="Copy wording from your library"><SelectValue placeholder={isLoading ? "Loading library…" : "Copy from content library"} /></SelectTrigger>
+        <Select value={standardPhaseId} onValueChange={replaceFromStandardPhase} disabled={editorDisabled || hasConflict || isLoading || isError || readyStandardPhases.length === 0}>
+          <SelectTrigger className="h-8 w-[min(18rem,70vw)] text-xs" aria-label="Load wording from Standard Phases"><SelectValue placeholder={isLoading ? "Loading standard phases…" : "Load from Standard Phases"} /></SelectTrigger>
           <SelectContent>
-            {snippets.map(snippet => <SelectItem key={snippet.id} value={snippet.id}>{snippet.title}</SelectItem>)}
+            {readyStandardPhases.map(item => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}
           </SelectContent>
         </Select>
         {isError && <Button variant="ghost" size="sm" className="h-8" disabled={editorDisabled} onClick={() => void refetch()}><RotateCw className="mr-1 h-3.5 w-3.5" />Retry</Button>}
       </div>
     </div>
-    {displayedCopy?.sourceTitle && <p className="mt-2 text-xs text-muted-foreground">Copied from <span className="font-medium text-foreground">{displayedCopy.sourceTitle}</span>{displayedCopy.copiedAt ? ` · ${new Date(displayedCopy.copiedAt).toLocaleDateString()}` : ""}</p>}
-    {displayedCopy?.sourceSnippetId && !displayedCopy.sourceTitle && <p className="mt-2 text-xs text-amber-800 dark:text-amber-200">Original library item is no longer available. This saved copy remains independent.</p>}
-    {isError && <p role="alert" className="mt-2 text-xs text-destructive">Your content library could not load. Retry before selecting wording.</p>}
-    {!isLoading && !isError && snippets.length === 0 && <p className="mt-2 text-xs text-muted-foreground">Your content library is empty. Add a passage there to reuse it for this phase.</p>}
+    {displayedCopy?.sourceTitle && <p className="mt-2 text-xs text-muted-foreground">Loaded from <span className="font-medium text-foreground">{displayedCopy.sourceTitle}</span>{displayedCopy.copiedAt ? ` · ${new Date(displayedCopy.copiedAt).toLocaleDateString()}` : ""}</p>}
+    {isError && <p role="alert" className="mt-2 text-xs text-destructive">Standard phases could not load. Retry before selecting wording.</p>}
+    {!isLoading && !isError && readyStandardPhases.length === 0 && <p className="mt-2 text-xs text-muted-foreground">No default scope wording saved in Settings → Firm → Standard Phases yet.</p>}
     <div className="mt-2">
       <RichTextEditor key={`${phase.id}-${baseline.version}-${editorRevision}`} content={html} onChange={value => {
         setHtml(value);
