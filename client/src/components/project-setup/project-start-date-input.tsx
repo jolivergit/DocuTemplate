@@ -1,8 +1,5 @@
-import { useState } from "react";
-import { CalendarDays, X } from "lucide-react";
 import { projectStartDateSchema } from "@shared/project-start-date";
-import { Button } from "@/components/ui/button";
-import { Calendar } from "@/components/ui/calendar";
+import { Input } from "@/components/ui/input";
 
 type ProjectStartDateInputProps = {
   id: string;
@@ -33,89 +30,18 @@ export function serializeProjectStartDate(date: Date): string | undefined {
   return projectStartDateSchema.safeParse(value).success ? value : undefined;
 }
 
-const dateInputId = (id: string) => `${id}-calendar`;
-const dateCalendarId = (id: string) => `${id}-calendar-panel`;
-
 export function ProjectStartDateInput({ id, value, onChange, disabled = false }: ProjectStartDateInputProps) {
-  const [calendarOpen, setCalendarOpen] = useState(false);
-  const [visibleMonth, setVisibleMonth] = useState(() => parseProjectStartDate(value) ?? new Date());
-  const selectedDate = parseProjectStartDate(value);
-
-  function toggleCalendar() {
-    if (disabled) return;
-    if (!calendarOpen) setVisibleMonth(selectedDate ?? new Date());
-    setCalendarOpen(open => !open);
-  }
-
-  function chooseDate(date: Date | undefined) {
-    if (!date || disabled) return;
-    const serialized = serializeProjectStartDate(date);
-    if (!serialized) return;
-    onChange(serialized);
-    setVisibleMonth(date);
-  }
-
   return (
-    <div className="space-y-1.5 text-xs font-medium">
-      <label htmlFor={dateInputId(id)} className="block">
-        Anticipated start date <span className="font-normal text-muted-foreground">Optional</span>
-      </label>
-      <input
-        id={dateInputId(id)}
+    <label htmlFor={id} className="space-y-1.5 text-xs font-medium">
+      Anticipated start date <span className="font-normal text-muted-foreground">Optional</span>
+      <Input
+        id={id}
         data-testid="project-start-date-input"
-        type="text"
-        autoComplete="off"
-        placeholder="YYYY-MM-DD"
+        type="date"
         value={value}
         onChange={event => onChange(event.target.value)}
         disabled={disabled}
-        className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm font-normal placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
       />
-      <div className="flex flex-wrap gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={disabled}
-          aria-expanded={calendarOpen}
-          aria-controls={dateCalendarId(id)}
-          data-testid="project-start-date-calendar-toggle"
-          onClick={toggleCalendar}
-        >
-          <CalendarDays className="mr-2 h-4 w-4" />
-          {calendarOpen ? "Hide calendar" : "Choose date"}
-        </Button>
-        {value && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={disabled}
-            aria-label="Clear anticipated start date"
-            onClick={() => onChange("")}
-          >
-            <X className="mr-1 h-4 w-4" />
-            Clear date
-          </Button>
-        )}
-      </div>
-      <div
-        id={dateCalendarId(id)}
-        data-testid="project-start-date-calendar"
-        hidden={!calendarOpen}
-        className="w-fit rounded-md border bg-card"
-      >
-        <Calendar
-          mode="single"
-          selected={selectedDate}
-          month={visibleMonth}
-          onMonthChange={setVisibleMonth}
-          onSelect={chooseDate}
-          disabled={disabled}
-          fromDate={parseProjectStartDate("0001-01-01")}
-          toDate={parseProjectStartDate("9999-12-31")}
-        />
-      </div>
-    </div>
+    </label>
   );
 }
