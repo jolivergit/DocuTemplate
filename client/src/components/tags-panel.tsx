@@ -304,37 +304,6 @@ function TagItem({
                   </div>
                 </>
               )}
-              {tagType === 'content' && onSectionHeaderSet && (
-                <div className="mt-2 pt-2 border-t space-y-1.5" onClick={(e) => e.stopPropagation()}>
-                  <p className="text-xs text-muted-foreground uppercase tracking-wide">Section Heading</p>
-                  <div className="flex items-center gap-2">
-                    <Input
-                      placeholder="Optional heading text..."
-                      value={localSectionHeader}
-                      onChange={(e) => setLocalSectionHeader(e.target.value)}
-                      onBlur={() => onSectionHeaderSet(tagName, tagType, localSectionHeader, localSectionHeaderLevel)}
-                      className="h-7 text-xs flex-1"
-                      data-testid={`input-section-header-${testIdSuffix}`}
-                    />
-                    <Select
-                      value={localSectionHeaderLevel}
-                      onValueChange={(v) => {
-                        setLocalSectionHeaderLevel(v);
-                        onSectionHeaderSet(tagName, tagType, localSectionHeader, v);
-                      }}
-                    >
-                      <SelectTrigger className="h-7 w-16 text-xs flex-shrink-0" data-testid={`select-header-level-${testIdSuffix}`}>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="H1">H1</SelectItem>
-                        <SelectItem value="H2">H2</SelectItem>
-                        <SelectItem value="H3">H3</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-              )}
             </div>
           ) : (
             <p className="text-xs text-muted-foreground" data-testid={`text-empty-hint-${testIdSuffix}`}>
