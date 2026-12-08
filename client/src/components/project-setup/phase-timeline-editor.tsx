@@ -11,7 +11,6 @@ import type { LeadWithCompanies, WorkspaceStandardPhase } from "@shared/schema";
 import { PHASE_TYPES, CONSULTANTS } from "@shared/schema";
 import { ScopeChoice } from "./scope-choice";
 import type { FeeInput, WorkPhase, ProjectWork } from "@shared/project-work";
-import { PhaseScopeEditor } from "./phase-scope-editor";
 
 const workKey = (id: number) => ["/api/leads", id, "work"];
 const leadKey = (id: number) => ["/api/leads", id];
@@ -46,14 +45,10 @@ export function PhaseTimelineEditor({
   const [reconcileChoice, setReconcileChoice] = useState<string | null>(null);
   const [reloading, setReloading] = useState(false);
   const [reloadError, setReloadError] = useState("");
-  const [scopeDraftIds, setScopeDraftIds] = useState<Set<string>>(new Set());
-  const [scopePendingIds, setScopePendingIds] = useState<Set<string>>(new Set());
-  const scopeDraft = scopeDraftIds.size > 0;
-  const scopePending = scopePendingIds.size > 0;
   const timelineDirty = timeline !== timelineBase.value;
   const sorted = [...phases].sort((a, b) => a.sortOrder - b.sortOrder);
-  const hasPhaseDraft = adding || Object.keys(editing).length > 0 || scopeDraft;
-  const hasDraft = timelineDirty || hasPhaseDraft || scopePending || !!newPhase.name || !!newPhase.timeline || newPhase.feeLines.length > 0;
+  const hasPhaseDraft = adding || Object.keys(editing).length > 0;
+  const hasDraft = timelineDirty || hasPhaseDraft || !!newPhase.name || !!newPhase.timeline || newPhase.feeLines.length > 0;
   const dirtyCallback = useRef(onDirtyChange);
   dirtyCallback.current = onDirtyChange;
   useEffect(() => { dirtyCallback.current?.(hasDraft); }, [hasDraft]);
@@ -139,7 +134,7 @@ export function PhaseTimelineEditor({
   });
 
   const isPhaseMutationPending = phaseCreate.isPending || phasePatch.isPending || reorder.isPending || reconcile.isPending;
-  const locked = disabled || reloading || saveTimeline.isPending || isPhaseMutationPending || scopePending;
+  const locked = disabled || reloading || saveTimeline.isPending || isPhaseMutationPending;
   const hasConflict = statusIsConflict(saveTimeline.error) || statusIsConflict(phasePatch.error) || statusIsConflict(reorder.error);
   const fixedFeeTotal = (phase: WorkPhase) => {
     const fixedLines = phase.feeLines.filter(row => row.feeType === "Fixed");
@@ -272,21 +267,6 @@ export function PhaseTimelineEditor({
               <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={phase.archived ? `Restore ${phase.name}` : `Archive ${phase.name}`} disabled={locked || hasPhaseDraft || isPhaseMutationPending} onClick={() => phasePatch.mutate({ phaseId: phase.id, version: phase.version, body: { archived: !phase.archived } })}>{phase.archived ? <ArchiveRestore className="h-4 w-4" /> : <Archive className="h-4 w-4" />}</Button>
             </div>
           </div>}
-           <PhaseScopeEditor
-             leadId={leadId}
-             phase={phase}
-             disabled={disabled || reloading || isPhaseMutationPending || scopePending || saveTimeline.isPending || timelineDirty || adding || (!!draft && !scopeDraft) || (scopeDraft && !scopeDraftIds.has(phase.id))}
-             onDirtyChange={(phaseId, dirty) => setScopeDraftIds(current => {
-               const next = new Set(current);
-               if (dirty) next.add(phaseId); else next.delete(phaseId);
-               return next;
-             })}
-             onPendingChange={(phaseId, pending) => setScopePendingIds(current => {
-               const next = new Set(current);
-               if (pending) next.add(phaseId); else next.delete(phaseId);
-               return next;
-             })}
-           />
         </article>;
       })}</div>}
   </section>;
