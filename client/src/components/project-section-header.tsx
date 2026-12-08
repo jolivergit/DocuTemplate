@@ -40,11 +40,11 @@ export function ProjectSectionHeader({
       aria-controls={controlsId}
       onClick={onToggle}
       disabled={disabled}
-      className="flex min-w-0 max-w-full items-center gap-2 rounded-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed"
+      className="flex min-w-0 max-w-full items-center gap-1 rounded-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed"
     >
       <ChevronDown
         aria-hidden="true"
-        className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${expanded ? "" : "-rotate-90"}`}
+        className={`-ml-1 h-4 w-4 shrink-0 text-muted-foreground transition-transform ${expanded ? "" : "-rotate-90"}`}
       />
       <span className="min-w-0">{title}</span>
     </button>
