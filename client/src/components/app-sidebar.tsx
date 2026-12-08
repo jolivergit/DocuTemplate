@@ -13,6 +13,9 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
   SidebarHeader,
   SidebarFooter,
   SidebarSeparator,
@@ -32,10 +35,13 @@ const navItems = [
   { title: "Contacts", url: "/contacts", icon: Users, exact: false },
 ];
 
-const settingsItems = [
-  { title: "Firm", url: "/profile/firm", icon: Building2 },
+const firmSubItems = [
+  { title: "Standard Phases", url: "/settings/phases", icon: Layers, ownerOnly: false },
+  { title: "Team", url: "/settings/team", icon: Users, ownerOnly: true },
+];
+
+const otherSettingsItems = [
   { title: "Contact", url: "/profile/contact", icon: User },
-  { title: "Standard Phases", url: "/settings/phases", icon: Layers },
   { title: "Doc Builder", url: "/doc-builder", icon: FileText },
 ];
 
@@ -56,12 +62,15 @@ export function AppSidebar({ user }: AppSidebarProps) {
   const workspace = useWorkspace();
   const headerImg = theme === "dark" ? headerImgDark : headerImgLight;
 
-  const visibleSettings = workspace.isOwner
-    ? [...settingsItems, { title: "Team", url: "/settings/team", icon: Users }]
-    : settingsItems;
-  const activeSettingUrl = [...visibleSettings]
-    .filter(item => loc === item.url || loc.startsWith(item.url))
-    .sort((a, b) => b.url.length - a.url.length)[0]?.url;
+  const visibleFirmSubItems = firmSubItems.filter(item => !item.ownerOnly || workspace.isOwner);
+  const allSettingsUrls = [
+    "/profile/firm",
+    ...visibleFirmSubItems.map(item => item.url),
+    ...otherSettingsItems.map(item => item.url),
+  ];
+  const activeSettingUrl = [...allSettingsUrls]
+    .filter(url => loc === url || loc.startsWith(url))
+    .sort((a, b) => b.length - a.length)[0];
 
   return (
     <Sidebar>
@@ -127,7 +136,29 @@ export function AppSidebar({ user }: AppSidebarProps) {
             <CollapsibleContent>
               <SidebarGroupContent>
                 <SidebarMenu>
-                  {visibleSettings.map((item) => (
+                  <SidebarMenuItem>
+                    <SidebarMenuButton asChild data-active={activeSettingUrl === "/profile/firm"}>
+                      <Link href="/profile/firm">
+                        <Building2 className="w-4 h-4" />
+                        <span className="tracking-wide uppercase">Firm</span>
+                      </Link>
+                    </SidebarMenuButton>
+                    {visibleFirmSubItems.length > 0 && (
+                      <SidebarMenuSub>
+                        {visibleFirmSubItems.map((sub) => (
+                          <SidebarMenuSubItem key={sub.title}>
+                            <SidebarMenuSubButton asChild isActive={sub.url === activeSettingUrl}>
+                              <Link href={sub.url}>
+                                <sub.icon className="w-3.5 h-3.5" />
+                                <span className="tracking-wide uppercase text-xs">{sub.title}</span>
+                              </Link>
+                            </SidebarMenuSubButton>
+                          </SidebarMenuSubItem>
+                        ))}
+                      </SidebarMenuSub>
+                    )}
+                  </SidebarMenuItem>
+                  {otherSettingsItems.map((item) => (
                     <SidebarMenuItem key={item.title}>
                       <SidebarMenuButton asChild data-active={item.url === activeSettingUrl}>
                         <Link href={item.url}>
