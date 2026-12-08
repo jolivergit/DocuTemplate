@@ -225,7 +225,6 @@ export function PhaseTimelineEditor({
                     ...current,
                     standardPhaseId: id,
                     name: std ? std.name : current.name,
-                    timeline: std && !current.timeline.trim() && std.defaultTimeline ? std.defaultTimeline : current.timeline,
                   }));
                 }}
                 data-testid="select-standard-phase"

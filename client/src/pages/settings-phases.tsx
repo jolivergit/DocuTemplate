@@ -9,25 +9,16 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RichTextDisplay, RichTextEditor } from "@/components/ui/rich-text-editor";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import type { ContentSnippet, WorkspaceStandardPhase } from "@shared/schema";
+import type { WorkspaceStandardPhase } from "@shared/schema";
 
 interface PhaseDraft {
   name: string;
-  defaultTimeline: string;
   scopeHtml: string;
   noNarrative: boolean;
 }
 
 const emptyDraft: PhaseDraft = {
   name: "",
-  defaultTimeline: "",
   scopeHtml: "",
   noNarrative: false,
 };
@@ -55,18 +46,12 @@ export default function StandardPhasesSettingsPage() {
     staleTime: 0,
   });
 
-  const { data: snippets = [] } = useQuery<ContentSnippet[]>({
-    queryKey: ["/api/content-snippets"],
-    enabled: canEdit,
-  });
-
   const refresh = () => qc.invalidateQueries({ queryKey: ["/api/standard-phases"] });
 
   const createPhase = useMutation({
     mutationFn: (draft: PhaseDraft) =>
       apiRequest<WorkspaceStandardPhase>("POST", "/api/standard-phases", {
         name: draft.name.trim(),
-        defaultTimeline: draft.defaultTimeline.trim() || null,
         scopeHtml: draft.noNarrative ? "" : draft.scopeHtml,
         noNarrative: draft.noNarrative,
       }),
@@ -117,19 +102,6 @@ export default function StandardPhasesSettingsPage() {
     reorder.mutate(next.map((p) => p.id));
   };
 
-  const applySnippetToDraft = (
-    snippetId: string,
-    setter: (updater: (current: PhaseDraft) => PhaseDraft) => void,
-  ) => {
-    const snippet = snippets.find((s) => s.id === snippetId);
-    if (!snippet) return;
-    setter((current) => ({
-      ...current,
-      scopeHtml: snippet.content,
-      noNarrative: false,
-    }));
-  };
-
   const renderDraftForm = (
     draft: PhaseDraft,
     setDraft: (updater: (current: PhaseDraft) => PhaseDraft) => void,
@@ -139,50 +111,19 @@ export default function StandardPhasesSettingsPage() {
     testPrefix: string,
   ) => (
     <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="grid gap-1.5 text-xs font-medium">
-          Phase name
-          <Input
-            value={draft.name}
-            onChange={(e) => setDraft((c) => ({ ...c, name: e.target.value }))}
-            placeholder="e.g. Schematic Design"
-            maxLength={200}
-            data-testid={`input-${testPrefix}-name`}
-          />
-        </label>
-        <label className="grid gap-1.5 text-xs font-medium">
-          Default timeline <span className="font-normal text-muted-foreground">(optional)</span>
-          <Input
-            value={draft.defaultTimeline}
-            onChange={(e) => setDraft((c) => ({ ...c, defaultTimeline: e.target.value }))}
-            placeholder="e.g. 4 weeks or 6–8 weeks"
-            maxLength={200}
-            data-testid={`input-${testPrefix}-timeline`}
-          />
-        </label>
-      </div>
+      <label className="grid gap-1.5 text-xs font-medium">
+        Phase name
+        <Input
+          value={draft.name}
+          onChange={(e) => setDraft((c) => ({ ...c, name: e.target.value }))}
+          placeholder="e.g. Schematic Design"
+          maxLength={200}
+          data-testid={`input-${testPrefix}-name`}
+        />
+      </label>
 
       <div className="space-y-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-medium">Default scope wording</span>
-          {snippets.length > 0 && (
-            <Select
-              value=""
-              onValueChange={(snippetId) => applySnippetToDraft(snippetId, setDraft)}
-            >
-              <SelectTrigger className="h-8 w-64 text-xs" data-testid={`select-${testPrefix}-snippet`}>
-                <SelectValue placeholder="Copy from Content Library…" />
-              </SelectTrigger>
-              <SelectContent>
-                {snippets.map((snippet) => (
-                  <SelectItem key={snippet.id} value={snippet.id} className="text-xs">
-                    {snippet.title}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-        </div>
+        <span className="text-xs font-medium block">Default scope wording</span>
 
         <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer select-none">
           <input
@@ -198,7 +139,7 @@ export default function StandardPhasesSettingsPage() {
           <RichTextEditor
             content={draft.scopeHtml}
             onChange={(html) => setDraft((c) => ({ ...c, scopeHtml: html }))}
-            placeholder="Write the standard scope of services for this phase, or copy an existing snippet from your Content Library above…"
+            placeholder="Write the standard scope of services for this phase…"
           />
         )}
       </div>
@@ -307,7 +248,6 @@ export default function StandardPhasesSettingsPage() {
                           id: phase.id,
                           body: {
                             name: editDraft.name.trim(),
-                            defaultTimeline: editDraft.defaultTimeline.trim() || null,
                             scopeHtml: editDraft.noNarrative ? "" : editDraft.scopeHtml,
                             noNarrative: editDraft.noNarrative,
                           },
@@ -321,9 +261,6 @@ export default function StandardPhasesSettingsPage() {
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2 min-w-0">
                           <h2 className="text-sm font-semibold">{phase.name}</h2>
-                          {phase.defaultTimeline && (
-                            <span className="text-xs text-muted-foreground">{phase.defaultTimeline}</span>
-                          )}
                           <Badge variant={status.ready ? "secondary" : "outline"} className="text-xs gap-1">
                             {status.ready ? (
                               <CheckCircle2 className="h-3 w-3" />
@@ -366,7 +303,6 @@ export default function StandardPhasesSettingsPage() {
                                 setEditingId(phase.id);
                                 setEditDraft({
                                   name: phase.name,
-                                  defaultTimeline: phase.defaultTimeline ?? "",
                                   scopeHtml: phase.scopeHtml ?? "",
                                   noNarrative: phase.noNarrative,
                                 });
