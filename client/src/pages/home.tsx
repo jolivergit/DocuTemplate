@@ -19,6 +19,7 @@ import { PROPOSAL_SOURCE_FIELD_PREFIX, type ProposalTemplateFields } from "@shar
 
 type ProposalTemplateFieldsResponse = ProposalTemplateFields & {
   scopePhases?: Array<{ id: string; name: string; scopeVersion: number; hasScope: boolean }>;
+  scopeReorderable?: boolean;
 };
 
 export default function Home() {
@@ -66,6 +67,16 @@ export default function Home() {
     },
     onError: (err: Error) => {
       toast({ title: "Could not apply standard phase", description: err.message, variant: "destructive" });
+    },
+  });
+  const reorderProposalScopePhases = useMutation({
+    mutationFn: (phaseIds: string[]) =>
+      apiRequest("POST", `/api/proposals/${returnContext!.id}/phases/reorder`, { phaseIds }),
+    onSuccess: async () => {
+      await Promise.all([refetchSourceFields(), refetchSource()]);
+    },
+    onError: (err: Error) => {
+      toast({ title: "Could not reorder phases", description: err.message, variant: "destructive" });
     },
   });
   const activeProposalFields = returnContext?.type === "proposal" &&
@@ -437,6 +448,12 @@ export default function Home() {
                         applyStandardPhaseScope.mutate({ phaseId, scopeVersion, standardPhaseId })
                       }
                       applyingStandardPhaseId={applyStandardPhaseScope.isPending ? applyStandardPhaseScope.variables?.phaseId ?? null : null}
+                      onReorderScopePhases={
+                        activeProposalFields?.scopeReorderable
+                          ? (phaseIds) => reorderProposalScopePhases.mutate(phaseIds)
+                          : undefined
+                      }
+                      reorderingScopePhases={reorderProposalScopePhases.isPending}
                       onSelectBuiltinScope={handleBuiltinScopeSelect}
                     />
                   ) : (

@@ -324,6 +324,37 @@ test("scope copies remain private at source, versioned, proposal-specific and im
       assert.deepEqual(autoFields.scope.missingPhases, []);
       assert(autoFields.scope.html.includes("Updated firm standard"));
       assert.equal(autoFields.scopePhases[0].hasScope, true);
+      // Reordering proposal phases updates both scopePhases and assembled scope HTML order, and locks once issued.
+      const ddStd = seeded.body.find((p: any) => p.name === "Design Development");
+      await api("owner", "PATCH", `/api/standard-phases/${ddStd.id}`, {
+        scopeHtml: "<h2>Design Development</h2><p>DD standard deliverable</p>",
+      });
+      const ddPhase = (await api("owner", "POST", `${base}/work/phases`, { name: "Design Development", timeline: null, standardPhaseId: ddStd.id, feeLines: [] })).body;
+      const twoPhaseDraft = (await api("owner", "POST", `${base}/proposals`, {
+        name: "Reorder scope test",
+        selectedPhaseIds: [legacySd.body.id, ddPhase.id],
+      })).body;
+      const beforeReorder = (await api("owner", "GET", `/api/proposals/${twoPhaseDraft.id}/template-fields`)).body;
+      assert.equal(beforeReorder.scopeReorderable, true);
+      assert.deepEqual(beforeReorder.scopePhases.map((p: any) => p.name), ["Schematic Design", "Design Development"]);
+      assert(beforeReorder.scope.html.indexOf("Updated firm standard") < beforeReorder.scope.html.indexOf("DD standard deliverable"));
+      // Reject incomplete phase ID list
+      assert.equal((await api("owner", "POST", `/api/proposals/${twoPhaseDraft.id}/phases/reorder`, { phaseIds: [beforeReorder.scopePhases[0].id] })).status, 400);
+      // Reorder to [Design Development, Schematic Design]
+      const reordered = await api("owner", "POST", `/api/proposals/${twoPhaseDraft.id}/phases/reorder`, {
+        phaseIds: [beforeReorder.scopePhases[1].id, beforeReorder.scopePhases[0].id],
+      });
+      assert.equal(reordered.status, 200);
+      const afterReorder = (await api("owner", "GET", `/api/proposals/${twoPhaseDraft.id}/template-fields`)).body;
+      assert.deepEqual(afterReorder.scopePhases.map((p: any) => p.name), ["Design Development", "Schematic Design"]);
+      assert(afterReorder.scope.html.indexOf("DD standard deliverable") < afterReorder.scope.html.indexOf("Updated firm standard"));
+      // Issuing the proposal locks reordering
+      assert.equal((await api("owner", "PATCH", `/api/proposals/${twoPhaseDraft.id}`, { status: "Sent" })).status, 200);
+      const sentFields = (await api("owner", "GET", `/api/proposals/${twoPhaseDraft.id}/template-fields`)).body;
+      assert.equal(sentFields.scopeReorderable, false);
+      assert.equal((await api("owner", "POST", `/api/proposals/${twoPhaseDraft.id}/phases/reorder`, {
+        phaseIds: [beforeReorder.scopePhases[0].id, beforeReorder.scopePhases[1].id],
+      })).status, 409);
     });
     assert.equal((await api("owner", "GET", base)).body.id, leadId);
   } finally {

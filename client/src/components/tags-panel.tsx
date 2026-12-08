@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronRight, ChevronDown, Hash, Check, Circle, Edit2, X, GripVertical, Variable, Plus, AlertTriangle } from "lucide-react";
+import { ChevronRight, ChevronDown, Hash, Check, Circle, Edit2, X, GripVertical, Variable, Plus, AlertTriangle, ArrowUp, ArrowDown } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -50,6 +50,8 @@ interface TagsPanelProps {
   standardPhases?: WorkspaceStandardPhase[];
   onApplyStandardPhaseScope?: (phaseId: string, scopeVersion: number, standardPhaseId: string) => void;
   applyingStandardPhaseId?: string | null;
+  onReorderScopePhases?: (phaseIds: string[]) => void;
+  reorderingScopePhases?: boolean;
   onSelectBuiltinScope?: (tagName: string) => void;
 }
 
@@ -76,6 +78,8 @@ interface TagItemProps {
   standardPhases?: WorkspaceStandardPhase[];
   onApplyStandardPhaseScope?: (phaseId: string, scopeVersion: number, standardPhaseId: string) => void;
   applyingStandardPhaseId?: string | null;
+  onReorderScopePhases?: (phaseIds: string[]) => void;
+  reorderingScopePhases?: boolean;
   onSelectBuiltinScope?: (tagName: string) => void;
 }
 
@@ -102,6 +106,8 @@ function TagItem({
   standardPhases = [],
   onApplyStandardPhaseScope,
   applyingStandardPhaseId = null,
+  onReorderScopePhases,
+  reorderingScopePhases = false,
   onSelectBuiltinScope,
 }: TagItemProps) {
   const [isEditing, setIsEditing] = useState(false);
@@ -207,26 +213,85 @@ function TagItem({
               {isBuiltinScope ? (
                 <div className="space-y-2 pt-0.5" onClick={(e) => e.stopPropagation()}>
                   {scopePhases && scopePhases.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5" data-testid={`scope-phases-list-${testIdSuffix}`}>
-                      {scopePhases.map((phase) => (
-                        <Badge
-                          key={phase.id}
-                          variant={phase.hasScope ? "secondary" : "outline"}
-                          className={`text-xs font-normal ${
-                            phase.hasScope
-                              ? ""
-                              : "border-amber-500/50 bg-amber-50/70 text-amber-900 dark:bg-amber-950/30 dark:text-amber-100"
-                          }`}
-                        >
-                          {phase.hasScope ? (
-                            <Check className="mr-1 h-3 w-3 text-primary" />
-                          ) : (
-                            <AlertTriangle className="mr-1 h-3 w-3 text-amber-600 dark:text-amber-400" />
-                          )}
-                          {phase.name}
-                        </Badge>
-                      ))}
-                    </div>
+                    scopePhases.length > 1 && onReorderScopePhases ? (
+                      <div className="space-y-1" data-testid={`scope-phases-list-${testIdSuffix}`}>
+                        {scopePhases.map((phase, index) => {
+                          const movePhase = (delta: -1 | 1) => {
+                            const target = index + delta;
+                            if (target < 0 || target >= scopePhases.length) return;
+                            const nextIds = scopePhases.map((p) => p.id);
+                            [nextIds[index], nextIds[target]] = [nextIds[target], nextIds[index]];
+                            onReorderScopePhases(nextIds);
+                          };
+                          return (
+                            <div
+                              key={phase.id}
+                              className={`flex items-center justify-between gap-2 rounded border px-2 py-1 text-xs ${
+                                phase.hasScope
+                                  ? "bg-muted/30"
+                                  : "border-amber-500/40 bg-amber-50/60 text-amber-900 dark:bg-amber-950/20 dark:text-amber-100"
+                              }`}
+                            >
+                              <span className="flex min-w-0 items-center gap-1.5 truncate">
+                                {phase.hasScope ? (
+                                  <Check className="h-3 w-3 flex-shrink-0 text-primary" />
+                                ) : (
+                                  <AlertTriangle className="h-3 w-3 flex-shrink-0 text-amber-600 dark:text-amber-400" />
+                                )}
+                                <span className="truncate">{phase.name}</span>
+                              </span>
+                              <span className="flex flex-shrink-0 items-center gap-0.5">
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-5 w-5"
+                                  disabled={reorderingScopePhases || index === 0}
+                                  onClick={() => movePhase(-1)}
+                                  aria-label={`Move ${phase.name} up`}
+                                  data-testid={`button-scope-move-up-${phase.id}`}
+                                >
+                                  <ArrowUp className="h-3 w-3" />
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-5 w-5"
+                                  disabled={reorderingScopePhases || index === scopePhases.length - 1}
+                                  onClick={() => movePhase(1)}
+                                  aria-label={`Move ${phase.name} down`}
+                                  data-testid={`button-scope-move-down-${phase.id}`}
+                                >
+                                  <ArrowDown className="h-3 w-3" />
+                                </Button>
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <div className="flex flex-wrap gap-1.5" data-testid={`scope-phases-list-${testIdSuffix}`}>
+                        {scopePhases.map((phase) => (
+                          <Badge
+                            key={phase.id}
+                            variant={phase.hasScope ? "secondary" : "outline"}
+                            className={`text-xs font-normal ${
+                              phase.hasScope
+                                ? ""
+                                : "border-amber-500/50 bg-amber-50/70 text-amber-900 dark:bg-amber-950/30 dark:text-amber-100"
+                            }`}
+                          >
+                            {phase.hasScope ? (
+                              <Check className="mr-1 h-3 w-3 text-primary" />
+                            ) : (
+                              <AlertTriangle className="mr-1 h-3 w-3 text-amber-600 dark:text-amber-400" />
+                            )}
+                            {phase.name}
+                          </Badge>
+                        ))}
+                      </div>
+                    )
                   )}
                   {missingScopePhases && missingScopePhases.length > 0 && (() => {
                     const readyStandardPhases = standardPhases.filter(
@@ -412,6 +477,8 @@ interface SectionGroupProps {
   standardPhases?: WorkspaceStandardPhase[];
   onApplyStandardPhaseScope?: (phaseId: string, scopeVersion: number, standardPhaseId: string) => void;
   applyingStandardPhaseId?: string | null;
+  onReorderScopePhases?: (phaseIds: string[]) => void;
+  reorderingScopePhases?: boolean;
   onSelectBuiltinScope?: (tagName: string) => void;
   level?: number;
   isDraggable?: boolean;
@@ -439,6 +506,8 @@ function SectionGroup({
   standardPhases,
   onApplyStandardPhaseScope,
   applyingStandardPhaseId,
+  onReorderScopePhases,
+  reorderingScopePhases,
   onSelectBuiltinScope,
   level = 0,
   isDraggable = false,
@@ -581,6 +650,8 @@ function SectionGroup({
                 standardPhases={isBuiltinScope ? standardPhases : undefined}
                 onApplyStandardPhaseScope={isBuiltinScope ? onApplyStandardPhaseScope : undefined}
                 applyingStandardPhaseId={isBuiltinScope ? applyingStandardPhaseId : undefined}
+                onReorderScopePhases={isBuiltinScope ? onReorderScopePhases : undefined}
+                reorderingScopePhases={isBuiltinScope ? reorderingScopePhases : undefined}
                 onSelectBuiltinScope={onSelectBuiltinScope}
               />
             );
@@ -612,6 +683,8 @@ function SectionGroup({
               standardPhases={standardPhases}
               onApplyStandardPhaseScope={onApplyStandardPhaseScope}
               applyingStandardPhaseId={applyingStandardPhaseId}
+              onReorderScopePhases={onReorderScopePhases}
+              reorderingScopePhases={reorderingScopePhases}
               onSelectBuiltinScope={onSelectBuiltinScope}
               level={level + 1}
             />
@@ -643,6 +716,8 @@ export function TagsPanel({
   standardPhases = [],
   onApplyStandardPhaseScope,
   applyingStandardPhaseId = null,
+  onReorderScopePhases,
+  reorderingScopePhases = false,
   onSelectBuiltinScope,
 }: TagsPanelProps) {
   const [searchQuery, setSearchQuery] = useState("");
@@ -906,6 +981,8 @@ export function TagsPanel({
                       standardPhases={standardPhases}
                       onApplyStandardPhaseScope={onApplyStandardPhaseScope}
                       applyingStandardPhaseId={applyingStandardPhaseId}
+                      onReorderScopePhases={onReorderScopePhases}
+                      reorderingScopePhases={reorderingScopePhases}
                       onSelectBuiltinScope={onSelectBuiltinScope}
                       level={0}
                       isDraggable={true}

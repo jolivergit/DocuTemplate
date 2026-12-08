@@ -1,4 +1,5 @@
 import { and, eq, sql } from "drizzle-orm";
+import { z } from "zod";
 import { db } from "../db";
 import { contentSnippets, projectPhases, proposalPhases, proposals, workspaceStandardPhases } from "@shared/schema";
 import { scopeEditSchema, type PhaseScopeCopy } from "@shared/proposal-narrative";
@@ -78,5 +79,38 @@ export async function saveProposalPhaseScope(proposalId: string, phaseId: string
     await tx.update(proposalPhases).set({ scopeCopy, scopeVersion: sql`${proposalPhases.scopeVersion}+1` }).where(eq(proposalPhases.id, phase.id));
     await tx.update(proposals).set({ updatedAt: sql`CURRENT_TIMESTAMP` }).where(eq(proposals.id, proposal.id));
     await appendProposalEvent(tx, proposalId, "scope_updated");
+  });
+}
+
+const reorderProposalPhasesSchema = z.object({
+  phaseIds: z.array(z.string().min(1)).min(1),
+});
+
+export async function reorderProposalPhases(proposalId: string, raw: unknown) {
+  const parsed = reorderProposalPhasesSchema.safeParse(raw);
+  if (!parsed.success) throw new AccessError("Provide the complete list of phase IDs to reorder.", 400);
+  const { phaseIds } = parsed.data;
+  if (new Set(phaseIds).size !== phaseIds.length) {
+    throw new AccessError("Duplicate phase IDs are not allowed.", 400);
+  }
+  return db.transaction(async tx => {
+    const [record] = await tx.select().from(proposals).where(eq(proposals.id, proposalId));
+    if (!record) throw new AccessError("Document not found.", 404);
+    await lockProject(tx, record.leadId);
+    const [proposal] = await tx.select().from(proposals).where(eq(proposals.id, proposalId)).for("update");
+    if (proposal.proposalType !== "Standard" || await proposalScopeLocked(tx, proposal)) {
+      throw new AccessError("Issued scope is preserved. Create a new draft to reorder phases.", 409);
+    }
+    const existing = await tx.select().from(proposalPhases).where(eq(proposalPhases.proposalId, proposalId)).for("update");
+    const existingIds = new Set(existing.map((p) => p.id));
+    if (existing.length !== phaseIds.length || phaseIds.some((id) => !existingIds.has(id))) {
+      throw new AccessError("Phase list is out of date. Reload the proposal before reordering.", 400);
+    }
+    for (let index = 0; index < phaseIds.length; index++) {
+      await tx.update(proposalPhases).set({ sortOrder: index }).where(eq(proposalPhases.id, phaseIds[index]));
+    }
+    await tx.update(proposals).set({ updatedAt: sql`CURRENT_TIMESTAMP` }).where(eq(proposals.id, proposal.id));
+    await appendProposalEvent(tx, proposalId, "scope_updated");
+    return { phaseIds };
   });
 }

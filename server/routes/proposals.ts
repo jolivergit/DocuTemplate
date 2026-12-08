@@ -16,7 +16,7 @@ import { getProposalHistory, recordGeneratedProposalDocument } from "../reposito
 import { generatedProposalDocumentSchema } from "@shared/project-documents";
 import { AccessError } from "../workspace-context";
 import { getProposalTemplateFields } from "../services/proposal-template-fields";
-import { saveProposalPhaseScope } from "../repositories/proposal-narrative";
+import { reorderProposalPhases, saveProposalPhaseScope } from "../repositories/proposal-narrative";
 
 export function registerProposalRoutes(app: Express): void {
   app.patch("/api/proposals/:id/phases/:phaseId/scope", requireAuth, async (req, res) => {
@@ -47,9 +47,24 @@ export function registerProposalRoutes(app: Express): void {
               hasScope: !missingSet.has(phase.name),
             }))
         : undefined;
-      res.json({ ...templateFields, scopePhases });
+      const scopeReorderable =
+        proposal.proposalType === "Standard" &&
+        (proposal.status === "Draft" || proposal.status === "Revision");
+      res.json({ ...templateFields, scopePhases, scopeReorderable });
     } catch (error) {
       res.status(error instanceof AccessError ? error.status : 500).json({ error: error instanceof AccessError ? error.message : "Project template fields could not load." });
+    }
+  });
+  app.post("/api/proposals/:id/phases/reorder", requireAuth, async (req, res) => {
+    try {
+      const userId = (req.user as User).id;
+      const proposal = await storage.getProposalById(userId, req.params.id);
+      if (!proposal) return res.status(404).json({ error: "Document not found." });
+      res.json(await reorderProposalPhases(req.params.id, req.body));
+    } catch (error) {
+      res.status(error instanceof AccessError ? error.status : 400).json({
+        error: error instanceof Error ? error.message : "Could not reorder proposal phases.",
+      });
     }
   });
   app.get("/api/proposals/:id/history", requireAuth, async (req, res) => {
