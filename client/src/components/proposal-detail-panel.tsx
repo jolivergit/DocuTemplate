@@ -540,45 +540,6 @@ export function ProposalDetailPanel({ proposal, leadId, projectName, onBack, onD
         )}
       </div>
 
-      {/* Fee breakdown — Standard proposals */}
-      {!isAdditionalServices && proposal.phases.length > 0 && (
-        <details className="rounded-md border bg-card">
-          <summary className="cursor-pointer list-none px-4 py-3 text-sm font-semibold marker:hidden">Fee breakdown <span className="ml-2 text-xs font-normal text-muted-foreground">{proposal.phases.length} phases</span></summary>
-          <div>
-          <div className="px-4 py-3 border-b flex items-center justify-between">
-            <h3 className="text-sm font-semibold">Fee Breakdown</h3>
-            {grandTotal > 0 && (
-              <span className="text-sm font-semibold">Total: {fmt(grandTotal.toFixed(2))}</span>
-            )}
-          </div>
-          <div className="divide-y">
-            {proposal.phases.map((phase) => {
-              const total = phaseTotal(phase);
-              return (
-                <div key={phase.id}>
-                  <div className="flex items-center justify-between px-4 py-2.5 bg-muted/20">
-                    <span className="text-sm font-medium">{phase.name}</span>
-                    {total > 0 && <span className="text-sm font-medium">{fmt(total.toFixed(2))}</span>}
-                  </div>
-                  <div className="divide-y">
-                    {phase.feeLines.map((fl) => (
-                      <div key={fl.id} className="grid grid-cols-[1fr_auto_auto] gap-4 px-4 py-2 text-sm">
-                        <span className="text-muted-foreground">{fl.consultant}</span>
-                        <Badge variant="secondary" className="text-xs">{fl.feeType}</Badge>
-                        <span className="font-medium text-right min-w-[80px]">
-                          {fl.feeType === "Hourly" ? <span className="text-muted-foreground italic text-xs">Hourly</span> : fmt(fl.amount)}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-          </div>
-        </details>
-      )}
-
       {/* Line items — Additional Services proposals */}
       {isAdditionalServices && (proposal.additionalLineItems || []).length > 0 && (
         <details className="rounded-md border bg-card">
