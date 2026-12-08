@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, Archive, ArchiveRestore, CheckCircle2, FileText, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Archive, ArchiveRestore, CheckCircle2, ChevronDown, ChevronRight, FileText, Plus, Trash2 } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useWorkspace } from "@/lib/workspace";
 import { useToast } from "@/hooks/use-toast";
@@ -39,6 +39,16 @@ export default function StandardPhasesSettingsPage() {
   const [newDraft, setNewDraft] = useState<PhaseDraft>(emptyDraft);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState<PhaseDraft>(emptyDraft);
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
+
+  const toggleExpanded = (id: string) => {
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
 
   const { data: phases = [], isLoading, isError, refetch } = useQuery<WorkspaceStandardPhase[]>({
     queryKey: ["/api/standard-phases", workspace.active.id],
@@ -233,10 +243,11 @@ export default function StandardPhasesSettingsPage() {
             {sorted.map((phase, index) => {
               const status = statusLabel(phase);
               const isEditing = editingId === phase.id;
+              const isExpanded = expandedIds.has(phase.id);
               return (
                 <article
                   key={phase.id}
-                  className={`rounded-lg border bg-card p-4 ${phase.archived ? "opacity-65" : ""}`}
+                  className={`rounded-lg border bg-card p-3.5 ${phase.archived ? "opacity-65" : ""}`}
                   data-testid={`card-standard-phase-${phase.id}`}
                 >
                   {isEditing ? (
@@ -259,7 +270,18 @@ export default function StandardPhasesSettingsPage() {
                   ) : (
                     <div className="space-y-2">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex flex-wrap items-center gap-2 min-w-0">
+                        <button
+                          type="button"
+                          onClick={() => toggleExpanded(phase.id)}
+                          aria-expanded={isExpanded}
+                          className="flex flex-1 flex-wrap items-center gap-2 min-w-0 text-left hover:opacity-80 transition-opacity"
+                          data-testid={`button-toggle-standard-phase-${phase.id}`}
+                        >
+                          {isExpanded ? (
+                            <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
+                          ) : (
+                            <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                          )}
                           <h2 className="text-sm font-semibold">{phase.name}</h2>
                           <Badge variant={status.ready ? "secondary" : "outline"} className="text-xs gap-1">
                             {status.ready ? (
@@ -270,7 +292,7 @@ export default function StandardPhasesSettingsPage() {
                             {status.label}
                           </Badge>
                           {phase.archived && <Badge variant="secondary">Archived</Badge>}
-                        </div>
+                        </button>
                         {canEdit && (
                           <div className="flex items-center gap-1 shrink-0">
                             <Button
@@ -344,10 +366,20 @@ export default function StandardPhasesSettingsPage() {
                           </div>
                         )}
                       </div>
-                      {!phase.noNarrative && phase.scopeHtml && phase.scopeHtml.trim() && (
-                        <div className="rounded-md border bg-muted/20 p-2.5 text-xs text-muted-foreground max-h-36 overflow-y-auto">
-                          <RichTextDisplay content={phase.scopeHtml} />
-                        </div>
+                      {isExpanded && (
+                        phase.noNarrative ? (
+                          <p className="pl-6 text-xs text-muted-foreground">
+                            Marked as having no scope narrative.
+                          </p>
+                        ) : phase.scopeHtml && phase.scopeHtml.trim() ? (
+                          <div className="ml-6 rounded-md border bg-muted/20 p-2.5 text-xs text-muted-foreground max-h-64 overflow-y-auto">
+                            <RichTextDisplay content={phase.scopeHtml} />
+                          </div>
+                        ) : (
+                          <p className="pl-6 text-xs text-muted-foreground">
+                            No default scope wording saved yet.
+                          </p>
+                        )
                       )}
                     </div>
                   )}
