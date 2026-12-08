@@ -98,22 +98,22 @@ export default function ProjectDetailPage({ params }: Props) {
           <div id="project-supporting-records-body" hidden={!docsExpanded}>
             <fieldset disabled={teamSaving} aria-busy={teamSaving} className="m-0 min-w-0 border-0 p-0">
               <details id="project-proposals" className="group border-b scroll-mt-5">
-                <summary className="flex cursor-pointer list-none items-center gap-1 px-4 py-4 marker:hidden sm:px-6">
-                  <ChevronDown aria-hidden="true" className="-ml-1 h-4 w-4 shrink-0 text-muted-foreground transition-transform -rotate-90 group-open:rotate-0" />
+                <summary className="flex cursor-pointer list-none items-center gap-1 pl-2 pr-4 py-4 marker:hidden sm:pl-2 sm:pr-6">
+                  <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground transition-transform -rotate-90 group-open:rotate-0" />
                   <span className="text-sm font-semibold">Documents</span>
                 </summary>
                 <div className="px-4 pb-5 sm:px-6"><ProposalsTab leadId={leadId} projectName={lead.projectName} onDirtyChange={setProposalDirty} guardedDirty={guardedDirty} /></div>
               </details>
               {(isProject || timeDirty) && <details id="project-time-expenses" className="group border-b scroll-mt-5">
-                <summary className="flex cursor-pointer list-none items-center gap-1 px-4 py-4 marker:hidden sm:px-6">
-                  <ChevronDown aria-hidden="true" className="-ml-1 h-4 w-4 shrink-0 text-muted-foreground transition-transform -rotate-90 group-open:rotate-0" />
+                <summary className="flex cursor-pointer list-none items-center gap-1 pl-2 pr-4 py-4 marker:hidden sm:pl-2 sm:pr-6">
+                  <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground transition-transform -rotate-90 group-open:rotate-0" />
                   <span><span className="block text-sm font-semibold">Time & expenses</span>{!isProject && <span className="mt-1 block text-xs text-muted-foreground">Stage changed · draft is preserved; restore Active Project or Completed to save.</span>}</span>
                 </summary>
                 <div className="px-4 pb-5 sm:px-6"><TimeExpensesTab leadId={leadId} onDirtyChange={setTimeDirty} guardedDirty={guardedDirty} billingAllowed={isProject} /></div>
               </details>}
               {(isProject || invoiceDirty) && <details id="project-invoices" className="group scroll-mt-5">
-                <summary className="flex cursor-pointer list-none items-center gap-1 px-4 py-4 marker:hidden sm:px-6">
-                  <ChevronDown aria-hidden="true" className="-ml-1 h-4 w-4 shrink-0 text-muted-foreground transition-transform -rotate-90 group-open:rotate-0" />
+                <summary className="flex cursor-pointer list-none items-center gap-1 pl-2 pr-4 py-4 marker:hidden sm:pl-2 sm:pr-6">
+                  <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground transition-transform -rotate-90 group-open:rotate-0" />
                   <span><span className="block text-sm font-semibold">Invoices</span>{!isProject && <span className="mt-1 block text-xs text-muted-foreground">Stage changed · existing billing draft is preserved until Active Project or Completed is restored.</span>}</span>
                 </summary>
                 <div className="px-4 pb-5 sm:px-6"><InvoicesTab leadId={leadId} lead={lead} onDirtyChange={setInvoiceDirty} guardedDirty={guardedDirty} billingAllowed={isProject} /></div>

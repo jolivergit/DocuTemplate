@@ -44,7 +44,7 @@ export function ProjectSectionHeader({
     >
       <ChevronDown
         aria-hidden="true"
-        className={`-ml-1 h-4 w-4 shrink-0 text-muted-foreground transition-transform ${expanded ? "" : "-rotate-90"}`}
+        className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${expanded ? "" : "-rotate-90"}`}
       />
       <span className="min-w-0">{title}</span>
     </button>
@@ -53,12 +53,12 @@ export function ProjectSectionHeader({
   );
 
   return (
-    <header className={`bg-muted/20 px-4 py-3 sm:px-6 ${className}`}>
+    <header className={`bg-muted/20 pl-2 pr-4 py-3 sm:pl-2 sm:pr-6 ${className}`}>
       <div className="flex min-h-8 items-center justify-between gap-3">
         <h2 id={headingId} className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 text-base font-semibold">{titleContent}{titleAdornment}</h2>
         {action && <div className="flex shrink-0 items-center gap-2">{action}</div>}
       </div>
-      {summary != null && <div className="mt-1 min-w-0 break-words text-xs leading-relaxed text-muted-foreground">{summary}</div>}
+      {summary != null && <div className="mt-1 pl-1 min-w-0 break-words text-xs leading-relaxed text-muted-foreground">{summary}</div>}
       {below}
     </header>
   );
