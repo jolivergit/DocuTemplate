@@ -4,10 +4,13 @@ import { Mail, Plus, Phone } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { COMPANY_ROLE_SUGGESTIONS } from "@shared/schema";
-import type { LeadCompanyWithLinked, LeadWithCompanies } from "@shared/schema";
+import { COMPANY_ROLE_LABELS, COMPANY_ROLE_SUGGESTIONS } from "@shared/schema";
+import type { CompanyRole, LeadCompanyWithLinked, LeadWithCompanies } from "@shared/schema";
 import type { ProjectSetupOptions } from "@shared/project-setup";
 import { CompanyEntryCard } from "./company-entry-card";
+
+const normalizeCompanyRole = (role: string): string =>
+  (COMPANY_ROLE_LABELS as Record<string, string>)[role] ?? role;
 
 type Entry = {
   clientKey: string;
@@ -16,7 +19,7 @@ type Entry = {
 };
 const fromEntry = (entry: LeadCompanyWithLinked): Entry => ({
   clientKey: `saved:${entry.id}`,
-  companyRole: entry.companyRole, companyId: entry.companyId, contactId: entry.contactId,
+  companyRole: normalizeCompanyRole(entry.companyRole), companyId: entry.companyId, contactId: entry.contactId,
   companyName: entry.companyName ?? "", addressLine1: entry.addressLine1 ?? "", addressLine2: entry.addressLine2 ?? "",
   city: entry.city ?? "", state: entry.state ?? "", zip: entry.zip ?? "",
 });

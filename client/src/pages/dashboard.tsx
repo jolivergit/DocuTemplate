@@ -167,7 +167,7 @@ export default function DashboardPage() {
             <div className="rounded-md border bg-card divide-y">
               {stats.recentLeads.map((lead) => {
                 const client = lead.companies?.find(
-                  (c) => c.companyRole === "Client" || c.companyRole === "ContractHolder"
+                  (c) => c.companyRole === "Client" || c.companyRole === "ContractHolder" || c.companyRole === "Contract Holder"
                 );
                 return (
                   <Link key={lead.id} href={`/projects/${lead.id}`}>

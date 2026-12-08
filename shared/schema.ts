@@ -265,6 +265,7 @@ export const COMPANY_ROLE_LABELS: Record<CompanyRole, string> = {
 export const COMPANY_ROLE_SUGGESTIONS: string[] = [
   "Contract Holder",
   "Client",
+  "Contractor",
   "MEP Engineering",
   "Structural Engineering",
   "Equipment Vendor",

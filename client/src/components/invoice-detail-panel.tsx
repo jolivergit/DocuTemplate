@@ -103,7 +103,7 @@ export function InvoiceDetailPanel({ invoiceId, leadId, lead, onBack, onDirtyCha
   useEffect(() => { dirtyCallback.current?.(dirty); }, [dirty]);
 
   const buildInvoiceFieldMappings = (inv: InvoiceWithDetails): { name: string; value: string }[] => {
-    const clientCompany = lead.companies.find((c) => c.companyRole === "Client" || c.companyRole === "ContractHolder");
+    const clientCompany = lead.companies.find((c) => c.companyRole === "Client" || c.companyRole === "ContractHolder" || c.companyRole === "Contract Holder");
     const feeTotal = inv.feeLineSnapshots.reduce((sum, s) => sum + parseFloat(s.currentBilling || "0"), 0);
     const additionalServicesTotal = (inv.additionalLineItemSnapshots || []).reduce((sum, s) => sum + (parseFloat(s.currentBilling || "0") || 0), 0);
     const hoursTotal = inv.hoursEntries.reduce((sum, h) => sum + parseFloat(h.hours) * parseFloat(h.ratePerHour), 0);
