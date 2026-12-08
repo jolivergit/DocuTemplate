@@ -395,65 +395,67 @@ export function ProposalDetailPanel({ proposal, leadId, projectName, onBack, onD
     : [];
 
   return (
-    <div className="space-y-4">
-      {/* Header */}
-      <div className="flex items-center justify-between gap-3 flex-wrap">
-          <Button variant="ghost" size="sm" disabled={proposalSaving || signMutation.isPending || declineMutation.isPending || refreshScopeMutation.isPending || deleteMutation.isPending || contractPending} onClick={() => {
-            if (queryClient.isMutating({ mutationKey: ["project-proposal-save", leadId] })) return;
-            if (editorDirty && !window.confirm("Discard unsaved proposal changes and return to the record list?")) return;
-            setEditorDirty(false);
-            onDirtyChange?.(false);
-            onBack();
-          }} data-testid="button-back-proposals">
-            <ArrowLeft className="w-4 h-4" />
-          Close review
-        </Button>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleLoadToDocBuilder}
-            disabled={proposalSaving || isLoadingDocBuilder || signMutation.isPending || declineMutation.isPending || refreshScopeMutation.isPending || deleteMutation.isPending || contractPending}
-            data-testid="button-load-proposal-to-doc-builder"
-          >
-            <FileText className="w-4 h-4" />
-            {isLoadingDocBuilder ? "Preparing…" : "Prepare document"}
-          </Button>
-          {proposal.proposalType !== "Additional Services" && (
-            <Button
-              variant="outline"
-              size="sm"
-            onClick={() => { if (projectWorkError) void refetchProjectWork(); else refreshScopeMutation.mutate(); }}
-            disabled={showEdit || refreshScopeMutation.isPending || isProjectWorkLoading || !!projectWork?.needsReconciliation}
-              data-testid="button-refresh-project-scope"
-            >
-              <RotateCw className="mr-1.5 h-4 w-4" />
-              {refreshScopeMutation.isPending
-                ? "Updating…"
-                : canRefreshScope
-                  ? "Refresh from project"
-                  : "Create updated draft"}
-            </Button>
-          )}
-          <Button variant="outline" size="sm" disabled={showEdit || signMutation.isPending || declineMutation.isPending || refreshScopeMutation.isPending || deleteMutation.isPending || contractPending} onClick={startProposalEdit} data-testid="button-edit-proposal">
-            <Edit className="w-4 h-4" />
-            Edit
-          </Button>
-          {isOwner && <Button variant="outline" size="sm" onClick={() => setShowDeleteConfirm(true)} data-testid="button-delete-proposal">
-            <Trash2 className="w-4 h-4 text-destructive" />
-          </Button>}
-        </div>
-      </div>
+    <div className="space-y-2.5">
       {projectWork?.needsReconciliation && <p className="rounded-md border border-amber-500/40 bg-amber-50/60 px-3 py-2 text-xs text-muted-foreground dark:bg-amber-950/20">Reconcile legacy project scope before refreshing or creating an updated draft.</p>}
       {projectWorkError && <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive">Project phases could not load. Use “Refresh from project” to retry before changing proposal scope.</p>}
       {scopeError && <p role="alert" className="rounded-md border border-destructive/30 p-3 text-sm text-destructive">{scopeError} The existing proposal has not been changed.</p>}
       {editorNotice && <p role="status" className="rounded-md border border-amber-500/30 bg-amber-50/60 px-3 py-2 text-xs text-amber-900 dark:bg-amber-950/20 dark:text-amber-100">{editorNotice}</p>}
 
       {/* Inline document review */}
-      <div className="rounded-md border bg-card p-4 space-y-3">
+      <div className="rounded-md border bg-card p-3 space-y-2.5">
+        <div className="flex items-center justify-between gap-2 flex-wrap border-b pb-2">
+          <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" disabled={proposalSaving || signMutation.isPending || declineMutation.isPending || refreshScopeMutation.isPending || deleteMutation.isPending || contractPending} onClick={() => {
+            if (queryClient.isMutating({ mutationKey: ["project-proposal-save", leadId] })) return;
+            if (editorDirty && !window.confirm("Discard unsaved proposal changes and return to the record list?")) return;
+            setEditorDirty(false);
+            onDirtyChange?.(false);
+            onBack();
+          }} data-testid="button-back-proposals">
+            <ArrowLeft className="w-3.5 h-3.5" />
+            Close review
+          </Button>
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-7 px-2.5 text-xs"
+              onClick={handleLoadToDocBuilder}
+              disabled={proposalSaving || isLoadingDocBuilder || signMutation.isPending || declineMutation.isPending || refreshScopeMutation.isPending || deleteMutation.isPending || contractPending}
+              data-testid="button-load-proposal-to-doc-builder"
+            >
+              <FileText className="w-3.5 h-3.5" />
+              {isLoadingDocBuilder ? "Preparing…" : "Prepare document"}
+            </Button>
+            {proposal.proposalType !== "Additional Services" && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-7 px-2.5 text-xs"
+                onClick={() => { if (projectWorkError) void refetchProjectWork(); else refreshScopeMutation.mutate(); }}
+                disabled={showEdit || refreshScopeMutation.isPending || isProjectWorkLoading || !!projectWork?.needsReconciliation}
+                data-testid="button-refresh-project-scope"
+              >
+                <RotateCw className="h-3.5 w-3.5" />
+                {refreshScopeMutation.isPending
+                  ? "Updating…"
+                  : canRefreshScope
+                    ? "Refresh from project"
+                    : "Create updated draft"}
+              </Button>
+            )}
+            <Button variant="outline" size="sm" className="h-7 px-2.5 text-xs" disabled={showEdit || signMutation.isPending || declineMutation.isPending || refreshScopeMutation.isPending || deleteMutation.isPending || contractPending} onClick={startProposalEdit} data-testid="button-edit-proposal">
+              <Edit className="w-3.5 h-3.5" />
+              Edit
+            </Button>
+            {isOwner && <Button variant="outline" size="sm" className="h-7 px-2" onClick={() => setShowDeleteConfirm(true)} data-testid="button-delete-proposal">
+              <Trash2 className="w-3.5 h-3.5 text-destructive" />
+            </Button>}
+          </div>
+        </div>
+
         <div className="flex items-start justify-between gap-3 flex-wrap">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
               <Badge
                 variant="secondary"
                 className={STATUS_COLORS[proposal.status as ProposalStatus] || ""}
@@ -461,82 +463,82 @@ export function ProposalDetailPanel({ proposal, leadId, projectName, onBack, onD
               >
                 {proposal.status}
               </Badge>
+              <h2 className="text-base font-semibold leading-tight" data-testid="text-proposal-name">{proposal.name}</h2>
             </div>
-            <h2 className="text-lg font-semibold" data-testid="text-proposal-name">{proposal.name}</h2>
             {proposal.description && (
-              <p className="text-sm text-muted-foreground mt-1">{proposal.description}</p>
+              <p className="text-xs text-muted-foreground mt-1">{proposal.description}</p>
             )}
           </div>
           {(grandTotal > 0 || !isAdditionalServices) && (
-            <div className="text-right">
-              {grandTotal > 0 && <>
-                <p className="text-xs text-muted-foreground">Total Fee</p>
-                <p className="text-xl font-semibold" data-testid="text-proposal-total">{fmt(grandTotal.toFixed(2))}</p>
-              </>}
-              {!isAdditionalServices && <div className={grandTotal > 0 ? "mt-3 border-t pt-2" : ""}>
-                <p className="text-xs text-muted-foreground">Estimated reimbursable expenses</p>
-                <p className="text-sm font-medium">{formatReimbursableEstimate(proposal.estimatedReimbursableExpenses) || "Not set"}</p>
-              </div>}
+            <div className="flex items-baseline gap-4 flex-wrap text-right">
+              {grandTotal > 0 && (
+                <div>
+                  <span className="text-xs text-muted-foreground mr-1.5">Total Fee</span>
+                  <span className="text-base font-semibold tabular-nums" data-testid="text-proposal-total">{fmt(grandTotal.toFixed(2))}</span>
+                </div>
+              )}
+              {!isAdditionalServices && (
+                <div>
+                  <span className="text-xs text-muted-foreground mr-1.5">Est. reimbursable</span>
+                  <span className="text-sm font-medium tabular-nums">{formatReimbursableEstimate(proposal.estimatedReimbursableExpenses) || "Not set"}</span>
+                </div>
+              )}
             </div>
           )}
         </div>
 
-        <div className="grid grid-cols-3 gap-4 pt-3 border-t text-sm">
-          <div>
-            <p className="text-xs text-muted-foreground mb-0.5">Created</p>
-            <p>{fmtDate(proposal.createdAt)}</p>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t pt-2 text-xs">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground">
+            <span>Created <span className="text-foreground">{fmtDate(proposal.createdAt)}</span></span>
+            <span>Sent <span className="text-foreground">{fmtDate(proposal.dateSent)}</span></span>
+            <span>Signed <span className="text-foreground">{fmtDate(proposal.dateSigned)}</span></span>
+            {proposal.docUrl && (
+              <a href={proposal.docUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-foreground underline underline-offset-4">
+                <ExternalLink className="w-3 h-3" />View document
+              </a>
+            )}
           </div>
-          <div>
-            <p className="text-xs text-muted-foreground mb-0.5">Sent</p>
-            <p>{fmtDate(proposal.dateSent)}</p>
-          </div>
-          <div>
-            <p className="text-xs text-muted-foreground mb-0.5">Signed</p>
-            <p>{fmtDate(proposal.dateSigned)}</p>
-          </div>
+          {isActionable && (
+            <div className="flex flex-wrap gap-1.5">
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-7 px-2.5 text-xs"
+                onClick={() => setShowSignConfirm(true)}
+                disabled={showEdit || signMutation.isPending}
+                data-testid="button-sign-proposal"
+              >
+                <Check className="w-3 h-3" />
+                Mark as Signed
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-7 px-2.5 text-xs text-destructive border-destructive/30"
+                onClick={() => declineMutation.mutate()}
+                disabled={showEdit || declineMutation.isPending}
+                data-testid="button-decline-proposal"
+              >
+                <X className="w-3 h-3" />
+                Mark as Declined
+              </Button>
+            </div>
+          )}
         </div>
 
-        {proposal.docUrl && <a href={proposal.docUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm underline underline-offset-4"><ExternalLink className="w-3.5 h-3.5" />View document</a>}
         <details className="border-t pt-2">
           <summary className="cursor-pointer list-none text-xs font-medium marker:hidden">History {history.length > 0 && <span className="ml-1 text-muted-foreground">({history.length})</span>}</summary>
           <div className="pt-2">
             {historyLoading && <p className="text-xs text-muted-foreground">Loading history…</p>}
             {historyError && <p role="alert" className="text-xs text-muted-foreground">History unavailable. <button className="underline" onClick={() => void refetchHistory()}>Retry</button></p>}
             {!historyLoading && !historyError && history.length === 0 && <p className="text-xs text-muted-foreground">No recorded history for this document.</p>}
-            <ol className="divide-y">{history.map(event => <li key={event.id} className="py-2 text-xs">
+            <ol className="divide-y">{history.map(event => <li key={event.id} className="py-1.5 text-xs">
               <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1"><span className="font-medium">{event.kind === "status_changed" ? `${event.fromStatus || "—"} → ${event.toStatus || "—"}` : event.kind.replaceAll("_", " ")}</span><span className="text-muted-foreground">{event.actorName} · {fmtDate(event.createdAt)}</span></div>
-              {(event.outputName || event.templateName) && <p className="mt-1 text-muted-foreground">{event.outputName || event.templateName}</p>}
-              {event.docUrl && <a className="mt-1 inline-flex items-center gap-1 underline underline-offset-2" href={event.docUrl} target="_blank" rel="noopener noreferrer"><ExternalLink className="h-3 w-3" />{event.kind === "generated" ? "View generated version" : "View prior linked document"}</a>}
+              {(event.outputName || event.templateName) && <p className="mt-0.5 text-muted-foreground">{event.outputName || event.templateName}</p>}
+              {event.docUrl && <a className="mt-0.5 inline-flex items-center gap-1 underline underline-offset-2" href={event.docUrl} target="_blank" rel="noopener noreferrer"><ExternalLink className="h-3 w-3" />{event.kind === "generated" ? "View generated version" : "View prior linked document"}</a>}
             </li>)}</ol>
           </div>
         </details>
-
-        {/* Status actions */}
-        {isActionable && (
-          <div className="flex flex-wrap gap-2 pt-2 border-t">
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => setShowSignConfirm(true)}
-              disabled={showEdit || signMutation.isPending}
-              data-testid="button-sign-proposal"
-            >
-              <Check className="w-3.5 h-3.5" />
-              Mark as Signed
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => declineMutation.mutate()}
-              disabled={showEdit || declineMutation.isPending}
-              data-testid="button-decline-proposal"
-              className="text-destructive border-destructive/30"
-            >
-              <X className="w-3.5 h-3.5" />
-              Mark as Declined
-            </Button>
-          </div>
-        )}
       </div>
 
       {/* Line items — Additional Services proposals */}
