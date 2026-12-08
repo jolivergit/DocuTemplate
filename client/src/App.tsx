@@ -151,10 +151,10 @@ function AppLayout() {
   };
 
   return (
-    <SidebarProvider style={sidebarStyle as React.CSSProperties}>
-      <div className="flex h-screen w-full">
+    <SidebarProvider className="h-screen min-h-0 overflow-hidden" style={sidebarStyle as React.CSSProperties}>
+      <div className="flex h-full w-full overflow-hidden">
         <AppSidebar user={user} />
-        <div className="flex flex-col flex-1 min-w-0">
+        <div className="flex flex-col flex-1 min-w-0 min-h-0 overflow-hidden">
           <header className="h-14 border-b flex items-center justify-between px-4 flex-shrink-0 gap-4 bg-background">
             <div className="flex items-center gap-3">
               <SidebarTrigger data-testid="button-sidebar-toggle" />
@@ -166,7 +166,7 @@ function AppLayout() {
             </div>
             <ThemeToggle />
           </header>
-          <main className="flex-1 overflow-hidden">
+          <main className="flex-1 min-h-0 overflow-hidden">
             <Switch>
               <Route path="/" component={DashboardPage} />
               <Route path="/projects" component={ProjectsPage} />

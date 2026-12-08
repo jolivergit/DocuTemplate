@@ -18,7 +18,7 @@ export default function NewProjectPage() {
     },
   });
 
-  return <main className="min-h-full overflow-y-auto bg-muted/20 px-4 py-8 sm:px-8 sm:py-12">
+  return <main className="h-full overflow-y-auto bg-muted/20 px-4 py-8 sm:px-8 sm:py-12">
     <div className="mx-auto max-w-2xl">
       <Link href="/projects" className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground">
         <ArrowLeft className="h-4 w-4" /> All projects
