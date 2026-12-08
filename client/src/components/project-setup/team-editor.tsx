@@ -126,7 +126,6 @@ export function TeamEditor({
   }, [dirty, save.isPending, teamMutations, hasError, reloading]);
 
   return <div>
-    <p className="mb-3 text-xs text-muted-foreground">Project roles apply here only. Firm Owners retain access even when not assigned to this project.</p>
     {!canManage && <p className="mb-3 text-xs text-muted-foreground">Team roles are read-only for your account. You can continue working on the project below.</p>}
     {blockedReason && canManage && <p className="mb-3 rounded-md border border-amber-500/25 bg-amber-50/50 px-3 py-2 text-xs text-amber-900 dark:bg-amber-950/20 dark:text-amber-100">{blockedReason}</p>}
     {team.members.length === 0 ? <div className="rounded-lg border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">No team candidates are available. Existing project access and ordinary project work remain available.</div> : (

@@ -476,7 +476,6 @@ export function ProposalDetailPanel({ proposal, leadId, projectName, onBack, onD
               {!isAdditionalServices && <div className={grandTotal > 0 ? "mt-3 border-t pt-2" : ""}>
                 <p className="text-xs text-muted-foreground">Estimated reimbursable expenses</p>
                 <p className="text-sm font-medium">{formatReimbursableEstimate(proposal.estimatedReimbursableExpenses) || "Not set"}</p>
-                <p className="mt-1 max-w-xs text-xs text-muted-foreground">Drafts use the current project estimate; issued versions retain their recorded estimate.</p>
               </div>}
             </div>
           )}

@@ -69,12 +69,8 @@ export function ProjectStartDateInput({ id, value, onChange, disabled = false }:
         value={value}
         onChange={event => onChange(event.target.value)}
         disabled={disabled}
-        aria-describedby={`${dateInputId(id)}-help`}
         className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm font-normal placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
       />
-      <p id={`${dateInputId(id)}-help`} className="text-xs font-normal text-muted-foreground">
-        Enter a date as YYYY-MM-DD, or choose one from the calendar.
-      </p>
       <div className="flex flex-wrap gap-2">
         <Button
           type="button"

@@ -7,3 +7,4 @@
 - [Proposal scope ownership](proposal-scope-content.md) — library standards, project defaults and proposal wording are independent copies; issued commitments do not follow edits.
 - [Proposal table reference](proposal-table-layout.md) — match the grouped Fees header and separate Total/Lump Sum Fee layout; omit screenshot highlights.
 - [Isolated Vite previews](isolated-vite-previews.md) — raw file HTML needs React Refresh bootstrap; component checks are not signed-in UAT.
+- [Minimal UI copy and layout](minimal-ui-copy.md) — omit explanatory helper blurbs and avoid repeating project-level sections in nested panels.
