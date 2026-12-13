@@ -252,6 +252,42 @@ ${htmlContent}
   }
 }
 
+function findParagraphTagLocation(
+  content: docs_v1.Schema$StructuralElement[],
+  tagToFind: string,
+): { startIndex: number; endIndex: number } | null {
+  for (const element of content) {
+    if (!element.paragraph?.elements) continue;
+    let paragraphText = "";
+    const runs: Array<{ textStart: number; docStart: number; length: number }> = [];
+    for (const el of element.paragraph.elements) {
+      const text = el.textRun?.content;
+      if (text && el.startIndex != null) {
+        runs.push({ textStart: paragraphText.length, docStart: el.startIndex, length: text.length });
+        paragraphText += text;
+      }
+    }
+    const idx = paragraphText.indexOf(tagToFind);
+    if (idx === -1) continue;
+    const toDocIndex = (offset: number): number | null => {
+      for (const run of runs) {
+        if (offset >= run.textStart && offset < run.textStart + run.length) {
+          return run.docStart + (offset - run.textStart);
+        }
+      }
+      const last = runs[runs.length - 1];
+      if (last && offset === last.textStart + last.length) return last.docStart + last.length;
+      return null;
+    };
+    const startIndex = toDocIndex(idx);
+    const endIndex = toDocIndex(idx + tagToFind.length);
+    if (startIndex != null && endIndex != null && endIndex > startIndex) {
+      return { startIndex, endIndex };
+    }
+  }
+  return null;
+}
+
 export async function insertPhaseTable(
   docs: docs_v1.Docs,
   docId: string,
@@ -263,26 +299,7 @@ export async function insertPhaseTable(
   const docSnap = await docs.documents.get({ documentId: docId });
   const docSnapContent = docSnap.data.body?.content || [];
 
-  let tagLocation: { startIndex: number; endIndex: number } | null = null;
-  for (const element of docSnapContent) {
-    if (element.paragraph?.elements) {
-      for (const el of element.paragraph.elements) {
-        if (el.textRun?.content) {
-          const text = el.textRun.content;
-          const startOffset = el.startIndex || 0;
-          const idx = text.indexOf(tagToFind);
-          if (idx !== -1) {
-            tagLocation = {
-              startIndex: startOffset + idx,
-              endIndex: startOffset + idx + tagToFind.length,
-            };
-            break;
-          }
-        }
-      }
-      if (tagLocation) break;
-    }
-  }
+  const tagLocation = findParagraphTagLocation(docSnapContent, tagToFind);
 
   if (!tagLocation) {
     if (layout === "schedule") throw new Error("Place the schedule tag in its own paragraph outside an existing table.");
@@ -385,7 +402,7 @@ export async function insertPhaseTable(
               const text = (tableCellTexts[rowIdx] || [])[colIdx] || '';
               if (text) {
                 const paragraphStart = cellContent[0].paragraph?.elements?.[0]?.startIndex;
-                const index = layout === "schedule" && paragraphStart != null ? paragraphStart : cellContent[0].startIndex + 1;
+                const index = paragraphStart != null ? paragraphStart : cellContent[0].startIndex + 1;
                 cellInsertions.push({ index, text, row: rowIdx, column: colIdx });
               }
             }
@@ -423,26 +440,7 @@ export async function insertAdditionalServicesTable(
   const docSnap = await docs.documents.get({ documentId: docId });
   const docSnapContent = docSnap.data.body?.content || [];
 
-  let tagLocation: { startIndex: number; endIndex: number } | null = null;
-  for (const element of docSnapContent) {
-    if (element.paragraph?.elements) {
-      for (const el of element.paragraph.elements) {
-        if (el.textRun?.content) {
-          const text = el.textRun.content;
-          const startOffset = el.startIndex || 0;
-          const idx = text.indexOf(tagToFind);
-          if (idx !== -1) {
-            tagLocation = {
-              startIndex: startOffset + idx,
-              endIndex: startOffset + idx + tagToFind.length,
-            };
-            break;
-          }
-        }
-      }
-      if (tagLocation) break;
-    }
-  }
+  const tagLocation = findParagraphTagLocation(docSnapContent, tagToFind);
 
   if (!tagLocation) return;
 
@@ -472,14 +470,24 @@ export async function insertAdditionalServicesTable(
   const docAfter = await docs.documents.get({ documentId: docId });
   const docAfterContent = docAfter.data.body?.content || [];
 
+  const tableCandidates = docAfterContent.filter(
+    (element) =>
+      element.table &&
+      (element.table.tableRows?.length || 0) === numTableRows &&
+      (element.table.tableRows?.[0]?.tableCells?.length || 0) === numTableCols,
+  );
+  const targetTable =
+    tableCandidates.find((element) => element.startIndex === tagLocation.startIndex + 1) ||
+    tableCandidates.find((element) => (element.startIndex ?? 0) >= tagLocation.startIndex) ||
+    tableCandidates[0];
+
   const cells: { startIndex: number }[] = [];
-  for (const element of docAfterContent) {
-    if (element.table) {
-      for (const row of element.table.tableRows || []) {
-        for (const cell of row.tableCells || []) {
-          const contentStart = cell.content?.[0]?.startIndex;
-          if (contentStart != null) cells.push({ startIndex: contentStart });
-        }
+  if (targetTable?.table) {
+    for (const row of targetTable.table.tableRows || []) {
+      for (const cell of row.tableCells || []) {
+        const paragraphStart = cell.content?.[0]?.paragraph?.elements?.[0]?.startIndex;
+        const contentStart = paragraphStart ?? cell.content?.[0]?.startIndex;
+        if (contentStart != null) cells.push({ startIndex: contentStart });
       }
     }
   }
