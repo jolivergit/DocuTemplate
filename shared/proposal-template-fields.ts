@@ -35,6 +35,13 @@ const uniqueSlug = (values: string[], value: string) => {
 };
 
 /** Only proposal-selected phase/fee snapshots supply scope, never all project phases. */
+const formatList = (items: string[]): string => {
+  const clean = items.filter(Boolean);
+  if (clean.length <= 1) return clean[0] || "";
+  if (clean.length === 2) return `${clean[0]} and ${clean[1]}`;
+  return `${clean.slice(0, -1).join(", ")}, and ${clean[clean.length - 1]}`;
+};
+
 export function buildProposalTemplateFields(
   proposal: ProposalWithPhases, project: LeadWithCompanies, profile: Profile | undefined,
   team: ProjectTeam, now = new Date(), protectedNames: string[] = [],
@@ -92,7 +99,7 @@ export function buildProposalTemplateFields(
     date_signed: date(proposal.dateSigned), created_date: date(proposal.createdAt), updated_date: date(proposal.updatedAt),
     total: proposalTotal, fixed_total: proposal.proposalType === "Standard" ? proposalTotal : "",
     estimated_reimbursable_expenses: proposal.proposalType === "Standard" ? formatReimbursableEstimate(proposal.estimatedReimbursableExpenses) : "",
-    phase_count: phases.length, phase_names: phases.map(phase => phase.name).join(", "),
+    phase_count: phases.length, phase_names: formatList(phases.map(phase => phase.name)),
     additional_service_count: additional.length,
   });
   phases.forEach((phase, index) => {

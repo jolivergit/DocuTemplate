@@ -271,3 +271,18 @@ test("slug normalization is predictable for custom phases and company roles", ()
   assert.equal(templateSlug("Furniture (FF&E)"), "furniture_ff_e");
   assert.equal(templateSlug("  Café / Design  "), "cafe_design");
 });
+test("proposal_phase_names formats 1, 2, and 3+ phases as natural English lists", () => {
+  const f = fixture();
+  const one = buildProposalTemplateFields(f.proposal, f.project, f.profile, f.team).fields;
+  assert.equal(one.proposal_phase_names, "Construction Administration");
+  f.proposal.phases = [
+    { ...f.proposal.phases[0], id: "p1", name: "Schematic Design", sortOrder: 0 },
+    { ...f.proposal.phases[0], id: "p2", name: "Design Development", sortOrder: 1 },
+  ];
+  const two = buildProposalTemplateFields(f.proposal, f.project, f.profile, f.team).fields;
+  assert.equal(two.proposal_phase_names, "Schematic Design and Design Development");
+  assert.equal(two.prop_phase_names, "Schematic Design and Design Development");
+  f.proposal.phases.push({ ...f.proposal.phases[0], id: "p3", name: "Construction Administration", sortOrder: 2 });
+  const three = buildProposalTemplateFields(f.proposal, f.project, f.profile, f.team).fields;
+  assert.equal(three.proposal_phase_names, "Schematic Design, Design Development, and Construction Administration");
+});
