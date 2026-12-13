@@ -23,8 +23,8 @@ test("date-only start dates keep their selected calendar day and dotted template
   try {
     for (const zone of ["UTC", "America/New_York", "Pacific/Honolulu", "Pacific/Auckland"]) {
       process.env.TZ = zone;
-      assert.equal(formatProjectStartDate("2026-07-29"), "07.29.2026");
-      assert.equal(formatProjectStartDate("2028-02-29"), "02.29.2028");
+      assert.equal(formatProjectStartDate("2026-07-29"), "July 2026");
+      assert.equal(formatProjectStartDate("2028-02-29"), "February 2028");
     }
     assert.equal(formatProjectStartDate(null), "");
     assert.equal(formatProjectStartDate(undefined), "");

@@ -9,8 +9,15 @@ export const projectStartDateSchema = z.string().trim().refine(value => {
 }, "Enter a valid anticipated start date, or leave it blank.")
   .transform(value => value === "" ? null : value).nullable().optional();
 
+const MONTH_NAMES = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+] as const;
+
 export function formatProjectStartDate(value: string | null | undefined): string {
   if (!value) return "";
-  const [year, month, day] = value.split("-");
-  return `${month}.${day}.${year}`;
+  const [year, month] = value.split("-");
+  const monthName = MONTH_NAMES[Number(month) - 1];
+  if (!monthName || !year) return "";
+  return `${monthName} ${year}`;
 }

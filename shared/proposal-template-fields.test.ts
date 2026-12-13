@@ -12,13 +12,13 @@ test("project start tags are explicit current project dates, not creation or pro
   assert.equal(fields.proj_start, ""); assert.equal(fields.project_start_date, "");
   f.project.anticipatedStartDate = "2026-07-29";
   fields = buildProposalTemplateFields(f.proposal, f.project, f.profile, f.team, now).fields;
-  assert.equal(fields.proj_start, "07.29.2026"); assert.equal(fields.project_start_date, "07.29.2026");
+  assert.equal(fields.proj_start, "July 2026"); assert.equal(fields.project_start_date, "July 2026");
   assert.notEqual(fields.proj_start, fields.proj_created);
   f.project.anticipatedStartDate = "2028-02-29";
-  assert.equal(buildProposalTemplateFields(f.proposal, f.project, f.profile, f.team, now).fields.proj_start, "02.29.2028");
+  assert.equal(buildProposalTemplateFields(f.proposal, f.project, f.profile, f.team, now).fields.proj_start, "February 2028");
   const custom = buildProposalTemplateFields(f.proposal, f.project, f.profile, f.team, now, ["proj_start"]);
   assert(!Object.hasOwn(custom.fields, "proj_start")); assert(custom.aliasConflicts?.includes("proj_start"));
-  assert.equal(custom.fields.project_start_date, "02.29.2028");
+  assert.equal(custom.fields.project_start_date, "February 2028");
   f.project.anticipatedStartDate = null;
   assert.equal(buildProposalTemplateFields(f.proposal, f.project, f.profile, f.team, now).fields.proj_start, "");
 });
