@@ -127,12 +127,37 @@ export default function Home() {
     return mergeProposalValues(sourceFieldValues, personalValues);
   }, [returnContext?.type, sourceFieldValues, fieldValues]);
 
+  const canBindProposalScope = returnContext?.type === "proposal" && activeProposalFields?.scope !== undefined;
+  const hasProposalScopeBinding = Array.from(tagMappings.values()).some(mapping =>
+    (mapping as TagMapping & { builtinContent?: string }).builtinContent === "proposal_scope"
+  );
+  const scopeMarkup = canBindProposalScope && hasProposalScopeBinding ? activeProposalFields?.scope?.html ?? "" : "";
+
+  const enhancedTemplate = useMemo<ParsedTemplate | null>(() => {
+    if (!selectedTemplate) return null;
+    const scopeFieldNames = Array.from(scopeMarkup.matchAll(/\{\{\s*([^{}]+?)\s*\}\}/g), match => match[1].trim())
+      .filter(Boolean);
+    const customNames = Array.from(new Set([...customFieldTags, ...scopeFieldNames]))
+      .filter(name => !selectedTemplate.allTags.some(tag => tag.name === name && tag.tagType === "field"));
+    const customTags = customNames.map(name => ({
+      type: 'custom',
+      name,
+      tagType: 'field' as TagType,
+      startIndex: -1,
+      endIndex: -1,
+    }));
+    return {
+      ...selectedTemplate,
+      allTags: [...selectedTemplate.allTags, ...customTags],
+    };
+  }, [selectedTemplate, scopeMarkup, customFieldTags]);
+
   useEffect(() => {
-    if (!selectedTemplate || !activeSourceFields) return;
+    if (!enhancedTemplate || !activeSourceFields) return;
     setTagMappings(current => {
-      return autoMapProposalFields(selectedTemplate.allTags, current, activeSourceFields);
+      return autoMapProposalFields(enhancedTemplate.allTags, current, activeSourceFields);
     });
-  }, [selectedTemplate, activeSourceFields]);
+  }, [enhancedTemplate, activeSourceFields]);
 
   useEffect(() => {
     if (!selectedTemplate || returnContext?.type !== "proposal") return;
@@ -164,11 +189,11 @@ export default function Home() {
   }, [selectedTemplate, returnContext?.type, returnContext?.id, activeProposalFields?.scope]);
 
   useEffect(() => {
-    if (!selectedTemplate || returnContext?.type === "proposal") return;
+    if (!enhancedTemplate || returnContext?.type === "proposal") return;
     setTagMappings(current =>
-      autoMapBuiltinAliases(selectedTemplate.allTags, current, projectedBuiltinFieldValues(fieldValues))
+      autoMapBuiltinAliases(enhancedTemplate.allTags, current, projectedBuiltinFieldValues(fieldValues))
     );
-  }, [selectedTemplate, returnContext?.type, fieldValues]);
+  }, [enhancedTemplate, returnContext?.type, fieldValues]);
 
   const handleTemplateSelect = (template: ParsedTemplate) => {
     scopeAutoMappedRef.current = null;
@@ -180,10 +205,6 @@ export default function Home() {
     setSelectedTagType(null);
     setCustomFieldTags([]);
   };
-  const canBindProposalScope = returnContext?.type === "proposal" && activeProposalFields?.scope !== undefined;
-  const hasProposalScopeBinding = Array.from(tagMappings.values()).some(mapping =>
-    (mapping as TagMapping & { builtinContent?: string }).builtinContent === "proposal_scope"
-  );
 
   const handleAddCustomField = (fieldName: string) => {
     const existsInTemplate = selectedTemplate?.allTags.some(
@@ -193,28 +214,6 @@ export default function Home() {
       setCustomFieldTags([...customFieldTags, fieldName]);
     }
   };
-
-  const getEnhancedTemplate = (): ParsedTemplate | null => {
-    if (!selectedTemplate) return null;
-    const scopeMarkup = canBindProposalScope && hasProposalScopeBinding ? activeProposalFields?.scope?.html ?? "" : "";
-    const scopeFieldNames = Array.from(scopeMarkup.matchAll(/\{\{\s*([^{}]+?)\s*\}\}/g), match => match[1].trim())
-      .filter(Boolean);
-    const customNames = Array.from(new Set([...customFieldTags, ...scopeFieldNames]))
-      .filter(name => !selectedTemplate.allTags.some(tag => tag.name === name && tag.tagType === "field"));
-    const customTags = customNames.map(name => ({
-      type: 'custom',
-      name,
-      tagType: 'field' as TagType,
-      startIndex: -1,
-      endIndex: -1,
-    }));
-    return {
-      ...selectedTemplate,
-      allTags: [...selectedTemplate.allTags, ...customTags],
-    };
-  };
-
-  const enhancedTemplate = getEnhancedTemplate();
 
   const handleSectionReorder = (newOrder: string[]) => {
     setSectionOrder(newOrder);
