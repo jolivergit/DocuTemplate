@@ -27,6 +27,17 @@ export function scheduleStructureRequests(index: number, rows: number, columns: 
       },
       fields: "backgroundColor,contentAlignment,paddingTop,paddingBottom,paddingLeft,paddingRight,borderTop,borderBottom,borderLeft,borderRight",
     } },
+    { updateTableRowStyle: {
+      tableStartLocation: location,
+      tableRowStyle: { preventOverflow: true },
+      fields: "preventOverflow",
+    } },
+    { updateTableRowStyle: {
+      tableStartLocation: location,
+      rowIndices: [0, 1],
+      tableRowStyle: { tableHeader: true },
+      fields: "tableHeader",
+    } },
     ...Array.from({ length: columns }, (_, column): docs_v1.Schema$Request => ({
       updateTableColumnProperties: {
         tableStartLocation: location, columnIndices: [column],
@@ -54,7 +65,9 @@ export function scheduleTextRequests(cells: ScheduleCellText[], rows: number): d
       { updateParagraphStyle: { range, paragraphStyle: {
         alignment: cell.column === 0 ? "START" : "CENTER",
         spaceAbove: { magnitude: 0, unit: "PT" }, spaceBelow: { magnitude: 0, unit: "PT" },
-      }, fields: "alignment,spaceAbove,spaceBelow" } },
+        keepLinesTogether: true,
+        keepWithNext: cell.row < rows - 1,
+      }, fields: "alignment,spaceAbove,spaceBelow,keepLinesTogether,keepWithNext" } },
     ];
   });
 }

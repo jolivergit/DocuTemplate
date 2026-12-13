@@ -226,6 +226,9 @@ test("schedule formatting matches grouped headers and merged footer without high
     assert(Math.abs(widths.reduce((sum, width) => sum + width, 0) - 468) < 0.001);
     const cellStyle = requests.find(request => request.updateTableCellStyle)?.updateTableCellStyle?.tableCellStyle;
     assert.equal(cellStyle?.contentAlignment, "MIDDLE");
+    const rowStyles = requests.flatMap(request => request.updateTableRowStyle ? [request.updateTableRowStyle] : []);
+    assert(rowStyles.some(style => !style.rowIndices && style.tableRowStyle?.preventOverflow === true));
+    assert(rowStyles.some(style => JSON.stringify(style.rowIndices) === "[0,1]" && style.tableRowStyle?.tableHeader === true));
   }
   const styles = scheduleTextRequests([
     { index: 20, row: 0, column: 0, text: "Process Phase" },
@@ -236,6 +239,9 @@ test("schedule formatting matches grouped headers and merged footer without high
   assert.deepEqual(text.map(style => style.textStyle!.bold), [true, false, true]);
   assert.equal(text[1].range!.startIndex, 43, "later styling accounts for earlier inserted text");
   assert(text.every(style => style.fields!.includes("backgroundColor") && !style.textStyle!.backgroundColor), "reset any inherited highlight");
+  const paragraphs = styles.flatMap(request => request.updateParagraphStyle ? [request.updateParagraphStyle] : []);
+  assert(paragraphs.every(style => style.paragraphStyle?.keepLinesTogether === true));
+  assert.deepEqual(paragraphs.map(style => style.paragraphStyle?.keepWithNext), [true, true, false]);
 });
 
 test("schedule requires Standard source before copy, while custom same-name fields remain ordinary", async () => {
