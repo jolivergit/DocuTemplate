@@ -224,6 +224,8 @@ test("schedule formatting matches grouped headers and merged footer without high
     }
     const widths = requests.flatMap(request => request.updateTableColumnProperties ? [request.updateTableColumnProperties.tableColumnProperties!.width!.magnitude!] : []);
     assert(Math.abs(widths.reduce((sum, width) => sum + width, 0) - 468) < 0.001);
+    const cellStyle = requests.find(request => request.updateTableCellStyle)?.updateTableCellStyle?.tableCellStyle;
+    assert.equal(cellStyle?.contentAlignment, "MIDDLE");
   }
   const styles = scheduleTextRequests([
     { index: 20, row: 0, column: 0, text: "Process Phase" },

@@ -21,7 +21,7 @@ export function scheduleStructureRequests(index: number, rows: number, columns: 
       tableStartLocation: location,
       tableCellStyle: {
         backgroundColor: { color: { rgbColor: { red: 1, green: 1, blue: 1 } } },
-        contentAlignment: "CENTER", paddingTop: { magnitude: 5, unit: "PT" },
+        contentAlignment: "MIDDLE", paddingTop: { magnitude: 5, unit: "PT" },
         paddingBottom: { magnitude: 5, unit: "PT" }, paddingLeft: { magnitude: 6, unit: "PT" }, paddingRight: { magnitude: 6, unit: "PT" },
         borderTop: border, borderBottom: border, borderLeft: border, borderRight: border,
       },
