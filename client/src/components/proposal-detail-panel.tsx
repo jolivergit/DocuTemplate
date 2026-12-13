@@ -478,8 +478,8 @@ export function ProposalDetailPanel({ proposal, leadId, projectName, onBack, onD
                 </div>
               )}
               {!isAdditionalServices && (
-                <div>
-                  <span className="text-xs text-muted-foreground mr-1.5">Est. reimbursable</span>
+                <div className="inline-flex items-baseline gap-1.5">
+                  <span className="text-xs text-muted-foreground">Est. reimbursable exp.</span>
                   <span className="text-sm font-medium tabular-nums">{formatReimbursableEstimate(proposal.estimatedReimbursableExpenses) || "Not set"}</span>
                 </div>
               )}

@@ -169,7 +169,7 @@ function TagItem({
     <div
       onClick={() => onTagClick(tagName, tagType)}
       className={`w-full p-3 rounded-lg border text-left transition-all hover-elevate active-elevate-2 cursor-pointer ${
-        isSelected ? 'border-primary bg-accent/50' : ''
+        isSelected ? 'border-foreground bg-muted/80 ring-1 ring-foreground/25' : ''
       }`}
       data-testid={`button-tag-${testIdSuffix}`}
     >

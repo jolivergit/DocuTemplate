@@ -1,17 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useIsMutating, useQuery } from "@tanstack/react-query";
+import { useIsMutating, useMutation, useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { ChevronDown, ExternalLink, FileText, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ProposalDetailPanel } from "@/components/proposal-detail-panel";
 import { ProposalFormDialog } from "@/components/proposal-form-dialog";
 import { AdditionalServicesFormDialog } from "@/components/additional-services-form-dialog";
 import { loadProposalDocument } from "@/components/proposal-document-helper";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 import { formatCurrencyOrDash } from "@/lib/utils";
-import type { ProposalWithPhases, ProposalStatus } from "@shared/schema";
+import { PROPOSAL_STATUSES, type ProposalWithPhases, type ProposalStatus } from "@shared/schema";
 
 const STATUS_CLASS: Record<ProposalStatus, string> = {
   Draft: "bg-muted text-muted-foreground",
@@ -25,7 +27,40 @@ export function ProposalsTab({ leadId, projectName, onDirtyChange, guardedDirty 
   leadId: number; projectName: string; onDirtyChange?: (dirty: boolean) => void; guardedDirty?: boolean;
 }) {
   const [, setLocation] = useLocation();
+  const { toast } = useToast();
   const proposalSaving = useIsMutating({ mutationKey: ["project-proposal-save", leadId] }) > 0;
+  const [updatingStatusId, setUpdatingStatusId] = useState<string | null>(null);
+  const statusMutation = useMutation({
+    mutationFn: async ({ proposal, nextStatus }: { proposal: ProposalWithPhases; nextStatus: ProposalStatus }) => {
+      if (nextStatus === "Signed") {
+        await apiRequest("POST", `/api/proposals/${proposal.id}/sign`);
+      } else if (nextStatus === "Declined") {
+        await apiRequest("POST", `/api/proposals/${proposal.id}/decline`);
+      } else {
+        const body: Record<string, unknown> = { status: nextStatus };
+        if (nextStatus === "Sent" && !proposal.dateSent) body.dateSent = new Date().toISOString();
+        await apiRequest("PATCH", `/api/proposals/${proposal.id}`, body);
+      }
+      return { proposal, nextStatus };
+    },
+    onMutate: ({ proposal }) => setUpdatingStatusId(String(proposal.id)),
+    onSuccess: ({ proposal, nextStatus }) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/leads", leadId, "proposals"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/leads", leadId] });
+      queryClient.invalidateQueries({ queryKey: ["/api/leads"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/proposals", proposal.id, "events"] });
+      toast({
+        title: `Status updated to ${nextStatus}`,
+        description: nextStatus === "Signed" && proposal.proposalType !== "Additional Services"
+          ? "Project moved to Active Project."
+          : undefined,
+      });
+    },
+    onError: (err: Error) => {
+      toast({ title: "Could not update status", description: err.message, variant: "destructive" });
+    },
+    onSettled: () => setUpdatingStatusId(null),
+  });
   const [showNew, setShowNew] = useState<"standard" | "additional" | null>(null);
   const newEditorRef = useRef(showNew);
   newEditorRef.current = showNew;
@@ -142,7 +177,34 @@ export function ProposalsTab({ leadId, projectName, onDirtyChange, guardedDirty 
             <div className="col-start-1 row-start-1 flex min-w-0 items-center gap-2">
               <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
               <span className="truncate text-sm font-medium">{proposal.name}</span>
-              <Badge variant="secondary" className={`shrink-0 text-[10px] ${STATUS_CLASS[proposal.status as ProposalStatus] || ""}`}>{proposal.status}</Badge>
+              <Select
+                value={proposal.status}
+                onValueChange={(value) => {
+                  const nextStatus = value as ProposalStatus;
+                  if (nextStatus === proposal.status) return;
+                  statusMutation.mutate({ proposal, nextStatus });
+                }}
+                disabled={proposalSaving || reviewBusy || !!preparation || updatingStatusId === String(proposal.id)}
+              >
+                <SelectTrigger
+                  aria-label={`Status for ${proposal.name}`}
+                  data-testid={`select-proposal-status-${proposal.id}`}
+                  className={`h-6 w-auto shrink-0 gap-1 rounded-md border-0 px-2 py-0 text-[11px] font-medium shadow-none focus:ring-1 ${STATUS_CLASS[proposal.status as ProposalStatus] || ""}`}
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {PROPOSAL_STATUSES.map((status) => {
+                    const isIssued = ["Sent", "Signed", "Declined"].includes(proposal.status);
+                    const lockedBackToDraft = isIssued && (status === "Draft" || status === "Revision");
+                    return (
+                      <SelectItem key={status} value={status} disabled={lockedBackToDraft} className="text-xs">
+                        {status}
+                      </SelectItem>
+                    );
+                  })}
+                </SelectContent>
+              </Select>
             </div>
             <span className="col-span-2 col-start-1 row-start-2 text-xs text-muted-foreground sm:col-span-1 sm:col-start-2 sm:row-start-1">{proposal.proposalType === "Additional Services" ? "Additional Services" : "Proposal"} · {new Date(proposal.dateSent || proposal.createdAt).toLocaleDateString()}</span>
             <span className="col-start-2 row-start-1 whitespace-nowrap text-right text-sm tabular-nums sm:col-start-3">{amount > 0 ? formatCurrencyOrDash(amount.toFixed(2)) : "—"}</span>

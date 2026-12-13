@@ -202,10 +202,10 @@ export function ContentLibrary({
       </div>
 
       {selectedTag && (
-        <div className="px-4 py-2 bg-accent/50 border-b flex-shrink-0">
-          <p className="text-xs text-muted-foreground" data-testid="text-selected-tag-hint">
+        <div className="px-4 py-2 bg-muted/70 border-b flex-shrink-0">
+          <p className="text-xs text-foreground/80" data-testid="text-selected-tag-hint">
             Select {selectedTagType === 'field' ? 'a field' : 'content'} to map to{' '}
-            <code className="font-mono font-medium text-foreground">
+            <code className="font-mono font-semibold text-foreground">
               {selectedTagType === 'field' ? `{{${selectedTag}}}` : `<<${selectedTag}>>`}
             </code>
           </p>
