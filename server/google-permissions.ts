@@ -67,6 +67,10 @@ export function googleErrorResponse(error: unknown): { status: number; body: { e
 
 export function sendGoogleError(res: Response, error: unknown) {
   const result = googleErrorResponse(error);
+  if (result.status >= 500) {
+    const e = error as { message?: string; response?: { status?: number; data?: unknown } };
+    console.error("[google-api-error]", e?.response?.status ?? "", e?.message ?? error, e?.response?.data ?? "");
+  }
   res.status(result.status).json(result.body);
 }
 

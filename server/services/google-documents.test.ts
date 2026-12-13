@@ -163,6 +163,54 @@ test("schedule table aliases render consultant columns, retain evidence and neve
   }
 });
 
+test("schedule table populates merged head cells accurately when Google Docs keeps merged-away cells in tableCells and shifts table startIndex", async () => {
+  const requests: any[] = [];
+  let dimensions = { rows: 0, columns: 0 };
+  const merges: any[] = [];
+  const actualTableStart = 15; // Not tagLocation.startIndex + 1 (which would be 11)
+  const docs = { documents: {
+    batchUpdate: async ({ requestBody }: any) => {
+      requests.push(...requestBody.requests);
+      for (const request of requestBody.requests) if (request.insertTable) dimensions = request.insertTable;
+      for (const request of requestBody.requests) if (request.mergeTableCells) {
+        assert.equal(request.mergeTableCells.tableRange.tableCellLocation.tableStartLocation.index, actualTableStart);
+        merges.push(request.mergeTableCells.tableRange);
+      }
+      return { data: {} };
+    },
+    get: async () => ({ data: { body: { content: [
+      { paragraph: { elements: [{ startIndex: 10, textRun: { content: "{{schedule_table}}" } }] } },
+      ...(dimensions.rows > 0 ? [{ startIndex: actualTableStart, table: { tableRows: Array.from({ length: dimensions.rows }, (_, row) => ({
+        // Real Google Docs API retains all columns in tableCells even after mergeTableCells,
+        // with merged-away cells having empty content.
+        tableCells: Array.from({ length: dimensions.columns }, (_, col) => {
+          const covering = merges.find(range => {
+            const head = range.tableCellLocation;
+            return row >= head.rowIndex && row < head.rowIndex + range.rowSpan &&
+              col >= head.columnIndex && col < head.columnIndex + range.columnSpan;
+          });
+          const isMergedAway = covering && (row !== covering.tableCellLocation.rowIndex || col !== covering.tableCellLocation.columnIndex);
+          return {
+            tableCellStyle: { rowSpan: isMergedAway ? 1 : (covering?.rowSpan || 1), columnSpan: isMergedAway ? 1 : (covering?.columnSpan || 1) },
+            content: isMergedAway ? [] : [{ startIndex: 100 + row * 100 + col * 3, paragraph: { elements: [{ startIndex: 100 + row * 100 + col * 3, textRun: { content: "\n" } }] } }],
+          };
+        }),
+      })) } }] : []),
+    ] } } }),
+  } } as unknown as docs_v1.Docs;
+  const drive = { files: { copy: async () => ({ data: { id: "schedule-copy-real" } }) } } as unknown as drive_v3.Drive;
+  const rows = [
+    { phaseId: "a", phase: "Schematic Design", timeline: "5 weeks", consultant: "Interior Design", feeType: "Fixed", amount: "5000" },
+    { phaseId: "b", phase: "Design Development", timeline: "6 wks", consultant: "Interior Design", feeType: "Fixed", amount: "4378" },
+    { phaseId: "b", phase: "Design Development", timeline: "6 wks", consultant: "Architecture", feeType: "Fixed", amount: "1234" },
+  ];
+  await generateDocument("sample", { templateId: "original", templateName: "Example", outputName: "Example", sectionOrder: [],
+    tagMappings: [{ tagName: "schedule_table", tagType: "field", fieldValueId: `${PROPOSAL_SOURCE_FIELD_PREFIX}schedule_table`, customContent: null, snippetId: null }],
+  }, docs, drive, { schedule_table: "", _proposal_phases_json: JSON.stringify(rows), project_general_timeline: "9 months" });
+  const insertedTexts = requests.flatMap(request => request.insertText ? [request.insertText.text] : []).sort();
+  assert.deepEqual(insertedTexts, buildScheduleTable(rows, "9 months").flat().filter(Boolean).sort());
+});
+
 test("schedule formatting matches grouped headers and merged footer without highlights", () => {
   for (const consultants of [1, 2, 4]) {
     const columns = consultants + 2;

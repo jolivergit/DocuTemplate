@@ -323,13 +323,33 @@ export async function insertPhaseTable(
     },
   });
 
+  const findInsertedTable = (content: docs_v1.Schema$StructuralElement[]) => {
+    const candidates = content.filter(
+      (element) =>
+        element.table &&
+        element.startIndex != null &&
+        (element.table.tableRows?.length || 0) === numTableRows,
+    );
+    return (
+      candidates.find((element) => element.startIndex === tagLocation.startIndex + 1) ||
+      candidates.find((element) => (element.startIndex ?? 0) >= tagLocation.startIndex) ||
+      candidates[0]
+    );
+  };
+
+  let insertedTableStartIndex: number | null = null;
   if (layout === "schedule") {
+    const afterInsertDoc = await docs.documents.get({ documentId: docId });
+    const insertedTable = findInsertedTable(afterInsertDoc.data.body?.content || []);
+    if (!insertedTable || insertedTable.startIndex == null) {
+      throw new Error("Could not locate the inserted schedule table.");
+    }
+    insertedTableStartIndex = insertedTable.startIndex;
     const style = docSnap.data.documentStyle;
     const width = (style?.pageSize?.width?.magnitude || 612)
       - (style?.marginLeft?.magnitude ?? 72) - (style?.marginRight?.magnitude ?? 72);
-    // Docs inserts a newline before the table, so its start is insertion index + 1.
     await docs.documents.batchUpdate({ documentId: docId, requestBody: {
-      requests: scheduleStructureRequests(tagLocation.startIndex + 1, numTableRows, numTableCols, width),
+      requests: scheduleStructureRequests(insertedTableStartIndex, numTableRows, numTableCols, width),
     } });
   }
 
@@ -341,15 +361,23 @@ export async function insertPhaseTable(
   for (const element of tableDocContent) {
     if (element.table) {
       const rows = element.table.tableRows || [];
-      if (layout === "schedule" ? element.startIndex === tagLocation.startIndex + 1
+      if (layout === "schedule"
+        ? (insertedTableStartIndex != null ? element.startIndex === insertedTableStartIndex : element.startIndex === tagLocation.startIndex + 1)
         : rows.length === numTableRows && (rows[0]?.tableCells?.length || 0) === numTableCols) {
         foundTable = true;
         const occupied = new Set<string>();
         for (let rowIdx = 0; rowIdx < rows.length; rowIdx++) {
           const cells = rows[rowIdx].tableCells || [];
+          const hasAllGridCells = cells.length === numTableCols;
           let colIdx = 0;
-          for (const cell of cells) {
-            while (occupied.has(`${rowIdx}:${colIdx}`)) colIdx++;
+          for (let cellPos = 0; cellPos < cells.length; cellPos++) {
+            const cell = cells[cellPos];
+            if (hasAllGridCells) {
+              colIdx = cellPos;
+              if (occupied.has(`${rowIdx}:${colIdx}`)) continue;
+            } else {
+              while (occupied.has(`${rowIdx}:${colIdx}`)) colIdx++;
+            }
             const colSpan = cell.tableCellStyle?.columnSpan || 1, rowSpan = cell.tableCellStyle?.rowSpan || 1;
             for (let r = 0; r < rowSpan; r++) for (let c = 0; c < colSpan; c++) occupied.add(`${rowIdx + r}:${colIdx + c}`);
             const cellContent = cell.content || [];
@@ -361,7 +389,7 @@ export async function insertPhaseTable(
                 cellInsertions.push({ index, text, row: rowIdx, column: colIdx });
               }
             }
-            colIdx += colSpan;
+            if (!hasAllGridCells) colIdx += colSpan;
           }
         }
         break;
