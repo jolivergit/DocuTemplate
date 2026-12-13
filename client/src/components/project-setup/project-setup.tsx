@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useIsMutating, useMutation, useQuery } from "@tanstack/react-query";
 import { ArrowRight, ChevronDown, ChevronUp, Users, Building2, Layers3 } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -20,7 +20,13 @@ import { formatReimbursableEstimate, reimbursableEstimateSchema } from "@shared/
 import { formatProjectStartDate, projectStartDateSchema } from "@shared/project-start-date";
 import { ProjectStartDateInput } from "./project-start-date-input";
 
-type Props = { lead: LeadWithCompanies; workDirty?: boolean; onDirtyChange?: (dirty: boolean) => void };
+type Props = {
+  lead: LeadWithCompanies;
+  workDirty?: boolean;
+  setupDisabled?: boolean;
+  documentsPanel?: ReactNode;
+  onDirtyChange?: (dirty: boolean) => void;
+};
 type IdentityDraft = {
   projectName: string;
   description: string;
@@ -57,7 +63,7 @@ const optionsKey = (id: number) => ["/api/leads", id, "setup-options"];
 const workKey = (id: number) => ["/api/leads", id, "work"];
 const inputClass = "h-10 w-full rounded-md border border-input bg-background px-3 text-sm";
 
-export function ProjectSetup({ lead, workDirty = false, onDirtyChange }: Props) {
+export function ProjectSetup({ lead, workDirty = false, setupDisabled = false, documentsPanel, onDirtyChange }: Props) {
   const [identity, setIdentity] = useState(() => identityFrom(lead));
   const [identityBase, setIdentityBase] = useState(() => ({ value: identityFrom(lead), version: lead.setupVersion }));
   const [identityOpen, setIdentityOpen] = useState(!lead.setupComplete);
@@ -199,6 +205,7 @@ export function ProjectSetup({ lead, workDirty = false, onDirtyChange }: Props) 
 
   return (
     <>
+    <fieldset disabled={setupDisabled} className="m-0 min-w-0 border-0 p-0">
     <section className="overflow-hidden rounded-xl border bg-card" aria-label="Project details">
       <ProjectContextHeader
         projectName={lead.projectName}
@@ -329,24 +336,30 @@ export function ProjectSetup({ lead, workDirty = false, onDirtyChange }: Props) 
       )}
       </div>
     </section>
-    <section id="project-phases" className="overflow-hidden rounded-xl border bg-card" aria-labelledby={`project-phases-heading-${id}`}>
-        <ProjectSectionHeader
-          headingId={`project-phases-heading-${id}`}
-          title="Phases"
-          summary={<p className="line-clamp-2">{work ? phaseSectionSummary(work.phases) : workError ? "Phases unavailable" : "Loading phases…"}</p>}
-          expanded={phasesExpanded}
-          controlsId={`project-phases-content-${id}`}
-          onToggle={() => setPhasesExpanded(value => !value)}
-        />
-      <div id={`project-phases-content-${id}`} hidden={!phasesExpanded} className="border-t px-4 py-4 sm:px-6">
-        <PhaseTimelineEditor showHeading={false} leadId={id} generalTimeline={lead.generalTimeline ?? ""} version={lead.setupVersion} phases={work?.phases ?? []} work={work} workLoading={workLoading} workError={workError} disabled={teamSaving} onRetryWork={() => void refetchWork()} onDirtyChange={dirty => setSectionDirty(current => current.phases === dirty ? current : { ...current, phases: dirty })} />
-        {!lead.setupComplete && team?.canManage && <div className="mt-4 flex justify-end border-t pt-3">
-          <Button size="sm" onClick={() => completeSetup.mutate()} disabled={!canComplete || hasUnsaved || setupMutationPending}>
-            {completeSetup.isPending ? "Finishing…" : <>Finish setup <ArrowRight className="ml-2 h-4 w-4" /></>}
-          </Button>
-        </div>}
-      </div>
-    </section>
+    </fieldset>
+    <div className={documentsPanel ? "grid gap-5 lg:grid-cols-2 lg:items-start" : undefined}>
+      <fieldset disabled={setupDisabled} className="m-0 min-w-0 border-0 p-0">
+        <section id="project-phases" className="overflow-hidden rounded-xl border bg-card" aria-labelledby={`project-phases-heading-${id}`}>
+          <ProjectSectionHeader
+            headingId={`project-phases-heading-${id}`}
+            title="Phases"
+            summary={<p className="line-clamp-2">{work ? phaseSectionSummary(work.phases) : workError ? "Phases unavailable" : "Loading phases…"}</p>}
+            expanded={phasesExpanded}
+            controlsId={`project-phases-content-${id}`}
+            onToggle={() => setPhasesExpanded(value => !value)}
+          />
+          <div id={`project-phases-content-${id}`} hidden={!phasesExpanded} className="border-t px-4 py-4 sm:px-6">
+            <PhaseTimelineEditor showHeading={false} leadId={id} generalTimeline={lead.generalTimeline ?? ""} version={lead.setupVersion} phases={work?.phases ?? []} work={work} workLoading={workLoading} workError={workError} disabled={teamSaving} onRetryWork={() => void refetchWork()} onDirtyChange={dirty => setSectionDirty(current => current.phases === dirty ? current : { ...current, phases: dirty })} />
+            {!lead.setupComplete && team?.canManage && <div className="mt-4 flex justify-end border-t pt-3">
+              <Button size="sm" onClick={() => completeSetup.mutate()} disabled={!canComplete || hasUnsaved || setupMutationPending}>
+                {completeSetup.isPending ? "Finishing…" : <>Finish setup <ArrowRight className="ml-2 h-4 w-4" /></>}
+              </Button>
+            </div>}
+          </div>
+        </section>
+      </fieldset>
+      {documentsPanel}
+    </div>
     </>
   );
 }

@@ -77,50 +77,56 @@ export default function ProjectDetailPage({ params }: Props) {
         </div>
 
         {supportDirty && isProject && <p role="status" className="rounded-md border border-amber-500/30 bg-amber-50/60 px-4 py-3 text-sm text-amber-900 dark:bg-amber-950/20 dark:text-amber-100">Save or cancel the current financial edit before changing project setup.</p>}
-        <fieldset disabled={supportDirty && isProject} className="m-0 min-w-0 border-0 p-0">
-          <div id="project-setup" className="space-y-5"><ProjectSetup lead={lead} workDirty={workDirty || supportDirty} onDirtyChange={setSetupDirty} /></div>
-        </fieldset>
+        <div id="project-setup" className="space-y-5">
+          <ProjectSetup
+            lead={lead}
+            workDirty={workDirty || supportDirty}
+            setupDisabled={supportDirty && isProject}
+            onDirtyChange={setSetupDirty}
+            documentsPanel={
+              <section id="project-supporting-records" className="scroll-mt-5 overflow-hidden rounded-xl border bg-card min-w-0">
+                <ProjectSectionHeader
+                  title="Documents & billing"
+                  summary={isProject ? "Documents · Time & expenses · Invoices" : "Documents"}
+                  expanded={docsExpanded}
+                  controlsId="project-supporting-records-body"
+                  onToggle={() => setDocsOpen((open) => !open)}
+                  disabled={supportDirty}
+                  className={docsExpanded ? "border-b" : ""}
+                />
+                <div id="project-supporting-records-body" hidden={!docsExpanded}>
+                  <fieldset disabled={teamSaving} aria-busy={teamSaving} className="m-0 min-w-0 border-0 p-0">
+                    <details id="project-proposals" className="group border-b scroll-mt-5">
+                      <summary className="flex cursor-pointer list-none items-center gap-1 pl-2 pr-4 py-4 marker:hidden sm:pl-2 sm:pr-6">
+                        <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground transition-transform -rotate-90 group-open:rotate-0" />
+                        <span className="text-sm font-semibold">Documents</span>
+                      </summary>
+                      <div className="px-4 pb-5 sm:px-6"><ProposalsTab leadId={leadId} projectName={lead.projectName} onDirtyChange={setProposalDirty} guardedDirty={guardedDirty} /></div>
+                    </details>
+                    {(isProject || timeDirty) && <details id="project-time-expenses" className="group border-b scroll-mt-5">
+                      <summary className="flex cursor-pointer list-none items-center gap-1 pl-2 pr-4 py-4 marker:hidden sm:pl-2 sm:pr-6">
+                        <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground transition-transform -rotate-90 group-open:rotate-0" />
+                        <span><span className="block text-sm font-semibold">Time & expenses</span>{!isProject && <span className="mt-1 block text-xs text-muted-foreground">Stage changed · draft is preserved; restore Active Project or Completed to save.</span>}</span>
+                      </summary>
+                      <div className="px-4 pb-5 sm:px-6"><TimeExpensesTab leadId={leadId} onDirtyChange={setTimeDirty} guardedDirty={guardedDirty} billingAllowed={isProject} /></div>
+                    </details>}
+                    {(isProject || invoiceDirty) && <details id="project-invoices" className="group scroll-mt-5">
+                      <summary className="flex cursor-pointer list-none items-center gap-1 pl-2 pr-4 py-4 marker:hidden sm:pl-2 sm:pr-6">
+                        <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground transition-transform -rotate-90 group-open:rotate-0" />
+                        <span><span className="block text-sm font-semibold">Invoices</span>{!isProject && <span className="mt-1 block text-xs text-muted-foreground">Stage changed · existing billing draft is preserved until Active Project or Completed is restored.</span>}</span>
+                      </summary>
+                      <div className="px-4 pb-5 sm:px-6"><InvoicesTab leadId={leadId} lead={lead} onDirtyChange={setInvoiceDirty} guardedDirty={guardedDirty} billingAllowed={isProject} /></div>
+                    </details>}
+                  </fieldset>
+                </div>
+              </section>
+            }
+          />
+        </div>
         {exitNotice && <p role="status" className="rounded-md border bg-muted/60 px-4 py-3 text-sm">{exitNotice}</p>}
         <fieldset disabled={teamSaving} aria-busy={teamSaving} className="m-0 min-w-0 border-0 p-0">
           <ProjectWorkWorkspace leadId={leadId} onDirtyChange={setWorkDirty} />
         </fieldset>
-
-        <section id="project-supporting-records" className="scroll-mt-5 overflow-hidden rounded-xl border bg-card">
-          <ProjectSectionHeader
-            title="Documents & billing"
-            summary={isProject ? "Documents · Time & expenses · Invoices" : "Documents"}
-            expanded={docsExpanded}
-            controlsId="project-supporting-records-body"
-            onToggle={() => setDocsOpen((open) => !open)}
-            disabled={supportDirty}
-            className={docsExpanded ? "border-b" : ""}
-          />
-          <div id="project-supporting-records-body" hidden={!docsExpanded}>
-            <fieldset disabled={teamSaving} aria-busy={teamSaving} className="m-0 min-w-0 border-0 p-0">
-              <details id="project-proposals" className="group border-b scroll-mt-5">
-                <summary className="flex cursor-pointer list-none items-center gap-1 pl-2 pr-4 py-4 marker:hidden sm:pl-2 sm:pr-6">
-                  <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground transition-transform -rotate-90 group-open:rotate-0" />
-                  <span className="text-sm font-semibold">Documents</span>
-                </summary>
-                <div className="px-4 pb-5 sm:px-6"><ProposalsTab leadId={leadId} projectName={lead.projectName} onDirtyChange={setProposalDirty} guardedDirty={guardedDirty} /></div>
-              </details>
-              {(isProject || timeDirty) && <details id="project-time-expenses" className="group border-b scroll-mt-5">
-                <summary className="flex cursor-pointer list-none items-center gap-1 pl-2 pr-4 py-4 marker:hidden sm:pl-2 sm:pr-6">
-                  <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground transition-transform -rotate-90 group-open:rotate-0" />
-                  <span><span className="block text-sm font-semibold">Time & expenses</span>{!isProject && <span className="mt-1 block text-xs text-muted-foreground">Stage changed · draft is preserved; restore Active Project or Completed to save.</span>}</span>
-                </summary>
-                <div className="px-4 pb-5 sm:px-6"><TimeExpensesTab leadId={leadId} onDirtyChange={setTimeDirty} guardedDirty={guardedDirty} billingAllowed={isProject} /></div>
-              </details>}
-              {(isProject || invoiceDirty) && <details id="project-invoices" className="group scroll-mt-5">
-                <summary className="flex cursor-pointer list-none items-center gap-1 pl-2 pr-4 py-4 marker:hidden sm:pl-2 sm:pr-6">
-                  <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground transition-transform -rotate-90 group-open:rotate-0" />
-                  <span><span className="block text-sm font-semibold">Invoices</span>{!isProject && <span className="mt-1 block text-xs text-muted-foreground">Stage changed · existing billing draft is preserved until Active Project or Completed is restored.</span>}</span>
-                </summary>
-                <div className="px-4 pb-5 sm:px-6"><InvoicesTab leadId={leadId} lead={lead} onDirtyChange={setInvoiceDirty} guardedDirty={guardedDirty} billingAllowed={isProject} /></div>
-              </details>}
-            </fieldset>
-          </div>
-        </section>
       </div>
 
       <AlertDialog open={showDelete} onOpenChange={setShowDelete}>
