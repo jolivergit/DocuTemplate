@@ -30,7 +30,7 @@ export function HoursEntriesSection({ hoursRows, hoursSubtotal, onAdd, onUpdate,
       ) : (
         <div className="divide-y">
           {hoursRows.map((h) => (
-            <div key={h.id} className="grid grid-cols-1 gap-3 px-4 py-3 sm:grid-cols-[100px_minmax(0,1fr)_80px_90px_36px] sm:items-start">
+            <div key={h.id} className="grid grid-cols-1 gap-3 px-4 py-3 sm:grid-cols-[148px_minmax(0,1fr)_80px_90px_36px] sm:items-start">
               <div className="space-y-1">
                 <Label className="text-xs">Date</Label>
                 <Input
