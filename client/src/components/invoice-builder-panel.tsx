@@ -208,17 +208,23 @@ export function InvoiceBuilderPanel({ leadId, proposal, additionalServiceProposa
   const hasPriorBilling = Object.values(billingSummary).some((v) => v > 0);
 
   return (
-    <div className="space-y-6">
-      {!billingAllowed && <p role="status" className="rounded-md border border-amber-500/30 bg-amber-50/60 p-3 text-sm text-amber-900 dark:bg-amber-950/20 dark:text-amber-100">The project is no longer Active or Completed. This invoice draft is preserved; restore the project stage before creating it.</p>}
-      <div className="flex items-center justify-between gap-3 flex-wrap">
-        <Button variant="ghost" size="sm" disabled={createMutation.isPending} onClick={() => { if (dirty && !window.confirm("Leave the invoice draft? Your unsaved invoice inputs will be discarded.")) return; onBack(); }} data-testid="button-back-from-builder">
-          <ArrowLeft className="w-4 h-4" />
-          Project
-        </Button>
+    <div className="rounded-lg border border-l-2 border-l-foreground/60 bg-muted/20 p-4 sm:p-5 space-y-5">
+      <div className="sticky top-0 z-10 -mx-4 -mt-4 px-4 py-3 sm:-mx-5 sm:-mt-5 sm:px-5 rounded-t-lg border-b bg-card/95 backdrop-blur flex items-center justify-between gap-3 flex-wrap">
+        <div className="flex items-center gap-2 min-w-0 flex-wrap">
+          <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" disabled={createMutation.isPending} onClick={() => { if (dirty && !window.confirm("Leave the invoice draft? Your unsaved invoice inputs will be discarded.")) return; onBack(); }} data-testid="button-back-from-builder">
+            <ArrowLeft className="w-3.5 h-3.5" />
+            Invoices
+          </Button>
+          <span className="text-muted-foreground text-xs">/</span>
+          <div className="min-w-0">
+            <p className="text-sm font-semibold leading-tight">New Invoice</p>
+            <p className="text-xs text-muted-foreground truncate">Based on {proposal.name}</p>
+          </div>
+        </div>
         <div className="flex items-center gap-3">
           <div className="text-right">
-            <p className="text-xs text-muted-foreground">This Invoice Total</p>
-            <p className="text-xl font-semibold" data-testid="text-invoice-total">{fmt(grandTotal)}</p>
+            <p className="text-[11px] text-muted-foreground">Invoice Total</p>
+            <p className="text-base font-semibold tabular-nums leading-tight" data-testid="text-invoice-total">{fmt(grandTotal)}</p>
           </div>
           <Button
             size="sm"
@@ -231,10 +237,7 @@ export function InvoiceBuilderPanel({ leadId, proposal, additionalServiceProposa
         </div>
       </div>
 
-      <div className="rounded-md border bg-card p-4 space-y-1">
-        <p className="text-sm font-medium">New Invoice</p>
-        <p className="text-xs text-muted-foreground">Based on: <span className="font-medium">{proposal.name}</span></p>
-      </div>
+      {!billingAllowed && <p role="status" className="rounded-md border border-amber-500/30 bg-amber-50/60 p-3 text-sm text-amber-900 dark:bg-amber-950/20 dark:text-amber-100">The project is no longer Active or Completed. This invoice draft is preserved; restore the project stage before creating it.</p>}
 
       <FeeSnapshotGrid
         phaseGroups={phaseGroups}

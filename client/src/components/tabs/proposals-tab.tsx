@@ -222,7 +222,7 @@ export function ProposalsTab({ leadId, projectName, onDirtyChange, guardedDirty 
               }}>{isOpen ? "Close review" : "Review"}</Button>
             </div>
           </div>
-          {isOpen && <div className="border-t bg-muted/10 px-3 py-3">
+          {isOpen && <div className="border-t border-l-2 border-l-foreground/60 bg-muted/20 px-4 py-4">
             <ProposalDetailPanel proposal={proposal} leadId={leadId} projectName={projectName} onBack={() => setExpandedId(null)} onDirtyChange={onDirtyChange} onBusyChange={setReviewBusy} guardedDirty={guardedDirty} />
           </div>}
         </div>;

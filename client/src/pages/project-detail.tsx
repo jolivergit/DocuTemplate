@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useIsMutating, useMutation, useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "wouter";
-import { ChevronDown, ChevronLeft, Trash2 } from "lucide-react";
+import { ChevronLeft, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -34,6 +34,7 @@ export default function ProjectDetailPage({ params }: Props) {
   const [invoiceDirty, setInvoiceDirty] = useState(false);
   const [proposalsOpen, setProposalsOpen] = useState(false);
   const [billingOpen, setBillingOpen] = useState(false);
+  const [billingTab, setBillingTab] = useState<"invoices" | "time">("invoices");
   const leadId = parseInt(params.id, 10);
   const teamSaving = useIsMutating({ mutationKey: ["project-team-save", leadId] }) > 0;
   const anyMutationPending = useIsMutating() > 0;
@@ -111,7 +112,7 @@ export default function ProjectDetailPage({ params }: Props) {
           <ProjectWorkWorkspace leadId={leadId} onDirtyChange={setWorkDirty} />
         </fieldset>
         {(isProject || billingDirty) && (
-          <section id="project-supporting-records" className="scroll-mt-5 overflow-hidden rounded-xl border bg-card min-w-0">
+          <section id="project-supporting-records" className="scroll-mt-5 rounded-xl border bg-card min-w-0">
             <ProjectSectionHeader
               title="Billing"
               summary="Invoices · Time & expenses"
@@ -123,20 +124,50 @@ export default function ProjectDetailPage({ params }: Props) {
             />
             <div id="project-billing-body" hidden={!billingExpanded}>
               <fieldset disabled={teamSaving} aria-busy={teamSaving} className="m-0 min-w-0 border-0 p-0">
-                {(isProject || invoiceDirty) && <details id="project-invoices" open className="group border-b scroll-mt-5">
-                  <summary className="flex cursor-pointer list-none items-center gap-1 pl-2 pr-4 py-4 marker:hidden sm:pl-2 sm:pr-6">
-                    <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground transition-transform -rotate-90 group-open:rotate-0" />
-                    <span><span className="block text-sm font-semibold">Invoices</span>{!isProject && <span className="mt-1 block text-xs text-muted-foreground">Stage changed · existing billing draft is preserved until Active Project or Completed is restored.</span>}</span>
-                  </summary>
-                  <div className="px-4 pb-5 sm:px-6"><InvoicesTab leadId={leadId} lead={lead} onDirtyChange={setInvoiceDirty} guardedDirty={guardedDirty} billingAllowed={isProject} /></div>
-                </details>}
-                {(isProject || timeDirty) && <details id="project-time-expenses" className="group scroll-mt-5">
-                  <summary className="flex cursor-pointer list-none items-center gap-1 pl-2 pr-4 py-4 marker:hidden sm:pl-2 sm:pr-6">
-                    <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground transition-transform -rotate-90 group-open:rotate-0" />
-                    <span><span className="block text-sm font-semibold">Time & expenses</span>{!isProject && <span className="mt-1 block text-xs text-muted-foreground">Stage changed · draft is preserved; restore Active Project or Completed to save.</span>}</span>
-                  </summary>
-                  <div className="px-4 pb-5 sm:px-6"><TimeExpensesTab leadId={leadId} onDirtyChange={setTimeDirty} guardedDirty={guardedDirty} billingAllowed={isProject} /></div>
-                </details>}
+                <div role="tablist" aria-label="Billing sections" className="flex items-center gap-1 border-b px-4 pt-2 sm:px-6">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={billingTab === "invoices"}
+                    disabled={timeDirty && billingTab !== "invoices"}
+                    onClick={() => setBillingTab("invoices")}
+                    data-testid="tab-billing-invoices"
+                    className={`-mb-px border-b-2 px-3 py-2 text-xs font-semibold uppercase tracking-wider transition-colors disabled:opacity-40 ${
+                      billingTab === "invoices"
+                        ? "border-foreground text-foreground"
+                        : "border-transparent text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    Invoices
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={billingTab === "time"}
+                    disabled={invoiceDirty && billingTab !== "time"}
+                    onClick={() => setBillingTab("time")}
+                    data-testid="tab-billing-time-expenses"
+                    className={`-mb-px border-b-2 px-3 py-2 text-xs font-semibold uppercase tracking-wider transition-colors disabled:opacity-40 ${
+                      billingTab === "time"
+                        ? "border-foreground text-foreground"
+                        : "border-transparent text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    Time &amp; expenses
+                  </button>
+                </div>
+                {billingTab === "invoices" && (isProject || invoiceDirty) && (
+                  <div id="project-invoices" role="tabpanel" className="px-4 py-5 sm:px-6">
+                    {!isProject && <p className="mb-3 text-xs text-muted-foreground">Stage changed · existing billing draft is preserved until Active Project or Completed is restored.</p>}
+                    <InvoicesTab leadId={leadId} lead={lead} onDirtyChange={setInvoiceDirty} guardedDirty={guardedDirty} billingAllowed={isProject} />
+                  </div>
+                )}
+                {billingTab === "time" && (isProject || timeDirty) && (
+                  <div id="project-time-expenses" role="tabpanel" className="px-4 py-5 sm:px-6">
+                    {!isProject && <p className="mb-3 text-xs text-muted-foreground">Stage changed · draft is preserved; restore Active Project or Completed to save.</p>}
+                    <TimeExpensesTab leadId={leadId} onDirtyChange={setTimeDirty} guardedDirty={guardedDirty} billingAllowed={isProject} />
+                  </div>
+                )}
               </fieldset>
             </div>
           </section>

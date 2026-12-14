@@ -304,13 +304,17 @@ export function InvoiceDetailPanel({ invoiceId, leadId, lead, onBack, onDirtyCha
   const hasPriorBilling = feePrevTotal > 0;
 
   return (
-    <div className="space-y-4">
+    <div className="rounded-lg border border-l-2 border-l-foreground/60 bg-muted/20 p-4 sm:p-5 space-y-4">
       {/* Header */}
-      <div className="flex items-center justify-between gap-3 flex-wrap">
-        <Button variant="ghost" size="sm" disabled={isGenerating || statusMutation.isPending || deleteMutation.isPending} onClick={() => { if (dirty && !window.confirm("Leave invoice details? Unsaved document setup will be discarded.")) return; dirtyCallback.current?.(false); onBack(); }} data-testid="button-back-from-invoice">
-          <ArrowLeft className="w-4 h-4" />
-          Project
-        </Button>
+      <div className="sticky top-0 z-10 -mx-4 -mt-4 px-4 py-3 sm:-mx-5 sm:-mt-5 sm:px-5 rounded-t-lg border-b bg-card/95 backdrop-blur flex items-center justify-between gap-3 flex-wrap">
+        <div className="flex items-center gap-2 min-w-0">
+          <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" disabled={isGenerating || statusMutation.isPending || deleteMutation.isPending} onClick={() => { if (dirty && !window.confirm("Leave invoice details? Unsaved document setup will be discarded.")) return; dirtyCallback.current?.(false); onBack(); }} data-testid="button-back-from-invoice">
+            <ArrowLeft className="w-3.5 h-3.5" />
+            Invoices
+          </Button>
+          <span className="text-muted-foreground text-xs">/</span>
+          <span className="text-sm font-semibold truncate">{invoice.invoiceNumber}</span>
+        </div>
         <div className="flex items-center gap-2">
           {invoice.docUrl ? (
             <a href={invoice.docUrl} target="_blank" rel="noopener noreferrer">
