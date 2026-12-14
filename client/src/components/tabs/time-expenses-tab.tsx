@@ -6,10 +6,7 @@ import {
   Trash2,
   Clock,
   Receipt,
-  CalendarIcon,
 } from "lucide-react";
-import { Calendar } from "@/components/ui/calendar";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -47,47 +44,14 @@ function DatePickerInput({
   onChange: (v: string) => void;
   testId?: string;
 }) {
-  const [open, setOpen] = useState(false);
-  const selected = value ? new Date(value + "T12:00:00") : undefined;
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <div className="flex h-8 rounded-md border border-input overflow-hidden focus-within:ring-1 focus-within:ring-ring">
-        <Input
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder="YYYY-MM-DD"
-          className="h-full flex-1 min-w-0 border-0 rounded-none shadow-none focus-visible:ring-0 text-xs"
-          data-testid={testId}
-        />
-        <PopoverTrigger asChild>
-          <button
-            type="button"
-            tabIndex={-1}
-            className="h-full w-8 shrink-0 border-l flex items-center justify-center text-muted-foreground hover:bg-accent transition-colors"
-          >
-            <CalendarIcon className="h-3.5 w-3.5" />
-          </button>
-        </PopoverTrigger>
-      </div>
-      <PopoverContent className="w-auto p-0" align="start">
-        <Calendar
-          mode="single"
-          selected={selected}
-          onSelect={(day) => {
-            if (day) {
-              const iso = [
-                day.getFullYear(),
-                String(day.getMonth() + 1).padStart(2, "0"),
-                String(day.getDate()).padStart(2, "0"),
-              ].join("-");
-              onChange(iso);
-            }
-            setOpen(false);
-          }}
-          initialFocus
-        />
-      </PopoverContent>
-    </Popover>
+    <Input
+      type="date"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      className="h-8 text-xs"
+      data-testid={testId}
+    />
   );
 }
 
@@ -320,7 +284,7 @@ export function TimeExpensesTab({ leadId, onDirtyChange, guardedDirty = false, b
 
         {showHoursForm && (
           <div className="px-4 py-3 border-b bg-muted/20 space-y-3">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-[120px_minmax(0,1fr)_80px_90px]">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-[148px_minmax(0,1fr)_80px_90px]">
               <div className="space-y-1">
                 <Label className="text-xs">Date</Label>
                 <DatePickerInput value={hDate} onChange={setHDate} testId="input-te-hours-date" />
@@ -369,7 +333,7 @@ export function TimeExpensesTab({ leadId, onDirtyChange, guardedDirty = false, b
               if (isEditing) {
                 return (
                   <div key={h.id} className="px-4 py-3 bg-muted/10 space-y-2" data-testid={`row-hours-edit-${h.id}`}>
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-[120px_minmax(0,1fr)_80px_90px]">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-[148px_minmax(0,1fr)_80px_90px]">
                       <div className="space-y-1">
                         <Label className="text-xs">Date</Label>
                         <DatePickerInput value={ehDate} onChange={setEhDate} testId={`input-edit-hours-date-${h.id}`} />
@@ -467,7 +431,7 @@ export function TimeExpensesTab({ leadId, onDirtyChange, guardedDirty = false, b
 
         {showExpenseForm && (
           <div className="px-4 py-3 border-b bg-muted/20 space-y-3">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-[120px_140px_minmax(0,1fr)]">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-[148px_140px_minmax(0,1fr)]">
               <div className="space-y-1">
                 <Label className="text-xs">Date</Label>
                 <DatePickerInput value={eDate} onChange={setEDate} testId="input-te-expense-date" />
@@ -539,7 +503,7 @@ export function TimeExpensesTab({ leadId, onDirtyChange, guardedDirty = false, b
               if (isEditing) {
                 return (
                   <div key={e.id} className="px-4 py-3 bg-muted/10 space-y-2" data-testid={`row-expense-edit-${e.id}`}>
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-[120px_140px_minmax(0,1fr)]">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-[148px_140px_minmax(0,1fr)]">
                       <div className="space-y-1">
                         <Label className="text-xs">Date</Label>
                         <DatePickerInput value={eeDate} onChange={setEeDate} testId={`input-edit-expense-date-${e.id}`} />
