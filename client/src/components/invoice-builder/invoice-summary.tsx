@@ -93,7 +93,7 @@ export function InvoiceSummary({
           disabled={isPending || isBlocked}
           data-testid="button-create-invoice"
         >
-          {isPending ? "Creating…" : "Create Invoice"}
+          {isPending ? "Saving draft…" : "Save Draft"}
         </Button>
       </div>
     </>

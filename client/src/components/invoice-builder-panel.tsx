@@ -191,12 +191,12 @@ export function InvoiceBuilderPanel({ leadId, proposal, additionalServiceProposa
       await queryClient.invalidateQueries({ queryKey: ["/api/leads", leadId, "invoices"] });
       setDirty(false);
       dirtyCallback.current?.(false);
-      toast({ title: "Invoice created" });
+      toast({ title: "Invoice saved as draft" });
       onCreated(data.id);
     },
     onError: (err: Error) => {
       setSaveError(err.message);
-      toast({ title: "Failed to create invoice", description: err.message, variant: "destructive" });
+      toast({ title: "Failed to save invoice draft", description: err.message, variant: "destructive" });
     },
   });
   useEffect(() => { dirtyCallback.current?.(dirty || createMutation.isPending); }, [dirty, createMutation.isPending]);
@@ -215,9 +215,19 @@ export function InvoiceBuilderPanel({ leadId, proposal, additionalServiceProposa
           <ArrowLeft className="w-4 h-4" />
           Project
         </Button>
-        <div className="text-right">
-          <p className="text-xs text-muted-foreground">This Invoice Total</p>
-          <p className="text-xl font-semibold" data-testid="text-invoice-total">{fmt(grandTotal)}</p>
+        <div className="flex items-center gap-3">
+          <div className="text-right">
+            <p className="text-xs text-muted-foreground">This Invoice Total</p>
+            <p className="text-xl font-semibold" data-testid="text-invoice-total">{fmt(grandTotal)}</p>
+          </div>
+          <Button
+            size="sm"
+            onClick={() => createMutation.mutate()}
+            disabled={createMutation.isPending || !billingAllowed || billingContextLoading || billingContextError}
+            data-testid="button-save-invoice-draft-top"
+          >
+            {createMutation.isPending ? "Saving…" : "Save Draft"}
+          </Button>
         </div>
       </div>
 
