@@ -89,6 +89,7 @@ export function InvoicesTab({ leadId, lead, onDirtyChange, guardedDirty = false,
           {signedProposal && (
             <Button
               size="sm"
+              variant="outline"
               onClick={startBuilder}
               disabled={!billingAllowed}
               data-testid="button-new-invoice"
