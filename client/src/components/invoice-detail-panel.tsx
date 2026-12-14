@@ -565,7 +565,6 @@ export function InvoiceDetailPanel({ invoiceId, leadId, lead, onBack, onDirtyCha
                 <tr className="border-b bg-muted/30">
                   <th className="text-left px-4 py-2 font-medium text-muted-foreground text-xs">Date</th>
                   <th className="text-left px-4 py-2 font-medium text-muted-foreground text-xs">Type</th>
-                  <th className="text-left px-4 py-2 font-medium text-muted-foreground text-xs">Billed Date</th>
                   <th className="text-right px-4 py-2 font-medium text-muted-foreground text-xs">Detail</th>
                   <th className="text-right px-4 py-2 font-medium text-muted-foreground text-xs">Amount</th>
                 </tr>
@@ -579,7 +578,6 @@ export function InvoiceDetailPanel({ invoiceId, leadId, lead, onBack, onDirtyCha
                     <tr key={e.id} data-testid={`row-expense-${e.id}`}>
                       <td className="px-4 py-2.5 text-muted-foreground">{e.date}</td>
                       <td className="px-4 py-2.5">{e.expenseType}</td>
-                      <td className="px-4 py-2.5 text-muted-foreground">{e.billedDate || "—"}</td>
                       <td className="px-4 py-2.5 text-right text-muted-foreground text-xs">
                         {e.expenseType === "Mileage" ? `${e.milesTraveled} mi @ $${e.ratePerMile}/mi` : ""}
                       </td>
@@ -590,7 +588,7 @@ export function InvoiceDetailPanel({ invoiceId, leadId, lead, onBack, onDirtyCha
               </tbody>
               <tfoot>
                 <tr className="border-t bg-muted/10">
-                  <td colSpan={4} className="px-4 py-2.5 text-sm font-medium text-right">Expense Subtotal</td>
+                  <td colSpan={3} className="px-4 py-2.5 text-sm font-medium text-right">Expense Subtotal</td>
                   <td className="px-4 py-2.5 text-right font-semibold">{fmt(expenseTotal)}</td>
                 </tr>
               </tfoot>

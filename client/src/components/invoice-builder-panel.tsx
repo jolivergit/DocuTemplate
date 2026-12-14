@@ -162,7 +162,6 @@ export function InvoiceBuilderPanel({ leadId, proposal, additionalServiceProposa
         .map((e) => ({
           date: e.date,
           expenseType: e.expenseType,
-          billedDate: e.billedDate || undefined,
           milesTraveled: e.expenseType === "Mileage" ? e.milesTraveled : undefined,
           ratePerMile: e.expenseType === "Mileage" ? e.ratePerMile : undefined,
           amount: e.expenseType !== "Mileage" ? e.amount : undefined,

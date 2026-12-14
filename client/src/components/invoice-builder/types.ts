@@ -36,7 +36,6 @@ export interface ExpenseInput {
   id: string;
   date: string;
   expenseType: string;
-  billedDate: string;
   milesTraveled: string;
   ratePerMile: string;
   amount: string;
@@ -87,7 +86,6 @@ export function makeExpenseRow(): ExpenseInput {
     id: crypto.randomUUID(),
     date: "",
     expenseType: "Parking",
-    billedDate: "",
     milesTraveled: "",
     ratePerMile: MILEAGE_RATE,
     amount: "",

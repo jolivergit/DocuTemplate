@@ -44,7 +44,7 @@ export function ExpenseEntriesSection({ expenseRows, expenseSubtotal, onAdd, onU
               : parseFloat(e.amount) || 0;
             return (
               <div key={e.id} className="px-4 py-3 space-y-2">
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-[148px_130px_148px_minmax(0,1fr)_36px] sm:items-end">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-[148px_130px_minmax(0,1fr)_36px] sm:items-end">
                   <div className="space-y-1">
                     <Label className="text-xs">Date</Label>
                     <Input
@@ -67,16 +67,6 @@ export function ExpenseEntriesSection({ expenseRows, expenseSubtotal, onAdd, onU
                         ))}
                       </SelectContent>
                     </Select>
-                  </div>
-                  <div className="space-y-1">
-                    <Label className="text-xs">Billed Date</Label>
-                    <Input
-                      type="date"
-                      value={e.billedDate}
-                      onChange={(ev) => onUpdate(e.id, "billedDate", ev.target.value)}
-                      className="h-8 text-xs"
-                      data-testid={`input-expense-billed-${e.id}`}
-                    />
                   </div>
                   {isMileage ? (
                     <div className="grid grid-cols-2 gap-2">
