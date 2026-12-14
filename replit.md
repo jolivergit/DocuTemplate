@@ -27,7 +27,7 @@ Generate Google Documents from customizable templates. Templates support:
 - **Field Tags** `{{field_name}}` — Simple key-value data (firm_name → "Oliver Studios")
 - **Content Tags** `<<content_name>>` — Rich text snippets (introductions, sections)
 - **Special Tag** `{{proposal_phases_table}}` — Inserts selected phases, optional timelines, consultants and fees from `_proposal_phases_json`
-- **Special Tag** `{{schedule_table}}` / `{{proposal_schedule_table}}` — Standard proposal reference layout: Process Phase, grouped Fees/consultant subheadings, Duration, consultant Total and merged Lump Sum Fee rows. Overall duration is the saved General timeline, never a sum. Hourly rates are separate; missing fixed amounts make totals incomplete. Existing fee/consultant contract layouts are unchanged.
+- **Special Tag** `{{schedule_table}}` / `{{proposal_schedule_table}}` — Standard proposal reference layout: Process Phase, grouped Fees/consultant subheadings, Duration, consultant Total and merged Lump Sum Fee rows. Overall duration is the saved General timeline, never a sum. Hourly rates are separate; missing fixed amounts make totals incomplete. Uses keep-together pagination (`preventOverflow`, repeating header rows, `keepLinesTogether`, `keepWithNext`) so tables that fit on one page stay together. Existing fee/consultant contract layouts are unchanged.
 - **Special Tag** `{{additional_services_table}}` — Inserts description-and-amount rows from `_additional_services_json`
 
 Standard field names auto-populated from the profile and from project document preparation:
@@ -146,7 +146,7 @@ Project documents use **Continue to document** or **Prepare document**, with a `
 ### Key Routes
 - `/` → Dashboard (pipeline strip + billing summary + recent projects — no in-page title)
 - `/projects` → Projects list (pipeline)
-- `/projects/new` → normal create page requiring a name only. `/projects/:id` → one page: inline setup (identity, multi-person team roles/companies, phases/fees/optional timelines), Work in motion (Task/Reminder/Meeting/Note), then progressively disclosed Documents & billing. No project tabs or routine record-editor dialogs. The old standalone Notes feature is retired.
+- `/projects/new` → normal create page requiring a name only. `/projects/:id` → one page: inline setup (Project details with identity, multi-person team roles/companies; then Phases and Proposals side-by-side on desktop), Work in motion (newest-first Task/Reminder/Meeting/Note log), then full-width Billing below Work in motion (Invoices and Time & expenses tabs for Active/Completed projects, with framed sticky-breadcrumb drill-in workspaces for New Invoice and Invoice Detail). The old standalone Notes feature is retired.
 - `/companies` → Companies address book
 - `/contacts` → Contacts page (address book + project-derived contacts)
 - `/doc-builder` → Google Docs template builder (accepts `?returnTo=proposal&returnToId=<id>` for auto save-back)
@@ -207,10 +207,11 @@ No top header bar. Full-screen two-column split:
 - `projectName`, `description`
 - `squareFootage`, `potentialFee`
 - Optional `anticipatedStartDate` is a date-only project planning value, edited
-  in Project basics. `proj_start` / `project_start_date` use the current saved
-  value in MM.DD.YYYY format, without a timezone shift or a creation/date-sent
-  fallback. It is project metadata, not a new proposal financial snapshot;
-  existing generated-document history retains the values actually used.
+  in Project basics (native date input). `proj_start` / `project_start_date` use
+  the current saved value in `Month YYYY` format (e.g. `April 2026`), without a
+  timezone shift or a creation/date-sent fallback. It is project metadata, not a
+  new proposal financial snapshot; existing generated-document history retains
+  the values actually used.
 - Optional `estimatedReimbursableExpenses` is a USD estimate, not a phase fee
   or an actual invoice expense. Save through the existing versioned inline
   Project basics form. Standard drafts use the current project default; scope
@@ -238,7 +239,7 @@ Project company entries use free-form roles with common suggestions such as Cont
 - A lead can have multiple proposals (base + additional services)
 - Each proposal has: name, description, status, proposalType, docUrl, dateSent, dateSigned
 - Signing a Standard proposal advances the parent lead to "Active Project"; signing Additional Services does not perform that transition
-- **Documents** under Documents & billing presents compact Proposal/Additional Services records with inline Review, not a second project-management screen. Create document defaults to Draft with a project-derived name; Standard proposals preselect active shared phases. Save draft retains the record; Continue to document saves before preparation.
+- **Proposals** (beside Phases on desktop) presents compact Proposal/Additional Services records with an inline status dropdown and framed inline Review, not a second project-management screen. Create document defaults to Draft with a project-derived name; Standard proposals preselect active shared phases. Save draft retains the record; Continue to document saves before preparation. `prop_phase_names` / `proposal_phase_names` format as natural English lists (`A and B` for two phases; `A, B, and C` for three or more).
 - **Prepare document** reuses the existing field mappings and selected scope, then opens Doc Builder in project context. The builder offers Back to project with a discard warning for existing preparation.
 - **History** records new creation, metadata/scope updates, approval/status decisions, actors, timestamps and generated-version links. Prior recorded links survive regeneration; legacy history is not fabricated. Generated inputs are evidence only, not a replacement for accepted financial rows.
 - Issued or billed Additional Services line items cannot be replaced or reverted to Draft/Revision. Metadata-only edits retain their identities and cumulative billing links.
@@ -347,7 +348,7 @@ Combines active-workspace firm information with the user's personal document con
 
 ## Project Detail Page — Single-page Workflow
 
-Every project opens with inline setup, then Work in motion and Documents & billing. Setup is resumable and collapses when complete. **Project Admin**, **Project Manager**, and **Designer** are multi-person, multi-role project assignments, separate from firm Owner/Member. The creator is Project Admin; old assignments retain unknown roles. Project Admins manage their own project's roster/setup and select same-firm address records without firm-wide admin rights; keep a Project Admin once configured. Existing assigned-member work permissions remain. Optional general and phase timelines are text, not task scheduling. Supporting records expand in page; there is no Overview/Proposals/Time & Expenses/Invoices tab shell. Billing-stage prerequisites remain Active Project/Completed, with a Signed Standard proposal required for invoice creation. Destructive/loss confirmations and genuine Google provider windows remain exceptions to inline interaction.
+Every project opens with inline setup (Project details, then Phases and Proposals side-by-side on desktop), followed by Work in motion and full-width Billing (Invoices | Time & expenses tabs for Active/Completed projects). Setup is resumable and collapses when complete. **Project Admin**, **Project Manager**, and **Designer** are multi-person, multi-role project assignments, separate from firm Owner/Member. The creator is Project Admin; old assignments retain unknown roles. Project Admins manage their own project's roster/setup and select same-firm address records without firm-wide admin rights; keep a Project Admin once configured. Existing assigned-member work permissions remain. Optional general and phase timelines are text, not task scheduling. Nested drill-in views (Proposal Review, New Invoice, Invoice Detail) use a shared recessed frame with a left accent rail; invoice views include a sticky `Invoices / …` context bar and `Save Draft` actions. Billing-stage prerequisites remain Active Project/Completed, with a Signed Standard proposal required for invoice creation. Destructive/loss confirmations and genuine Google provider windows remain exceptions to inline interaction.
 
 Work in motion is a newest-first inline **Task / Reminder / Meeting / Note** log. One composer, inline editing/discussion, and explicit project-context draft prefilling replace the task sheet. Meetings/notes have no task status/priority/due date; reminders use To do/Done; metrics count active tasks/reminders only. Kind is immutable after creation. No notification delivery, calendar integration, guessed deadlines or automatic person selection. All task-era IDs/discussions/assignments/dates/archive states are preserved in place; the retired standalone Notes feature is not restored. The legacy `work.tasks` payload is Task-only compatibility, never a second rendered task list. New entry/discussion saves use stable per-intent retry IDs; version conflicts retain drafts with explicit reload. Treat pending saves as dirty work for team/access-refresh guards.
 

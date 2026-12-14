@@ -40,7 +40,7 @@ Use this fictional example throughout the guide: **Maple Street Studio Renovatio
 2. In the sidebar, open **Settings → Firm**. Enter your studio's details and click **Save**. Open **Settings → Contact**, enter your own primary contact name and title, and click **Save**.
 3. Open **Companies → New Company** and save Maple Street Design. Open **Contacts → New Contact** and save a fictional client contact, such as Jordan Sample. Link the contact to the company if desired.
 4. Open **Projects → New Project**. Enter Maple Street Studio Renovation and click **Create and continue**. The saved project opens with setup directly on the page. You are its first **Project Admin**. Select teammates and their project roles, then **Save team**. In **Companies**, use **Add company entry** to link Maple Street Design and its contact, enter its project role, then **Save companies**.
-5. Open **Phases**, optionally save a general timeline, add a phase named **Schematic Design**, enter a phase timeline such as **5 weeks**, and add an **Interior Design / Fixed / 10000** fee line. Save the phase, then **Finish setup**. Next choose **Documents & billing → Documents → Create document → Proposal**, review the suggested name and selected phase, and click **Save draft**. You do not enter its fee again.
+5. Open **Phases**, optionally save a general timeline, add a phase named **Schematic Design**, enter a phase timeline such as **5 weeks**, and add an **Interior Design / Fixed / 10000** fee line. Save the phase, then **Finish setup**. Next open **Proposals** (beside Phases on desktop), click **Create document → Proposal**, review the suggested name and selected phase, and click **Save draft**. You do not enter its fee again.
 6. Open **Review** on the saved document row and click **Prepare document**. This loads its name, total, project name, and available firm details into Doc Builder. Alternatively, **Continue to document** saves and prepares in one flow.
 7. Have a Google Doc template ready with `{{project_name}}`, `{{proposal_name}}`, `{{proposal_total}}`, and `{{firm_name}}` typed into its body. See **Use Doc Builder** for a sample.
 8. In Doc Builder click **Load Template**. If asked, click **Connect Google**, complete the separate document permission screen using the same account, then click **Pick a Google Docs template** and select your template.
@@ -272,7 +272,7 @@ In your proposal template or reusable library content, use:
 The anticipated start date for design work is {{proj_start}}.
 ```
 
-The tag renders in `MM.DD.YYYY` format—for example, `07.29.2026`—without shifting
+The tag renders in `Month YYYY` format—for example, `July 2026`—without shifting
 the chosen day across time zones. Its longer spelling,
 `{{project_start_date}}`, works too. Both are listed under the project field
 reference in Doc Builder.
@@ -324,14 +324,17 @@ The project is one page, in this order:
 1. **Project details:** completed setup stays compact with project
    name/status, optional general timeline and active phase count. Use the single
    **project name or its chevron** to view or edit Project basics, Team and Companies.
-2. **Phases:** a separate collapsible section for phases, fees and the general
-   timeline. It starts closed on configured projects; new or unfinished projects
-   open both Project details and Phases.
+2. **Phases** and **Proposals:** side-by-side on desktop (stacked on narrow screens).
+   **Phases** holds shared phases, fees and the general timeline; **Proposals**
+   opens directly into the project's Standard proposals and Additional Services
+   records, with an inline status selector and framed inline **Review**.
 3. **Work in motion:** the main daily-work area, with a compact active-work
-   summary and **Add update** above the running log of tasks, reminders, meetings
-   and notes.
-4. **Documents & billing:** supporting proposals, time/expenses and invoices.
-   Sections start closed; open the relevant section and record in place when needed.
+   summary and **Add update** above the newest-first running log of tasks,
+   reminders, meetings and notes (discussion replies also sort newest-first).
+4. **Billing:** a full-width section below Work in motion (shown once a project
+   is Active Project or Completed), organized into **Invoices** and **Time &
+   expenses** tabs. Opening **New Invoice** or an invoice record displays a
+   framed drill-in workspace with a sticky `Invoices / …` context bar.
 
 After initial setup, all three headers use the same control: click the title or its chevron to expand
 or collapse. A right-pointing chevron means closed; a downward chevron means
@@ -413,7 +416,7 @@ is blocked so an unsuccessful save cannot close and lose the form.
 
 ## Build a Standard proposal
 
-1. Open the project, scroll to **Documents & billing**, and expand **Documents**.
+1. Open the project and expand **Proposals** (beside **Phases** on desktop).
 2. Click **Create document → Proposal**.
 3. Review the suggested name and enter an optional description. New documents start as Draft.
 4. Expand **Project phase selection** to review the selection. Active phases are already selected, including phases without fees. Uncheck any you do not want to include. Fees and optional timelines come from the project, not a second editor.
@@ -437,7 +440,7 @@ For older projects, you may first see **Choose the existing project scope**. Rev
 
 An empty proposal selection stays empty when you refresh, send or sign it, even if someone adds priced phases to the project later. On an older unmapped proposal, changing only its name or description preserves its original phase/fee breakdown. To replace that scope, open **Edit**, choose shared phases (or **Choose replacement scope** for an intentionally empty selection), and check the confirmation that you intend to replace its legacy phases and fees. Refresh will ask for this choice rather than guessing.
 
-Proposal statuses include **Draft**, **Sent**, **Revision**, **Signed**, and **Declined**. Record Sent or Revision through the edit form when appropriate. Changing a status is recordkeeping, not an email action.
+Proposal statuses include **Draft**, **Sent**, **Revision**, **Signed**, and **Declined**. Change status directly from the inline status dropdown on each proposal row (or from **Review**). Once a proposal is issued (**Sent**, **Signed**, or **Declined**), **Draft** and **Revision** are disabled to protect issued scope; create a new draft for revised scope. Changing a status is recordkeeping, not an email action.
 
 Open **History** inside a document's review to see recorded decisions with the
 person and date, and links to generated versions. Generating again retains
@@ -456,9 +459,8 @@ The generated link remains available, and retry does not create another copy.
 ### Mark an approved proposal as signed
 
 1. Confirm that approval has actually been obtained outside the app.
-2. Under **Documents**, click **Review** on the proposal row.
-3. Click **Mark as Signed** and read the confirmation before proceeding.
-4. Check that the proposal is Signed and, for a Standard proposal, the project has advanced to Active Project.
+2. Under **Proposals**, either switch the row's inline status dropdown to **Signed**, or click **Review** and then **Mark as Signed**.
+3. Check that the proposal is Signed and, for a Standard proposal, the project has advanced to Active Project.
 
 This records approval. It is **not an electronic-signature service**, and it does not ask the client to sign. Use **Mark as Declined** only when that accurately reflects the outcome.
 
@@ -466,7 +468,7 @@ For the example, mark the $10,000 Standard proposal Signed only after the fictio
 
 ### Add scope without replacing the original proposal
 
-1. Under **Documents & billing**, open **Documents → Create document → Additional Services**.
+1. Expand **Proposals** and click **Create document → Additional Services**.
 2. Enter a clear name, such as **Maple Street — Extra Site Visit**, and describe the additional work.
 3. Add the **Line Items**, each with a description and amount. For example, “Additional site visit” at $500.
 4. Review the total and click **Save draft**, or **Continue to document** to save and prepare its document.
@@ -506,8 +508,8 @@ Generating a contract does not sign it, email it, or establish that its wording 
 
 ## Log time and expenses
 
-Open an Active Project or Completed project. Under **Documents & billing**,
-expand **Time & Expenses**.
+Open an Active Project or Completed project. Scroll below **Work in motion** to
+**Billing**, expand it, and open the **Time & expenses** tab.
 
 ### Add time
 
@@ -543,15 +545,16 @@ The project must be Active Project or Completed, and it must have a **Signed Sta
 
 ### Build an invoice
 
-1. Under **Documents & billing**, expand **Invoices** and click **New Invoice**.
-2. Review the proposal fee rows.
-3. For Fixed fees, enter the **cumulative percentage complete** to date—not just this month's percentage.
-4. For Hourly fees, enter hours and rate.
-5. Review any signed Additional Services rows separately.
-6. Expand **Attach Project Entries** if it appears. Check the existing Unattached hours and expenses you want to include.
-7. Add any genuinely new hours or expenses in the builder, without duplicating attached entries.
-8. Review **Invoice Summary**, including every subtotal, the total, and any internal notes.
-9. Click **Create Invoice**.
+1. Below **Work in motion**, expand **Billing**, select the **Invoices** tab, and click **New Invoice**.
+2. A framed invoice workspace opens with a sticky `Invoices / New Invoice` bar showing the live total and a **Save Draft** button.
+3. Review the proposal fee rows.
+4. For Fixed fees, enter the **cumulative percentage complete** to date—not just this month's percentage.
+5. For Hourly fees, enter hours and rate.
+6. Review any signed Additional Services rows separately.
+7. In **Attach Project Entries**, check any existing Unattached hours or expenses logged under **Time & expenses** that you want to pull onto this invoice.
+8. Add any genuinely new hours or expenses directly in the builder (each expense row takes **Date**, **Type**, and amount or mileage), without duplicating attached entries.
+9. Review **Notes (optional)** and **Invoice Summary** side-by-side, including every subtotal and the total.
+10. Click **Save Draft** (in either the sticky header bar or the **Invoice Summary** header). New invoices are saved as **Draft** so you can review them, generate the Google Doc, or mark them Sent/Paid from the invoice detail view.
 
 **Example:** For the $10,000 fixed fee at 25% complete, earned fees are $2,500. With no previous billing, this invoice's fixed-fee charge is $2,500. If you attach the example's $200 Hours and $20 Parking entries, the total should be $2,720, excluding any additional services.
 
@@ -919,7 +922,11 @@ fixed fees; **Lump Sum Fee** spans the consultant columns underneath. Duplicate
 fee lines for a consultant in a phase are combined. Same-name phases remain
 separate when prepared from the project. Headers and totals are bold, numeric
 and duration cells are centered, borders are light grey, and backgrounds are
-white with no text highlights.
+white with no text highlights. Generated tables also set Google Docs
+keep-together pagination (`preventOverflow` on every row, repeating header rows
+for multi-page tables, and `keepLinesTogether` / `keepWithNext` across rows) so
+tables that fit on a single page move cleanly to the next page instead of
+splitting mid-table.
 
 - Consultant headings come from the proposal's fee-line names, not hardcoded
   "Interior Design" or "MEP & FP" headings.
@@ -991,14 +998,14 @@ M {{ch_mobile}}
 | `proj_probability`, `proj_fee` | Opportunity probability and potential fee; `project_probability`, `project_potential_fee` |
 | `proj_reimb` | Current project estimated reimbursable expenses; `project_estimated_reimbursable_expenses` |
 | `proj_created`, `proj_updated` | `project_created_date`, `project_updated_date` |
-| `proj_start` | Current project anticipated design start date, `MM.DD.YYYY`; `project_start_date`. Blank if unset, never inferred from record dates. |
+| `proj_start` | Current project anticipated design start date, `Month YYYY` (e.g. `April 2026`); `project_start_date`. Blank if unset, never inferred from record dates. |
 | `prop_id`, `prop_name`, `prop_desc`, `prop_type`, `prop_status` | `proposal_id`, `proposal_name`, `proposal_description`, `proposal_type`, `proposal_status` |
 | `prop_date` | `proposal_date`: sent date when present, otherwise today's preparation/generation date |
 | `prop_created`, `prop_updated` | Proposal-record creation/update dates; `proposal_created_date`, `proposal_updated_date` |
 | `prop_sent`, `prop_signed` | Actual sent/signed dates, blank if not set; `proposal_date_sent`, `proposal_date_signed` |
 | `prop_total`, `prop_fixed` | `proposal_total`, `proposal_fixed_total`; total for this record and Standard-only fixed total |
 | `prop_reimb` | Standard proposal estimated reimbursable expenses, separate from fees; `proposal_estimated_reimbursable_expenses`. Current project value while unissued; recorded amount once locked. |
-| `prop_phases`, `prop_phase_names` | Number and names of selected proposal phases; `proposal_phase_count`, `proposal_phase_names` |
+| `prop_phases`, `prop_phase_names` | Number and names of selected proposal phases formatted as a natural English list (`A and B` for two phases; `A, B, and C` for three or more); `proposal_phase_count`, `proposal_phase_names` |
 | `firm_name`, `firm_phone`, `firm_email` | Already short; unchanged |
 | `firm_contact`, `firm_title` | Personal document contact's full name/title; `firm_contact_name`, `firm_contact_title` |
 | `firm_address`, `firm_full_addr` | Street lines only, and complete mailing address; `firm_address`, `firm_full_address` |
@@ -1121,7 +1128,7 @@ Only referenced/mapped fields are inserted; making a value available does not au
 | `{{project_potential_fee}}` | Formatted pipeline potential fee; not the approved proposal fee |
 | `{{project_estimated_reimbursable_expenses}}` | Current project expense estimate, formatted USD; blank if unset, `$0` for explicit zero |
 | `{{project_created_date}}`, `{{project_updated_date}}` | Project record dates |
-| `{{project_start_date}}` | Current project anticipated design start date, formatted `MM.DD.YYYY`; short tag `{{proj_start}}`, blank if unset |
+| `{{project_start_date}}` | Current project anticipated design start date, formatted `Month YYYY` (e.g. `April 2026`); short tag `{{proj_start}}`, blank if unset |
 | `{{proposal_name}}`, `{{proposal_description}}` | Document record name and description |
 | `{{proposal_type}}`, `{{proposal_status}}` | Standard/Additional Services and the document status |
 | `{{proposal_id}}` | Document record identifier |
@@ -1133,7 +1140,7 @@ Only referenced/mapped fields are inserted; making a value available does not au
 | `{{proposal_estimated_reimbursable_expenses}}` | Standard proposal expense estimate; separate from fixed fees and actual expenses. Drafts use the project estimate; locked proposals retain their recorded value. Blank for Additional Services. |
 | `{{proposal_phase_count}}`, `{{proposal_phase_names}}` | Selected proposal phase count and comma-separated names |
 
-Amounts are formatted as US dollars, retaining cents when present. Hourly rates are **not** added to fixed-fee totals. If a fixed amount is unspecified, its total is blank rather than a misleading partial sum. These fields do not change invoices or approved scope. Proposal-template date fields use zero-padded **MM.DD.YYYY**, for example **07.29.2026**. Recorded dates are formatted in UTC so a saved date is not shifted to the previous day.
+Amounts are formatted as US dollars, retaining cents when present. Hourly rates are **not** added to fixed-fee totals. If a fixed amount is unspecified, its total is blank rather than a misleading partial sum. These fields do not change invoices or approved scope. Proposal-template recorded date fields (such as `prop_created`, `prop_sent`, `prop_signed`) use zero-padded **MM.DD.YYYY**, for example **07.29.2026**; `proj_start` / `project_start_date` uses **Month YYYY**, for example **July 2026**. Recorded dates are formatted in UTC so a saved date is not shifted to the previous day.
 
 For a proposal cover, keep `{{proposal_created_date}}` in the Google template to automatically insert the proposal record's creation date in that format. No separate Google Docs date field is needed. `{{proposal_date}}` instead uses the recorded sent date, or the current preparation/generation date while unsent; it is not a dedicated Google-file creation timestamp. This formatting applies to newly prepared/generated documents and does not rewrite existing Google files.
 
