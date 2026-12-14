@@ -207,11 +207,16 @@ export function InvoiceBuilderPanel({ leadId, proposal, additionalServiceProposa
   }));
   const hasPriorBilling = Object.values(billingSummary).some((v) => v > 0);
 
+  const handleCancel = () => {
+    if (dirty && !window.confirm("Leave the invoice draft? Your unsaved invoice inputs will be discarded.")) return;
+    onBack();
+  };
+
   return (
     <div className="rounded-lg border border-l-2 border-l-foreground/60 bg-muted/20 p-4 sm:p-5 space-y-5">
       <div className="sticky top-0 z-10 -mx-4 -mt-4 px-4 py-3 sm:-mx-5 sm:-mt-5 sm:px-5 rounded-t-lg border-b bg-card/95 backdrop-blur flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-2 min-w-0 flex-wrap">
-          <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" disabled={createMutation.isPending} onClick={() => { if (dirty && !window.confirm("Leave the invoice draft? Your unsaved invoice inputs will be discarded.")) return; onBack(); }} data-testid="button-back-from-builder">
+          <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" disabled={createMutation.isPending} onClick={handleCancel} data-testid="button-back-from-builder">
             <ArrowLeft className="w-3.5 h-3.5" />
             Invoices
           </Button>
@@ -221,11 +226,20 @@ export function InvoiceBuilderPanel({ leadId, proposal, additionalServiceProposa
             <p className="text-xs text-muted-foreground truncate">Based on {proposal.name}</p>
           </div>
         </div>
-        <div className="flex items-center gap-3">
-          <div className="text-right">
+        <div className="flex items-center gap-2">
+          <div className="text-right mr-1">
             <p className="text-[11px] text-muted-foreground">Invoice Total</p>
             <p className="text-base font-semibold tabular-nums leading-tight" data-testid="text-invoice-total">{fmt(grandTotal)}</p>
           </div>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={handleCancel}
+            disabled={createMutation.isPending}
+            data-testid="button-cancel-invoice-top"
+          >
+            Cancel
+          </Button>
           <Button
             size="sm"
             onClick={() => createMutation.mutate()}
@@ -292,6 +306,7 @@ export function InvoiceBuilderPanel({ leadId, proposal, additionalServiceProposa
         grandTotal={grandTotal}
         notes={notes}
         onNotesChange={(value) => { markDirty(); setNotes(value); }}
+        onCancel={handleCancel}
         onSubmit={() => createMutation.mutate()}
         isPending={createMutation.isPending}
         isBlocked={!billingAllowed || billingContextLoading || billingContextError}

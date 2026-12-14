@@ -13,6 +13,7 @@ interface Props {
   grandTotal: number;
   notes: string;
   onNotesChange: (value: string) => void;
+  onCancel?: () => void;
   onSubmit: () => void;
   isPending: boolean;
   isBlocked?: boolean;
@@ -28,6 +29,7 @@ export function InvoiceSummary({
   grandTotal,
   notes,
   onNotesChange,
+  onCancel,
   onSubmit,
   isPending,
   isBlocked = false,
@@ -53,14 +55,27 @@ export function InvoiceSummary({
       <div className="rounded-md border bg-card">
         <div className="px-4 py-3 border-b flex items-center justify-between gap-2">
           <h3 className="text-sm font-semibold">Invoice Summary</h3>
-          <Button
-            size="sm"
-            onClick={onSubmit}
-            disabled={isPending || isBlocked}
-            data-testid="button-create-invoice"
-          >
-            {isPending ? "Saving…" : "Save Draft"}
-          </Button>
+          <div className="flex items-center gap-2">
+            {onCancel && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={onCancel}
+                disabled={isPending}
+                data-testid="button-cancel-invoice"
+              >
+                Cancel
+              </Button>
+            )}
+            <Button
+              size="sm"
+              onClick={onSubmit}
+              disabled={isPending || isBlocked}
+              data-testid="button-create-invoice"
+            >
+              {isPending ? "Saving…" : "Save Draft"}
+            </Button>
+          </div>
         </div>
         <div className="p-4 space-y-3">
           <div className="space-y-1.5">
