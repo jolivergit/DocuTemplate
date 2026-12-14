@@ -354,8 +354,6 @@ Work in motion is a newest-first inline **Task / Reminder / Meeting / Note** log
 
 Running-log rollout and preservation rules: `docs/project-work-rollout.md`. Run `npm run db:migrate:project-log` after the prerequisite migrations and before compatible code. This additive migration was applied to development only; no production migration or publish is authorized by implementation. Include `npm run test:project-log` in the existing regression suite.
 
-Inline setup rollout and role UAT: `docs/project-setup-rollout.md`. Run `npm run db:migrate:project-setup` before compatible app code on an unmigrated database; this additive migration preserves legacy assignments without inferring roles. Development only was migrated in this task. No production migration or publish was performed. Run `npm run test:project-setup` with the work/workspace/Google suites for regression checks.
-
 ### Supporting proposals
 Displays compact document records for the project. Create document supports Proposal and Additional Services; Review stays inline. Signed proposals retain Consultant Contracts and Prepare document actions. Preserve explicit empty scope, metadata-only legacy edits and confirmed replacement through the existing scope helpers; never infer all phases from an empty selection or mutate issued/billed snapshots.
 
@@ -379,39 +377,6 @@ When creating a new invoice, a collapsible "Attach Project Entries" section appe
 - **Hours & expenses nullable migration** (`scripts/migrate-hours-expenses-nullable.ts`): Makes `invoice_id` nullable on `hours_entries` and `expense_entries` tables so entries can exist at the project level without being attached to an invoice. Run with: `npx tsx scripts/migrate-hours-expenses-nullable.ts`. Fully idempotent — checks `is_nullable` before altering.
 - **`consultant_contracts` table**: Created via Drizzle push during Task #47. No manual migration script needed if deploying fresh; if the table is absent on an existing deployment run `npx drizzle-kit push` to apply.
 - **`proposals.proposal_type` column**: Added during Task #46. Defaults to `"Standard"` — existing rows are unaffected. Apply with `npx drizzle-kit push` if absent on an existing deployment.
-
----
-
-## Historical Refactoring Notes
-
-These describe prior refactoring, not a current code audit or UAT result. Verify paths and behavior against the current source before making changes; historical line counts are not implementation contracts.
-
-**`server/routes/` — Split by domain** ✓
-`server/routes.ts` was a single 2,060-line file. Now split into: `auth.ts`, `leads.ts`, `proposals.ts`, `invoices.ts`, `companies.ts`, `field-values.ts`, `doc-builder.ts`, and `index.ts` barrel.
-
-**`client/src/pages/project-detail.tsx` — Tab extraction** ✓
-Supporting proposal, time/expense and invoice components retain their historical source directory `client/src/components/tabs/`, but render as in-page sections, not project tabs. Project work lives under `client/src/components/project-work/`; shared page/editor helpers live under `client/src/components/project-page/` when needed.
-
-**`server/storage.ts` — Domain repositories** ✓
-The storage facade delegates to `server/repositories/leads.ts`, `proposals.ts`, `invoices.ts`, `companies.ts` and `doc-builder.ts`.
-
-**Currency formatting** ✓
-`formatCurrency(n)` lives in `client/src/lib/utils.ts`; `formatCurrency(n)` in `server/utils.ts`. No inline `Intl.NumberFormat` calls remain.
-
-**`fetch` vs `apiRequest` standardization** ✓
-Ordinary scoped mutations use `apiRequest` from `@/lib/queryClient`. Workspace bootstrapping/switching and short-lived Google credential flows also use explicit `fetch` with their own response, scope and cancellation checks; do not assume there are no raw-fetch exceptions.
-
-**`client/src/components/lead-form-dialog.tsx` — Sub-component extraction** ✓
-Four embedded helper components extracted to `client/src/components/lead-form/`: `types.ts` (schema + FormValues), `role-suggestion-picker.tsx`, `company-address-book-picker.tsx`, `contact-picker.tsx`, `company-entry.tsx`. Main dialog is ~220 lines.
-
-**`server/html-to-google-docs.ts` — Sub-module split** ✓
-Split into `server/html-parser/`: `types.ts` (all interfaces), `parse.ts` (HTML → FormattedBlock[]), `requests.ts` (FormattedBlock[] → Docs API requests). `html-to-google-docs.ts` is now a ~30-line public-API barrel.
-
-**`any` types in server routes** ✓
-All `catch (error: any)` → `catch (error)` with `(error as Error).message`. `fieldRequests: any[]` in proposals route replaced with an explicit inline type.
-
-**`client/src/components/invoice-builder-panel.tsx` — Sub-component extraction** ✓
-892-line monolith split into a thin 237-line parent + 7 sub-components under `client/src/components/invoice-builder/`.
 
 ---
 

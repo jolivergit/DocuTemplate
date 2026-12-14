@@ -138,8 +138,7 @@ Google/request-isolation tests, a successful type check/build, and a synthetic
 browser journey through firm creation, a lost-response retry, settings,
 invitation links and switching. These are earlier focused checks, not a new
 all-app UAT pass or evidence of live Google document generation. The UAT
-scenarios and blank result log are in `docs/uat-checklist.md`; the documentation
-review scope and limitations are in `docs/documentation-review.md`.
+scenarios and blank result log are in `docs/uat-checklist.md`.
 
 After a merge into another environment, apply the same migration before
 restarting its managed application workflow. Confirm expected project counts,
